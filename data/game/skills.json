@@ -1,0 +1,5144 @@
+[
+ {
+  "id": "Cone_CorrosiveSpray",
+  "name_en": "Corrosive Spray",
+  "name_ru": "Едкие брызги",
+  "desc_ru": "Уничтожает [1] на целях в конусе, накладывает эффекты \"Кислота\" и \"Истощение\".",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   },
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 1,
+  "damage_type": "Corrosive",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_CorrosiveSpray"
+ },
+ {
+  "id": "Cone_GroundSmash",
+  "name_en": "Battle Stomp",
+  "name_ru": "Сокрушающий удар",
+  "desc_ru": "Могучий удар оружием по земле сбивает с ног недружественных персонажей перед вами и наносит им [1]. Очищает не проклятые поверхности и облака.",
+  "school": "warfare",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 60,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warrior_GroundSmash"
+ },
+ {
+  "id": "Cone_Shatter",
+  "name_en": "Deep Freeze",
+  "name_ru": "Глубокая заморозка",
+  "desc_ru": "Если попавшие в конус персонажи заморожены, а их здоровье меньше 10%, они немедленно раскалываются и умирают. В противном случае они получают [1] и заморозку.",
+  "school": "hydrosophist",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 4,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "Water",
+  "damage_multiplier": 150,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_Shatter"
+ },
+ {
+  "id": "Cone_SilencingStare",
+  "name_en": "Silencing Stare",
+  "name_ru": "Взгляд онемения",
+  "desc_ru": "Разрушается [1]. Насылает немоту на врагов в конусе перед вами.",
+  "school": "necromancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Magic",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_SilencingStare"
+ },
+ {
+  "id": "Cone_SteamLance",
+  "name_en": "Steam Lance",
+  "name_ru": "Паровое копье",
+  "desc_ru": "Выпускает поток благословенного пара, который исцеляет союзников на своем пути, а также снимает эффекты горения, некропламени, болезни и порчи.",
+  "school": "hydrosophist",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_SteamLance"
+ },
+ {
+  "id": "Jump_CloakAndDagger",
+  "name_en": "Cloak And Dagger",
+  "name_ru": "Плащ и кинжал",
+  "desc_ru": "Вы телепортируетесь, не нарушая скрытности.",
+  "school": "scoundrel",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Rogue_CloakAndDagger"
+ },
+ {
+  "id": "Jump_PhoenixDive",
+  "name_en": "Phoenix Dive",
+  "name_ru": "Прыжок феникса",
+  "desc_ru": "Вы пролетаете по воздуху в указанную точку, создавая в месте приземления огненную поверхность.",
+  "school": "warfare",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Warrior_PhoenixDive"
+ },
+ {
+  "id": "Jump_TacticalRetreat",
+  "name_en": "Tactical Retreat",
+  "name_ru": "Тактический отход",
+  "desc_ru": "Ускорение и телепортация в указанную точку.",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Ranger_TacticalRetreat"
+ },
+ {
+  "id": "MultiStrike_BlinkStrike",
+  "name_en": "Blitz Attack",
+  "name_ru": "Блиц-атака",
+  "desc_ru": "Перескакивая от одной цели к другой, вы поражаете до [1] целей, нанося по [2] каждой. Цели выбираются случайным образом в радиусе [3].",
+  "school": "warfare",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 70,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warrior_BlinkStrike"
+ },
+ {
+  "id": "MultiStrike_Vault",
+  "name_en": "Vault",
+  "name_ru": "Грязный прием",
+  "desc_ru": "Перепрыгнуть через врага, приземлившись у него за спиной, и нанести удар в спину на [1].",
+  "school": "scoundrel",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 85,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_Vault"
+ },
+ {
+  "id": "ProjectileStrike_DazingBolt",
+  "name_en": "Dazing Bolt",
+  "name_ru": "Ошеломляющий разряд",
+  "desc_ru": "С неба обрушивается удар молнии, нанося [1] персонажам в зоне поражения и накладывая шок.",
+  "school": "aerotheurge",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 120,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_DazingBolt"
+ },
+ {
+  "id": "ProjectileStrike_HailAttack",
+  "name_en": "Hail Attack",
+  "name_ru": "Разрушительный град",
+  "desc_ru": "С небес обрушиваются ледяные осколки ([3]) и наносят по [1] всему, что окажется на расстоянии [4] от места падения.",
+  "school": "hydrosophist",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 4,
+  "cooldown": 4,
+  "source": 3,
+  "damage_type": "Water",
+  "damage_multiplier": 20,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 5,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_HailStorm"
+ },
+ {
+  "id": "ProjectileStrike_HailStrike",
+  "name_en": "Hail Strike",
+  "name_ru": "Град",
+  "desc_ru": "С неба сыплются сосульки, накладывающие охлаждение на персонажей и наносящие [1]. Там, где они падают на землю, поверхность превращается в лед.",
+  "school": "hydrosophist",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Water",
+  "damage_multiplier": 40,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_HailStrike"
+ },
+ {
+  "id": "ProjectileStrike_MeteorShower",
+  "name_en": "Meteor Shower",
+  "name_ru": "Метеоритный дождь",
+  "desc_ru": "С небес обрушатся [3] огненных шаров. Каждый нанесет [1] в радиусе [2] от места падения.",
+  "school": "pyrokinetic",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 4,
+  "cooldown": 4,
+  "source": 3,
+  "damage_type": "Fire",
+  "damage_multiplier": 20,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 5,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_MeteorShower"
+ },
+ {
+  "id": "ProjectileStrike_RainOfArrows",
+  "name_en": "Arrow Storm",
+  "name_ru": "Буря стрел",
+  "desc_ru": "С неба на выбранную область падают [1] стрел, каждая из которых наносит [2].",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 3,
+  "cooldown": 4,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 40,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_ArrowStorm"
+ },
+ {
+  "id": "Projectile_AcidSpores",
+  "name_en": "Acid Spores",
+  "name_ru": "Кислотные споры",
+  "desc_ru": "Выстреливает 3 спорами едкой кислоты, нанося [1].",
+  "school": "geomancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 2,
+  "damage_type": "Poison",
+  "damage_multiplier": 90,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_DeadlySpores"
+ },
+ {
+  "id": "Projectile_ArrowSpray",
+  "name_en": "Arrow Spray",
+  "name_ru": "Вихрь стрел",
+  "desc_ru": "Вы выпускаете 15 стрел в секторе [1] градусов. Каждая стрела наносит [2].",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 40,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_ArrowSpray"
+ },
+ {
+  "id": "Projectile_BallisticShot",
+  "name_en": "Ballistic Shot",
+  "name_ru": "Пушечный выстрел",
+  "desc_ru": "Выстрел, который наносит [1] и получает +[2]% к урону за каждый метр дистанции до цели.",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_BallisticShot"
+ },
+ {
+  "id": "Projectile_BouncingShield",
+  "name_en": "Bouncing Shield",
+  "name_ru": "Рикошетящий щит",
+  "desc_ru": "Бросок щита, наносящий врагу [1]. Щит может отскочить в другого врага в пределах [2].",
+  "school": "warfare",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 70,
+  "uses_weapon": false,
+  "damage_source": "SourceShieldPhysicalArmor",
+  "damage_range": 10,
+  "weapon_requirement": "ShieldWeapon",
+  "icon": "Skill_Warrior_BouncingShield"
+ },
+ {
+  "id": "Projectile_ChainHeal",
+  "name_en": "Healing Ritual",
+  "name_ru": "Ритуал исцеления",
+  "desc_ru": "Выпускает волну целительной энергии по направлению к другому персонажу. Волна устремляется к союзникам поблизости, исцеляя их с каждым ходом.",
+  "school": "hydrosophist",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_ChainHeal"
+ },
+ {
+  "id": "Projectile_ChainLightning",
+  "name_en": "Chain Lightning",
+  "name_ru": "Цепная молния",
+  "desc_ru": "Выпускает оглушающую молнию, которая разделяется при ударе до [2] раз в радиусе [3] и наносит по [1] каждой цели.",
+  "school": "aerotheurge",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "Air",
+  "damage_multiplier": 150,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_ChainLightning"
+ },
+ {
+  "id": "Projectile_Chloroform",
+  "name_en": "Chloroform",
+  "name_ru": "Хлороформ",
+  "desc_ru": "Уничтожает [1]. Если у врага нет магической брони, вызывает сон.",
+  "school": "scoundrel",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Magic",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Rogue_Chloroform"
+ },
+ {
+  "id": "Projectile_DeployMassTraps",
+  "name_en": "Deploy Mass Traps",
+  "name_ru": "Массовое размещение ловушек",
+  "desc_ru": "Бросает [1] взрывные ловушки в указанные места. Каждая ловушка активируется через 1 ход, после чего взрывается при приближении любого персонажа.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   },
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_DeployMassTraps"
+ },
+ {
+  "id": "Projectile_DimensionalBolt",
+  "name_en": "Dimensional Bolt",
+  "name_ru": "Молния измерений",
+  "desc_ru": "Нестабильный разряд наносит [1] случайно выбранного типа, а затем создает соответствующую поверхность.",
+  "school": "summoning",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 1,
+  "source": 0,
+  "damage_type": "Chaos",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_DimensionalBolt"
+ },
+ {
+  "id": "Projectile_DustBlast",
+  "name_en": "Dust Blast",
+  "name_ru": "Взрыв праха",
+  "desc_ru": "Ослепляет врагов клубами пыли и наносит им [1].",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   },
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 1,
+  "damage_type": "Earth",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_DustBlast"
+ },
+ {
+  "id": "Projectile_FanOfKnives",
+  "name_en": "Fan of Knives",
+  "name_ru": "Веер ножей",
+  "desc_ru": "Бросок кинжала в каждого из окружающих вас врагов. Наносит [1], может стать ударом в спину!",
+  "school": "scoundrel",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 2,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 125,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_FanOfKnives"
+ },
+ {
+  "id": "Projectile_Fireball",
+  "name_en": "Fireball",
+  "name_ru": "Огненный шар",
+  "desc_ru": "Выпускает огненную сферу, которая взрывается, нанося [1].",
+  "school": "pyrokinetic",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_Fireball"
+ },
+ {
+  "id": "Projectile_FlamingDaggers",
+  "name_en": "Searing Daggers",
+  "name_ru": "Пылающие кинжалы",
+  "desc_ru": "Выстреливает три пылающих кинжала по указанным вами целям. Каждый кинжал создает огненную поверхность и наносит [1].",
+  "school": "pyrokinetic",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 25,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FlamingDaggers"
+ },
+ {
+  "id": "Projectile_IceFan",
+  "name_en": "Ice Fan",
+  "name_ru": "Ледяной веер",
+  "desc_ru": "3 выбранных точки поражаются ледяными осколками, каждый из которых наносит [1] и накладывает охлаждение.",
+  "school": "hydrosophist",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Water",
+  "damage_multiplier": 45,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_IceFan"
+ },
+ {
+  "id": "Projectile_InfectiousFlame",
+  "name_en": "Epidemic Of Fire",
+  "name_ru": "Эпидемия огня",
+  "desc_ru": "Сгусток волшебного пламени, который разделяется при ударе до [1] раз, нанося [2] каждой цели и оставляя за собой проклятую поверхность.",
+  "school": "pyrokinetic",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 6,
+  "source": 2,
+  "damage_type": "Fire",
+  "damage_multiplier": 150,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 15,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_EpidemicOfFire"
+ },
+ {
+  "id": "Projectile_LaunchBomber",
+  "name_en": "Wind-up Toy",
+  "name_ru": "Заводная игрушка",
+  "desc_ru": "Призывает механического бомбиста, который может взорваться, нанося урон огнем и создав огненную поверхность.",
+  "school": "scoundrel",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Rogue_WindUpToy"
+ },
+ {
+  "id": "Projectile_LaunchExplosiveTrap",
+  "name_en": "Throw Explosive Trap",
+  "name_ru": "Бросить взрывную ловушку",
+  "desc_ru": "Бросает взрывную ловушку в указанное место. Ловушка активируется через 1 ход, после чего взрывается, когда любой персонаж приближается к ней.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   },
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_ExplosiveTrap"
+ },
+ {
+  "id": "Projectile_LaunchOilBlob",
+  "name_en": "Summon Oil Blob",
+  "name_ru": "Призыв нефтяной капли",
+  "desc_ru": "Нефтяная капля вылетает в указанную точку, нанося [1] в зоне поражения. Капля атакует в ближнем бою, нанося урон землей, и оставляет после себя нефтяную лужу.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "Earth",
+  "damage_multiplier": 70,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_SummonOilBlob"
+ },
+ {
+  "id": "Projectile_LightningBolt",
+  "name_en": "Lightning Bolt",
+  "name_ru": "Электрический разряд",
+  "desc_ru": "Электрический разряд наносит [1] выбранному персонажу. Может вызвать электрошок.",
+  "school": "aerotheurge",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 90,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_LightningBolt"
+ },
+ {
+  "id": "Projectile_Mark",
+  "name_en": "Mark",
+  "name_ru": "Метка снайпера",
+  "desc_ru": "На цель накладывается метка, снижая ее способность к уклонению. Цель не может стать невидимой.",
+  "school": "huntsman",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Ranger_Mark"
+ },
+ {
+  "id": "Projectile_Multishot",
+  "name_en": "Barrage",
+  "name_ru": "Залп",
+  "desc_ru": "Вы выпускаете три стрелы в три выбранные цели. Каждая стрела наносит [1].",
+  "school": "huntsman",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 60,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_Multishot"
+ },
+ {
+  "id": "Projectile_PiercingShot",
+  "name_en": "Piercing Shot",
+  "name_ru": "Клык снайпера",
+  "desc_ru": "Выпускает стрелу, пробивающую врагов насквозь. Каждый пораженный противник получает [1], броня игнорируется.",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "Piercing",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_PiercingShot"
+ },
+ {
+  "id": "Projectile_PinDown",
+  "name_en": "Pin Down",
+  "name_ru": "Пригвоздить",
+  "desc_ru": "Наносит [1] и увечит цель.",
+  "school": "huntsman",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 120,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_PinDown"
+ },
+ {
+  "id": "Projectile_PoisonDartStart",
+  "name_en": "Magical Poison Dart",
+  "name_ru": "Отравленный дротик",
+  "desc_ru": "Бросок волшебного отравленного дротика, который наносит [1] и создает ядовитую лужу.",
+  "school": "geomancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Poison",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_PoisonDart"
+ },
+ {
+  "id": "Projectile_PyroclasticEruption",
+  "name_en": "Pyroclastic Eruption",
+  "name_ru": "Каменный выброс",
+  "desc_ru": "От персонажа во всех врагов в пределах досягаемости вылетают камни, полные нефти, которые при попадании создают нефтяные поверхности и наносят [1].",
+  "school": "geomancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 3,
+  "damage_type": "Earth",
+  "damage_multiplier": 300,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_PyroclasticEruption"
+ },
+ {
+  "id": "Projectile_PyroclasticRock",
+  "name_en": "Fossil Strike",
+  "name_ru": "Каменный удар",
+  "desc_ru": "Гигантский валун, наполненный вязкой нефтью. Наносит [1] и создает нефтяную поверхность в области поражения.",
+  "school": "geomancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Earth",
+  "damage_multiplier": 85,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_PyroclasticRock"
+ },
+ {
+  "id": "Projectile_Ricochet",
+  "name_en": "Ricochet",
+  "name_ru": "Рикошет",
+  "desc_ru": "Выстрел обычной стрелой, которая наносит [3], а затем рикошетит в следующую цель до [1] раз на расстоянии [2].",
+  "school": "huntsman",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 90,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_Ricochet"
+ },
+ {
+  "id": "Projectile_SkyShot",
+  "name_en": "Sky Shot",
+  "name_ru": "Стрела с небес",
+  "desc_ru": "Высоко подпрыгнуть и выпустить стрелу, получив бонус к урону за атаку с высоты. Наносит [1].",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_SkyShot"
+ },
+ {
+  "id": "Projectile_Snipe",
+  "name_en": "Snipe",
+  "name_ru": "Меткий выстрел",
+  "desc_ru": "Тщательно прицелиться и атаковать цель, нанося [1] одним выстрелом. Когда эта атака проводится в состоянии скрытности, урон повышается на 50%.",
+  "school": "huntsman",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 140,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_Snipe"
+ },
+ {
+  "id": "Projectile_Superconductor",
+  "name_en": "Superconductor",
+  "name_ru": "Сверхпроводник",
+  "desc_ru": "Выпускает разлетающиеся искры во всех врагов в зоне поражения, нанося [1] и накладывая эффект \"Шок\".",
+  "school": "aerotheurge",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Superconductor"
+ },
+ {
+  "id": "Projectile_ThrowDust",
+  "name_en": "Throw Dust",
+  "name_ru": "Бросок песка",
+  "desc_ru": "Швыряет в персонажа пыль, ослепляя его и нанося [1]. Убирает поверхности и облака в зоне действия.",
+  "school": "geomancer",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   },
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Earth",
+  "damage_multiplier": 75,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_ThrowDust"
+ },
+ {
+  "id": "Projectile_ThrowingKnife",
+  "name_en": "Throwing Knife",
+  "name_ru": "Метательный нож",
+  "desc_ru": "Бросок ножа во врага. Наносит [1], может стать ударом в спину!",
+  "school": "scoundrel",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 1,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 85,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_ThrowingKnife"
+ },
+ {
+  "id": "Quake_Earthquake",
+  "name_en": "Earthquake",
+  "name_ru": "Землетрясение",
+  "desc_ru": "Наносит [1] и сбивает на землю врагов и предметы вокруг себя. Создает поблизости случайные нефтяные поверхности ([2]).",
+  "school": "geomancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "Earth",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_Earthquake"
+ },
+ {
+  "id": "Rain_Blood",
+  "name_en": "Rain Of Blood",
+  "name_ru": "Кровавый дождь",
+  "desc_ru": "Создает кровавые поверхности, вызывает кровотечение у врагов и тушит огонь.",
+  "school": "necromancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   },
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_BloodRain"
+ },
+ {
+  "id": "Rain_Water",
+  "name_en": "Rain",
+  "name_ru": "Дождь",
+  "desc_ru": "Создает растекающуюся водную поверхность, тушит пламя и делает персонажей мокрыми.",
+  "school": "hydrosophist",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_Rain"
+ },
+ {
+  "id": "Rush_BatteringRam",
+  "name_en": "Battering Ram",
+  "name_ru": "Таран",
+  "desc_ru": "Персонаж бежит вперед по прямой к указанной точке, нанося всем противникам на своем пути по [1] и сбивая их с ног.",
+  "school": "warfare",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 50,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warrior_BatteringRam"
+ },
+ {
+  "id": "Shout_Adrenaline",
+  "name_en": "Adrenaline",
+  "name_ru": "Адреналин",
+  "desc_ru": "Немедленно дает 2 очка действия, но отбирает 2 очка действия на следующем ходу. Очки действия, превышающие максимальное значение, теряются.",
+  "school": "scoundrel",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 0,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Rogue_Adrenaline"
+ },
+ {
+  "id": "Shout_Apotheosis",
+  "name_en": "Apotheosis",
+  "name_ru": "Апофеоз",
+  "desc_ru": "Вы делаете первые шаги к божественному могуществу. Стоимость всех навыков, использующих Исток, изменяется на [1] очка. Все основные качества увеличиваются на [2].",
+  "school": "polymorph",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 2,
+  "cooldown": -1,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_Apotheosis"
+ },
+ {
+  "id": "Shout_BlindingRadiance",
+  "name_en": "Blinding Radiance",
+  "name_ru": "Ослепляющее излучение",
+  "desc_ru": "Наносит [1] врагам вокруг вас. На вас накладывается эффект, ослепляющий всех врагов в радиусе [2] м.",
+  "school": "aerotheurge",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 90,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_BlindingRadiance"
+ },
+ {
+  "id": "Shout_BoneCage",
+  "name_en": "Bone Cage",
+  "name_ru": "Костяная клетка",
+  "desc_ru": "Добавляет [1] и за каждый труп вокруг вас еще [1].",
+  "school": "necromancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_BoneCage"
+ },
+ {
+  "id": "Shout_BreathingBubble",
+  "name_en": "Breathing Bubble",
+  "name_ru": "Дыхательный пузырь",
+  "desc_ru": "Создает пузырь воздуха вокруг вашей головы, позволяя вам игнорировать эффекты облаков. Также дает иммунитет к удушью и немоте.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   },
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Air_BreathingBubble"
+ },
+ {
+  "id": "Shout_BullHorns",
+  "name_en": "Bull Horns",
+  "name_ru": "Бычьи рога",
+  "desc_ru": "У вас на лбу вырастают величественные рога, позволяющие вам броситься на врагов и забодать их насмерть. На время действия воздаяние повышается на 1. Несовместимо с \"Головой Медузы\".",
+  "school": "polymorph",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 0,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_BullHorns"
+ },
+ {
+  "id": "Shout_ChameleonSkin",
+  "name_en": "Chameleon Skin",
+  "name_ru": "Покров хамелеона",
+  "desc_ru": "Вы сливаетесь с окружением, становясь невидимым для противника.",
+  "school": "polymorph",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_ChameleonSkin"
+ },
+ {
+  "id": "Shout_CloseTheDoor",
+  "name_en": "Door To Eternity",
+  "name_ru": "Дверь в вечность",
+  "desc_ru": "Накладывает на всех призванных существ и тотемы эффект, который не позволяет им умереть от урона или исчезнуть по истечении срока жизни.",
+  "school": "summoning",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": -1,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_CloseTheDoor"
+ },
+ {
+  "id": "Shout_Contamination",
+  "name_en": "Contamination",
+  "name_ru": "Загрязнение",
+  "desc_ru": "Наносит [1] врагам и союзникам-нежити вокруг и может отравить их. Превращает в яд воду, кровавые поверхности и облака.",
+  "school": "geomancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Poison",
+  "damage_multiplier": 55,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_Contamination"
+ },
+ {
+  "id": "Shout_Cryotherapy",
+  "name_en": "Cryotherapy",
+  "name_ru": "Криотерапия",
+  "desc_ru": "Поглощает замороженные поверхности вокруг себя, превращая их в магическую броню. Снимает эффекты горения и некропламени.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   },
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_Cryotherapy"
+ },
+ {
+  "id": "Shout_DeflectiveBarrier",
+  "name_en": "Deflective Barrier",
+  "name_ru": "Отражающий барьер",
+  "desc_ru": "Направленные в вас снаряды отражаются обратно в заклинателя (это не защищает вас от воздействия самих снарядов). Дает [1].",
+  "school": "warfare",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "ShieldWeapon",
+  "icon": "Skill_Warrior_DeflectiveBarrier"
+ },
+ {
+  "id": "Shout_ElectricFence",
+  "name_en": "Electric Fence",
+  "name_ru": "Замкнутая цепь",
+  "desc_ru": "Наносит [1] врагам вокруг, а затем создает на границе радиуса действия заклинания проклятые электрические облака.",
+  "school": "aerotheurge",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 2,
+  "damage_type": "Air",
+  "damage_multiplier": 220,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_ElectricFence"
+ },
+ {
+  "id": "Shout_EvasiveAura",
+  "name_en": "Evasive Aura",
+  "name_ru": "Аура уклонения",
+  "desc_ru": "Повышает уклонение на 90%, а скорость движения – на 1 м/ОД. Действует на вас и ближайших союзников.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   },
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_EvasiveAura"
+ },
+ {
+  "id": "Shout_FavourableWind",
+  "name_en": "Favourable Wind",
+  "name_ru": "Попутный ветер",
+  "desc_ru": "Управляя силами природы, вы создаете ауру, которая увеличивает скорость движения для вас и ваших союзников на 1,5 м/ОД (пока те находятся от вас на расстоянии не более 10 м).",
+  "school": "aerotheurge",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_FavourableWind"
+ },
+ {
+  "id": "Shout_FireBrand",
+  "name_en": "Fire Brand",
+  "name_ru": "Огненное клеймо",
+  "desc_ru": "Аура, добавляющая всем союзникам в зоне действия [1] ко всем их атакам оружием и оружейным навыкам.",
+  "school": "pyrokinetic",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FireBrand"
+ },
+ {
+  "id": "Shout_FlamingSkin",
+  "name_en": "Flaming Skin",
+  "name_ru": "Пылающая кожа",
+  "desc_ru": "Вы получаете иммунитет к огню, но сопротивление воде снижается. Вместо крови вы истекаете языками пламени.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   },
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_FlamingSkin"
+ },
+ {
+  "id": "Shout_FlamingTongues",
+  "name_en": "Flaming Tongues",
+  "name_ru": "Языки пламени",
+  "desc_ru": "Языки пламени защищают вас, атакуя приближающихся к вам врагов.",
+  "school": "pyrokinetic",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FlamingTongues"
+ },
+ {
+  "id": "Shout_FrostAura",
+  "name_en": "Frost Aura",
+  "name_ru": "Успокаивающий холод",
+  "desc_ru": "Восстанавливает магическую броню всем союзникам вокруг прочитавшего заклинание.",
+  "school": "hydrosophist",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_SoothingCold"
+ },
+ {
+  "id": "Shout_GlobalCooling",
+  "name_en": "Global Cooling",
+  "name_ru": "Всеобщее охлаждение",
+  "desc_ru": "Накладывает охлаждение на врагов вокруг и наносит [1]. Замораживает все замораживаемые поверхности.",
+  "school": "hydrosophist",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Water",
+  "damage_multiplier": 50,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_GlobalCooling"
+ },
+ {
+  "id": "Shout_GuardianAngel",
+  "name_en": "Guardian Angel",
+  "name_ru": "Ангел-хранитель",
+  "desc_ru": "Союзники на дистанции ближнего боя перенаправляют вам [1]% получаемого ими урона.",
+  "school": "warfare",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Warrior_GuardianAngel"
+ },
+ {
+  "id": "Shout_HealingTears",
+  "name_en": "Healing Tears",
+  "name_ru": "Исцеляющие слезы",
+  "desc_ru": "Сама земля оплакивает вашу беду: целительные слезы восстанавливают здоровье всех союзников, которые оказываются вблизи вас, до трех раз.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   },
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_HealingTears"
+ },
+ {
+  "id": "Shout_IceBreaker",
+  "name_en": "Ice Breaker",
+  "name_ru": "Пролом льда",
+  "desc_ru": "Запускает цепную реакцию: ледяные поверхности взрываются, превращаясь в водные лужи, нанося урон водой и накладывая охлаждение.",
+  "school": "hydrosophist",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_IceBreaker"
+ },
+ {
+  "id": "Shout_IceSkin",
+  "name_en": "Ice Skin",
+  "name_ru": "Ледяная кожа",
+  "desc_ru": "Вы получаете иммунитет к воде, но сопротивление огню снижается. Вместо крови вы истекаете льдом.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   },
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_IceSkin"
+ },
+ {
+  "id": "Shout_Ignition",
+  "name_en": "Ignition",
+  "name_ru": "Возгорание",
+  "desc_ru": "Поджигает всех врагов вокруг, нанося каждому [1]. Воспламеняет все способные гореть поверхности.",
+  "school": "pyrokinetic",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 40,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_Ignition"
+ },
+ {
+  "id": "Shout_InvisibilitySelf",
+  "name_en": "Invisibility",
+  "name_ru": "Невидимость",
+  "desc_ru": "Ненадолго дает невидимость.",
+  "school": "aerotheurge",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 4,
+  "cooldown": 7,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_InvisibleSelf"
+ },
+ {
+  "id": "Shout_InvisibilitySelfRogue",
+  "name_en": "Walk In Shadows",
+  "name_ru": "Прогулка в тенях",
+  "desc_ru": "Вы сливаетесь с окружением, становясь невидимым для противника.",
+  "school": "scoundrel",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 10,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Rogue_WalkInShadows"
+ },
+ {
+  "id": "Shout_JellyfishSkin",
+  "name_en": "Jellyfish Skin",
+  "name_ru": "Кожа медузы",
+  "desc_ru": "Вы получаете иммунитет к электричеству, но сопротивление ядам и земле снижается. Вместо крови вы истекаете электризованной водой.",
+  "school": "polymorph",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   },
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Air_JellyfishSkin"
+ },
+ {
+  "id": "Shout_MassBreathingBubbles",
+  "name_en": "Mass Breathing Bubbles",
+  "name_ru": "Массовые дыхательные пузыри",
+  "desc_ru": "Наделяет каждого из союзников вокруг вас дыхательным пузырем, позволяя им игнорировать облака и давая им иммунитет к удушью и немоте.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   },
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Air_MassBreathingBubble"
+ },
+ {
+  "id": "Shout_MassCleanseWounds",
+  "name_en": "Mass Cleanse Wounds",
+  "name_ru": "Массовое очищение ран",
+  "desc_ru": "Исцеляет вас и ваших союзников поблизости. Создает лужу воды под каждой целью. Снимает некропламя, горение, болезнь, порчу, отравление, кровотечение, удушье и кислоту.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   },
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_MassCleanseWounds"
+ },
+ {
+  "id": "Shout_MassCorpseExplosion",
+  "name_en": "Mass Corpse Explosion",
+  "name_ru": "Массовый взрыв трупов",
+  "desc_ru": "Взрывает все трупы вокруг вас, нанося физический урон в зоне поражения.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   },
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 2,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_MassCorpseExplosion"
+ },
+ {
+  "id": "Shout_MassCryotherapy",
+  "name_en": "Mass Cryotherapy",
+  "name_ru": "Массовая криотерапия",
+  "desc_ru": "Все союзники поглощают замороженные поверхности вокруг себя, превращая их в магическую броню. Снимает эффекты горения и некропламени.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   },
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_MassCryotherapy"
+ },
+ {
+  "id": "Shout_MassOilyCarapace",
+  "name_en": "Mass Oily Carapace",
+  "name_ru": "Массовый масляный панцирь",
+  "desc_ru": "Все союзники поглощают нефть с поверхностей вокруг себя, превращая ее в физическую броню. Снимает эффект замедления.",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   },
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_MassOilyCarapace"
+ },
+ {
+  "id": "Shout_MedusaHead",
+  "name_en": "Medusa Head",
+  "name_ru": "Голова Медузы",
+  "desc_ru": "Из вашей головы вырастают ужасные змеи, добавляя вам ауру окаменения и навык \"Окаменяющий лик\". Несовместимо с \"Бычьими рогами\".",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_MedusaHead"
+ },
+ {
+  "id": "Shout_MendMetal",
+  "name_en": "Mend Metal",
+  "name_ru": "Исцеление металла",
+  "desc_ru": "Союзники рядом с вами медленно восстанавливают физическую броню.",
+  "school": "geomancer",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_MendMetal"
+ },
+ {
+  "id": "Shout_NecromancerTotems",
+  "name_en": "Totems of the Necromancer",
+  "name_ru": "Тотемы некроманта",
+  "desc_ru": "Около каждого врага в зоне действия появляются костяные тотемы. Костяные тотемы наносят физический урон дальнобойными атаками.",
+  "school": "necromancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_NecromancerTotems"
+ },
+ {
+  "id": "Shout_OilyCarapace",
+  "name_en": "Oily Carapace",
+  "name_ru": "Масляный панцирь",
+  "desc_ru": "Поглощает нефть с поверхностей вокруг себя, превращая ее в физическую броню. Снимает эффект замедления.",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   },
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_OilyCarapace"
+ },
+ {
+  "id": "Shout_PoisonWave",
+  "name_en": "Poison Wave",
+  "name_ru": "Ядовитая волна",
+  "desc_ru": "Вокруг персонажа круговой волной разлетается яд, нанося [1] и создавая облака яда. Дает иммунитет к яду и урону землей на один ход.",
+  "school": "geomancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Poison",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_PoisonWave"
+ },
+ {
+  "id": "Shout_PoisonousSkin",
+  "name_en": "Poisonous Skin",
+  "name_ru": "Ядовитая кожа",
+  "desc_ru": "Вы получаете иммунитет к яду и земле, но сопротивление воздуху снижается. Вместо крови вы истекаете ядом.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   },
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_PoisonousSkin"
+ },
+ {
+  "id": "Shout_ReactiveArmor",
+  "name_en": "Reactive Armor",
+  "name_ru": "Активная броня",
+  "desc_ru": "Создает волну металлических шипов, которая, основываясь на вашей физической броне, наносит [1] всем в области поражения (в том числе и вам).",
+  "school": "geomancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 20,
+  "uses_weapon": false,
+  "damage_source": "SourceCurrentPhysicalArmor",
+  "damage_range": 5,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_ReactiveArmor"
+ },
+ {
+  "id": "Shout_ShedSkin",
+  "name_en": "Shed Skin",
+  "name_ru": "Пересадка кожи",
+  "desc_ru": "Сбрасывает все таймеры перезарядки. Убирает горение, некропламя, отравление и кровотечение.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": -1,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_ShedSkin"
+ },
+ {
+  "id": "Shout_SiphonPoison",
+  "name_en": "Siphon Poison",
+  "name_ru": "Вытягивание яда",
+  "desc_ru": "Убирает ядовитые поверхности и облака. Добавляет дополнительный урон ядом к атакам оружием и оружейным навыкам (в зависимости от размера убранной области яда).",
+  "school": "geomancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_SiphonPoison"
+ },
+ {
+  "id": "Shout_SmokeCover",
+  "name_en": "Smoke Cover",
+  "name_ru": "Дымовая завеса",
+  "desc_ru": "Создает вокруг вас дымовую завесу, скрывая от чужих взглядов.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   },
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Skillcrafting_SmokeCover"
+ },
+ {
+  "id": "Shout_SparkingSwings",
+  "name_en": "Sparking Swings",
+  "name_ru": "Огниво",
+  "desc_ru": "Накладывает эффект \"Огниво\": ваши атаки в ближнем бою способны высекать искры, которые отлетают от изначальной цели в ближайшего врага.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   },
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_SparkingSwings"
+ },
+ {
+  "id": "Shout_SpiderLegs",
+  "name_en": "Spider Legs",
+  "name_ru": "Паучьи ноги",
+  "desc_ru": "Из вашей спины вырываются наружу паучьи ноги. Вы получаете возможность создавать поверхности из паутины, чтобы запутывать врагов. Ходьба по паутине ускоряет вас, а не запутывает. Несовместимо с \"Крыльями\".",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 0,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_SpiderLegs"
+ },
+ {
+  "id": "Shout_SteelSkin",
+  "name_en": "Steel Skin",
+  "name_ru": "Стальное сердце",
+  "desc_ru": "Дает [1]. В ваших венах течет жидкий металл, дающий вам дополнительную защиту от ударов. Каждый ход восстанавливает физическую броню.",
+  "school": "polymorph",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_SteelSkin"
+ },
+ {
+  "id": "Shout_Supernova",
+  "name_en": "Supernova",
+  "name_ru": "Сверхновая",
+  "desc_ru": "Взрыв создает огненные поверхности и наносит [1] в большой области вокруг вас (кроме участков, заблокированных препятствиями).",
+  "school": "pyrokinetic",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 175,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_Supernova"
+ },
+ {
+  "id": "Shout_Taunt",
+  "name_en": "Taunt",
+  "name_ru": "Провокация",
+  "desc_ru": "Провоцирует всех противников вокруг вас, так что они хотят на вас напасть.",
+  "school": "warfare",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Warrior_Taunt"
+ },
+ {
+  "id": "Shout_ThickOfTheFight",
+  "name_en": "Thick of the fight",
+  "name_ru": "Гуща битвы",
+  "desc_ru": "Увеличивает урон на [1]% за каждого персонажа или тотем поблизости (включая вас самих). Вместе веселее!",
+  "school": "warfare",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Warrior_ThickOfTheFight"
+ },
+ {
+  "id": "Shout_VacuumAura",
+  "name_en": "Vacuum Aura",
+  "name_ru": "Аура вакуума",
+  "desc_ru": "Наносит [1] всем врагам в зоне поражения. Персонаж получает ауру, накладывающую на врагов немоту и удушье.",
+  "school": "aerotheurge",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   },
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "Air",
+  "damage_multiplier": 80,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Air_VacuumAura"
+ },
+ {
+  "id": "Shout_VampiricHungerAura",
+  "name_en": "Vampiric Hunger Aura",
+  "name_ru": "Аура жажды вампира",
+  "desc_ru": "Насылает на всех союзников вокруг вас \"Жажду вампира\", добавляя вампиризм [1]%. Вампиризм лечит персонажей пропорционально урону, нанесенному непосредственно здоровью.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   },
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_VampiricHungerAura"
+ },
+ {
+  "id": "Shout_VenomCoating",
+  "name_en": "Venom Coating",
+  "name_ru": "Отравленная сталь",
+  "desc_ru": "Вы покрываете свое оружие ядом, добавляя [1] к урону от ваших оружейных навыков и атак.",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   },
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_VenomCoating"
+ },
+ {
+  "id": "Shout_VenomousAura",
+  "name_en": "Venomous Aura",
+  "name_ru": "Ядовитая аура",
+  "desc_ru": "Ближайшие союзники получают эффект \"Отравленная сталь\", добавляющий [1] к оружейным навыкам и атакам.",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   },
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_VenomCoatingAura"
+ },
+ {
+  "id": "Shout_Whirlwind",
+  "name_en": "Whirlwind",
+  "name_ru": "Смерч",
+  "desc_ru": "Круговая атака, наносящая по [1] всем противникам, находящимся поблизости.",
+  "school": "warfare",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warior_WhirlWind"
+ },
+ {
+  "id": "Shout_Wings",
+  "name_en": "Spread Your Wings",
+  "name_ru": "Взмах крыльев",
+  "desc_ru": "Когда вы передвигаетесь, у вас за спиной раскрываются крылья, позволяющие игнорировать эффекты поверхности. Несовместимо с \"Паучьими ногами\".",
+  "school": "polymorph",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_Wings"
+ },
+ {
+  "id": "Storm_Blood",
+  "name_en": "Blood Storm",
+  "name_ru": "Кровавая буря",
+  "desc_ru": "Небо плачет кровавыми слезами. На врагов в зоне поражения обрушиваются комки свернувшейся крови, каждый из которых наносит [1] и насылает болезнь и порчу. Вода вокруг превращается в кровь.",
+  "school": "necromancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 3
+   },
+   {
+    "ability": "necromancer",
+    "points": 3
+   }
+  ],
+  "memory": 3,
+  "ap": 4,
+  "cooldown": 5,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_BloodStorm"
+ },
+ {
+  "id": "Storm_Ethereal",
+  "name_en": "Ethereal Storm",
+  "name_ru": "Эфирная буря",
+  "desc_ru": "В указанную область издалека прилетают непредсказуемые снаряды, наносящие случайный стихийный урон врагам и лечащие союзников.",
+  "school": "summoning",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 4,
+  "cooldown": 5,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_EtherealStorm"
+ },
+ {
+  "id": "Storm_Lightning",
+  "name_en": "Thunder Storm",
+  "name_ru": "Буря молний",
+  "desc_ru": "В указанной области начинается гроза, обрушивающая на врагов молнии, каждая из которых наносит [1].",
+  "school": "aerotheurge",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 4,
+  "cooldown": 5,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_ThunderStorm"
+ },
+ {
+  "id": "Summon_BonePile",
+  "name_en": "Raise Bone Pile",
+  "name_ru": "Костяная вдова",
+  "desc_ru": "Поднимает ходячую гору костей, которая способна поглощать трупы, чтобы восстанавливать здоровье и увеличивать наносимый урон.",
+  "school": "necromancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_RaiseBonePile"
+ },
+ {
+  "id": "Summon_Incarnate",
+  "name_en": "Summon Incarnate",
+  "name_ru": "Призыв инкарната",
+  "desc_ru": "Призыв личного элементаля, тип которого совпадает с типом поверхности, на которую он призван. Способности инкарната можно усиливать. Если умение \"Призывание\" достигло 10 уровня, на ваш зов откликнется колоссальный инкарнат-воитель.",
+  "school": "summoning",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_SummonIncarnate"
+ },
+ {
+  "id": "Summon_PlanarGateway",
+  "name_en": "Planar Gateway",
+  "name_ru": "Межмировые врата",
+  "desc_ru": "Создает пару связанных между собой врат, которые позволяют любому персонажу мгновенно перемещаться между ними до четырех раз.",
+  "school": "summoning",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 0,
+  "cooldown": 6,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_PlanarGateway"
+ },
+ {
+  "id": "Summon_TotemFromSurface",
+  "name_en": "Elemental Totem",
+  "name_ru": "Тотем стихий",
+  "desc_ru": "Выбрать целью поверхность на земле и призвать тотем такого же элемента. Каждый ход тотем выстреливает заряд во врагов, находящихся в зоне видимости.",
+  "school": "summoning",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 1,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_TotemFromSurface"
+ },
+ {
+  "id": "Target_AcidInfusion",
+  "name_en": "Acid Infusion",
+  "name_ru": "Насыщение кислотой",
+  "desc_ru": "Изменяет стихию инкарната на кислоту. Становятся доступны \"Отравленный дротик\" и \"Кислотные споры\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   },
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_AcidInfusion"
+ },
+ {
+  "id": "Target_Apportation",
+  "name_en": "Apportation",
+  "name_ru": "Аппорт",
+  "desc_ru": "Переносит доступные предметы из указанной области в ваш инвентарь.",
+  "school": "aerotheurge",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Apportation"
+ },
+ {
+  "id": "Target_ArcaneStitch",
+  "name_en": "Arcane Stitch",
+  "name_ru": "Волшебный стежок",
+  "desc_ru": "Полностью восстанавливает магическую броню выбранного персонажа. Снимает эффекты заморозки, оглушения, окаменения, чумы, удушья, отравления, горения, некропламени, ужаса, немоты, провокации и безумия.",
+  "school": "hydrosophist",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 3,
+  "cooldown": 4,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_ArcaneStitch"
+ },
+ {
+  "id": "Target_BlackShroud",
+  "name_en": "Black Shroud",
+  "name_ru": "Черная пелена",
+  "desc_ru": "Создает в указанной области облако проклятого дыма, насылающее удушье и слепоту на всех персонажей в нем.",
+  "school": "necromancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_BlackShroud"
+ },
+ {
+  "id": "Target_BlessedSmokeCloud",
+  "name_en": "Blessed Smoke Cloud",
+  "name_ru": "Благословенное облако дыма",
+  "desc_ru": "Создает плотное облако благословенного дыма, делающего персонажа невидимым.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   },
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Skillcrafting_BlessedSmokeCloud"
+ },
+ {
+  "id": "Target_BloatedCorpse",
+  "name_en": "Raise Bloated Corpse",
+  "name_ru": "Поднять вздувшийся труп",
+  "desc_ru": "Поднимает выбранный труп сражаться за вас. Он может взорваться, нанося физический урон.",
+  "school": "necromancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_RaiseBloatedCorpse"
+ },
+ {
+  "id": "Target_BloodBubble",
+  "name_en": "Blood Bubble",
+  "name_ru": "Кровосос",
+  "desc_ru": "Вытягивает жизнь из разлитой на поверхности крови, восстанавливая здоровье цели. Чем больше крови, тем больше здоровья восстановится.",
+  "school": "necromancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_BloodBubble"
+ },
+ {
+  "id": "Target_BurnMyEyes",
+  "name_en": "Burn My Eyes",
+  "name_ru": "Спокойствие духа",
+  "desc_ru": "Накладывает на цель \"Чистоту разума\", что повышает ее силу, ловкость и интеллект на [1], восприятие на [2]. Снимает эффекты \"Слепота\", \"Ужас\", \"Очарование\", \"Провокация\", \"Сон\" и \"Ярость\".",
+  "school": "pyrokinetic",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_BurnMyEyes"
+ },
+ {
+  "id": "Target_Cannibalize",
+  "name_en": "Cannibalize",
+  "name_ru": "Каннибализм",
+  "desc_ru": "Уничтожает призванное существо или тотем. Передает вам здоровье, физическую и магическую броню цели.",
+  "school": "summoning",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_Cannibalize"
+ },
+ {
+  "id": "Target_Challenge",
+  "name_en": "Challenge",
+  "name_ru": "Вызов",
+  "desc_ru": "Отмечает выбранного противника. Если цель умрет за ближайшие 2 хода, вы будете исцелены и получите бонусы к урону и броне. Если цель выживет, бонусы получит она, а вы получите урон.",
+  "school": "warfare",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 0,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Warrior_Challenge"
+ },
+ {
+  "id": "Target_Charm",
+  "name_en": "Dominate Mind",
+  "name_ru": "Порабощение разума",
+  "desc_ru": "Очаровывает персонажа, не являющегося союзником. На время действия эффекта цель будет сражаться на вашей стороне.",
+  "school": "summoning",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_DominateMind"
+ },
+ {
+  "id": "Target_ChickenTouch",
+  "name_en": "Chicken Touch",
+  "name_ru": "Куриная лапа",
+  "desc_ru": "Превращает цель в курицу. Куд-кудах!",
+  "school": "polymorph",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_ChickenTouch"
+ },
+ {
+  "id": "Target_CleanseWounds",
+  "name_en": "Cleanse Wounds",
+  "name_ru": "Очищение ран",
+  "desc_ru": "Лечит цель и создает под ней лужу воды. Снимает горение, болезнь, порчу, отравление и кровотечение.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   },
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_CleanseWounds"
+ },
+ {
+  "id": "Target_Condense",
+  "name_en": "Oil Condenser",
+  "name_ru": "Превращение в нефть",
+  "desc_ru": "Превращает воду и кровь в нефть. Снимает оглушение и шок.",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   },
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_OilSpring"
+ },
+ {
+  "id": "Target_CorpseExplosion",
+  "name_en": "Corpse Explosion",
+  "name_ru": "Взрыв трупа",
+  "desc_ru": "Взрывает выбранный труп, нанося физический урон в зоне поражения.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   },
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_CorpseExplosion"
+ },
+ {
+  "id": "Target_CorrosiveTouch",
+  "name_en": "Corrosive Touch",
+  "name_ru": "Едкое касание",
+  "desc_ru": "Уничтожает [1] у выбранного персонажа и накладывает эффект \"Кислота\".",
+  "school": "geomancer",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   },
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "Corrosive",
+  "damage_multiplier": 110,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Earth_CorrosiveTouch"
+ },
+ {
+  "id": "Target_CorruptedBlade",
+  "name_en": "Corrupted Blade",
+  "name_ru": "Порченый клинок",
+  "desc_ru": "Удар кинжалом, который наносит [1] и вызывает гниение и болезнь.",
+  "school": "scoundrel",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 150,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_CorruptedBlade"
+ },
+ {
+  "id": "Target_CripplingBlow",
+  "name_en": "Crippling Blow",
+  "name_ru": "Калечащий удар",
+  "desc_ru": "Широким ударом наносит увечья жертве и всем персонажам рядом с ней. Наносит [1].",
+  "school": "warfare",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 115,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warrior_CripplingBlow"
+ },
+ {
+  "id": "Target_CryogenicStasis",
+  "name_en": "Cryogenic Stasis",
+  "name_ru": "Криогенный стазис",
+  "desc_ru": "Выбранный союзник входит в криогенный стазис. Он не способен ничего сделать, но получает иммунитет ко всему урону и постепенно восстанавливает здоровье. Снимает оковы боли.",
+  "school": "hydrosophist",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_CryogenicStasis"
+ },
+ {
+  "id": "Target_CursedElectricInfusion",
+  "name_en": "Cursed Electric Infusion",
+  "name_ru": "Насыщение проклятым электричеством",
+  "desc_ru": "Изменяет стихию инкарната на проклятое электричество. Становятся доступны \"Электрический разряд\" и \"Замкнутая цепь\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   },
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Air_CursedElectricInfusion"
+ },
+ {
+  "id": "Target_DaggersDrawn",
+  "name_en": "Daggers Drawn",
+  "name_ru": "Клинки наголо",
+  "desc_ru": "Выполняет серию из 5 уколов, каждый из которых наносит [1].",
+  "school": "scoundrel",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 4,
+  "cooldown": 6,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 65,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_DaggersDrawn"
+ },
+ {
+  "id": "Target_DeathWish",
+  "name_en": "Death Wish",
+  "name_ru": "Желание смерти",
+  "desc_ru": "Цель получает бонус к урону, который равен доле потерянного здоровья. Например, персонаж, у которого осталось 30% здоровья, получает бонус к урону в 70%.",
+  "school": "necromancer",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_DeathWish"
+ },
+ {
+  "id": "Target_DeathsDoor",
+  "name_en": "DeathsDoor",
+  "name_ru": "Жизнь на грани",
+  "desc_ru": "Здоровье цели не может опуститься ниже 1 в течение 2 ходов, т.е. она остается в живых несмотря ни на что. Если целью является призванное существо, то время его существования продлевается на нужный срок.",
+  "school": "necromancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_LivingOnTheEdge"
+ },
+ {
+  "id": "Target_DecayingTouch",
+  "name_en": "Decaying Touch",
+  "name_ru": "Порча",
+  "desc_ru": "Наносит цели [1] и накладывает гниение: цель будет получать физический урон от лечебных заклинаний и зелий.",
+  "school": "necromancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_DecayingTouch"
+ },
+ {
+  "id": "Target_DemonicBargain",
+  "name_en": "Demonic Bargain",
+  "name_ru": "Насильственный обмен",
+  "desc_ru": "Обменивается оставшимся процентом здоровья с выбранным персонажем.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 1,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_DemonicBargain"
+ },
+ {
+  "id": "Target_ElectricInfusion",
+  "name_en": "Electric Infusion",
+  "name_ru": "Насыщение электричеством",
+  "desc_ru": "Изменяет стихию инкарната на электричество. Становится доступен \"Электрический разряд\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   },
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_ElectricInfusion"
+ },
+ {
+  "id": "Target_ElementalArrowheads",
+  "name_en": "Elemental Arrowheads",
+  "name_ru": "Стрелы стихий",
+  "desc_ru": "Позволяет выбрать поверхность в радиусе ближнего боя. При использовании стрелкового оружия к вашим атакам и навыкам добавляется стихийный урон, соответствующий этой поверхности.",
+  "school": "huntsman",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Ranger_ElementalArrowheads"
+ },
+ {
+  "id": "Target_Enrage",
+  "name_en": "Enrage",
+  "name_ru": "Ярость",
+  "desc_ru": "Наполняет союзника яростью. Выбранный союзник гарантированно наносит критические удары атаками и оружейными навыками, но получает немоту. Снимает провокацию, ужас, очарование и чистоту разума.",
+  "school": "warfare",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Warrior_Enrage"
+ },
+ {
+  "id": "Target_Equalize",
+  "name_en": "Equalize",
+  "name_ru": "Уравнивание",
+  "desc_ru": "Проценты здоровья и брони персонажей в зоне действия суммируются и делятся поровну.",
+  "school": "polymorph",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_Equalize"
+ },
+ {
+  "id": "Target_EvasiveManeuver",
+  "name_en": "Uncanny Evasion",
+  "name_ru": "Необъяснимое уклонение",
+  "desc_ru": "Уклонение цели повышается на 90%, а скорость движения – на 20%.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_UncannyEvasion"
+ },
+ {
+  "id": "Target_Farsight",
+  "name_en": "Farsight",
+  "name_ru": "Дальнозоркость",
+  "desc_ru": "Увеличивает дальность навыков персонажа и атак дальнего боя на 4 м.",
+  "school": "huntsman",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Ranger_Farsight"
+ },
+ {
+  "id": "Target_Fatality",
+  "name_en": "Mortal Blow",
+  "name_ru": "Добивающий удар",
+  "desc_ru": "Наносит [1]. Урон удваивается, если вы перемещаетесь скрытно или невидимы. Цель с менее чем 20% здоровья мгновенно умирает.",
+  "school": "scoundrel",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 2,
+  "cooldown": -1,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 140,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_MortalBlow"
+ },
+ {
+  "id": "Target_FireInfusion",
+  "name_en": "Fire Infusion",
+  "name_ru": "Насыщение огнем",
+  "desc_ru": "Изменяет стихию инкарната на пламя. Становится доступен \"Огненный шар\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   },
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FireInfusion"
+ },
+ {
+  "id": "Target_FireWhip",
+  "name_en": "Fire Whip",
+  "name_ru": "Огненный хлыст",
+  "desc_ru": "Дальнобойная атака, наносящая [1] одной цели и накладывающая слепоту и горение.",
+  "school": "pyrokinetic",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 155,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FlireWhip"
+ },
+ {
+  "id": "Target_Fireblood",
+  "name_en": "Fireblood",
+  "name_ru": "Поджог крови",
+  "desc_ru": "При получении удара враги истекают огнем. Снижает сопротивление огню на [1]%. Также под каждой целью разгорается небольшое пламя, поджигающее окружающую поверхность.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   },
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FireBlood"
+ },
+ {
+  "id": "Target_FirstAid",
+  "name_en": "First Aid",
+  "name_ru": "Первая помощь",
+  "desc_ru": "Лечит цель на [2]. Исцеляет увечье, нокдаун, слепоту, немоту, кровотечение, горение, отравление и болезнь.",
+  "school": "huntsman",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Ranger_FirstAid"
+ },
+ {
+  "id": "Target_FlamingCrescendo",
+  "name_en": "Flaming Crescendo",
+  "name_ru": "Огненное извержение",
+  "desc_ru": "Проклинает цель: она взорвется через один ход (либо когда умрет), нанося [1] в радиусе 3 м.",
+  "school": "pyrokinetic",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_FlamingCrescendo"
+ },
+ {
+  "id": "Target_Flurry",
+  "name_en": "Onslaught",
+  "name_ru": "Шквал ударов",
+  "desc_ru": "Совершает 5 неимоверно быстрых ударов, каждый из которых наносит [1] урона.",
+  "school": "warfare",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 4,
+  "cooldown": 6,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 60,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warrior_Onslaught"
+ },
+ {
+  "id": "Target_Fortify",
+  "name_en": "Fortify",
+  "name_ru": "Каменная броня",
+  "desc_ru": "Предоставляет [1]. Цель под действием \"каменной брони\" нельзя телепортировать. Снимает отравление, кровотечение, горение, кислоту и порчу.",
+  "school": "geomancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_BelovedByNature"
+ },
+ {
+  "id": "Target_FrostyShell",
+  "name_en": "Armour of Frost",
+  "name_ru": "Доспех мороза",
+  "desc_ru": "Лед окружает цель защитным барьером, предоставляя [1]. Снимает горение, отравление, заморозку, удушье, оглушение и окаменение.",
+  "school": "hydrosophist",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_FrostyShell"
+ },
+ {
+  "id": "Target_GagOrder",
+  "name_en": "Gag Order",
+  "name_ru": "Приказ о молчании",
+  "desc_ru": "Уничтожает [1] у выбранного персонажа и насылает немоту.",
+  "school": "scoundrel",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Magic",
+  "damage_multiplier": 120,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_GagOrder"
+ },
+ {
+  "id": "Target_GraspOfTheStarved",
+  "name_en": "Grasp Of The Starved",
+  "name_ru": "Кровавый голод",
+  "desc_ru": "Из земли вырастают мертвые руки, которые атакуют врагов, стоящих на кровавых поверхностях и в кровавых облаках. Каждая цель получает [1] и увечье.",
+  "school": "necromancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 3
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 2,
+  "damage_type": "Physical",
+  "damage_multiplier": 250,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_GraspOfTheStarved"
+ },
+ {
+  "id": "Target_Harmony",
+  "name_en": "Harmony",
+  "name_ru": "Созывающий клич",
+  "desc_ru": "Целевой персонаж восстанавливает здоровье и магическую броню в объеме, зависящем от числа союзных персонажей и тотемов поблизости.",
+  "school": "summoning",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_Harmony"
+ },
+ {
+  "id": "Target_Haste",
+  "name_en": "Haste",
+  "name_ru": "Ускорение",
+  "desc_ru": "Цель ускоряется. Ускорение увеличивает скорость движения на 2 м за одно ОД и дает дополнительно [2] ОД за ход. Снимает эффекты замедления и увечья.",
+  "school": "pyrokinetic",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_Haste"
+ },
+ {
+  "id": "Target_IceInfusion",
+  "name_en": "Ice Infusion",
+  "name_ru": "Насыщение льдом",
+  "desc_ru": "Изменяет стихию инкарната на благословенный лед. Становятся доступны \"Восстановление\" и \"Паровое копье\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   },
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_BlessedIceInfusion"
+ },
+ {
+  "id": "Target_Infect",
+  "name_en": "Infect",
+  "name_ru": "Заражение",
+  "desc_ru": "Наносит [1] и заражает цель болезнью, переходящей на всех, кто находится рядом. Болезнь снижает урон от всех атак персонажей, а также снижает показатели их телосложения.",
+  "school": "necromancer",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 155,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_Infect"
+ },
+ {
+  "id": "Target_KneeBreaker",
+  "name_en": "Knee Breaker",
+  "name_ru": "Разрыв сухожилия",
+  "desc_ru": "Наносит [1] выбранному персонажу. При попытке двигаться цель получит колющий урон.",
+  "school": "scoundrel",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_KneeBreaker"
+ },
+ {
+  "id": "Target_MassSabotage",
+  "name_en": "Mass Sabotage",
+  "name_ru": "Массовый саботаж",
+  "desc_ru": "Взрывает по две случайных гранаты или стрелы у каждого врага в зоне действия.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   },
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_MassSabotage"
+ },
+ {
+  "id": "Target_MasterOfSparks",
+  "name_en": "Master Of Sparks",
+  "name_ru": "Владыка искр",
+  "desc_ru": "Выбранный персонаж и все союзники рядом с ним получают эффект \"Владыка искр\": атаки ближнего боя получают шанс высечь горячие искры.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   },
+   {
+    "ability": "warfare",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 1,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_MasterOfSparks"
+ },
+ {
+  "id": "Target_MosquitoSwarm",
+  "name_en": "Mosquito Swarm",
+  "name_ru": "Рой москитов",
+  "desc_ru": "Призывает рой гигантских москитов, высасывающих кровь из врагов. Враги получают [1], а вы исцеляетесь.",
+  "school": "necromancer",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_MosquitoSwarm"
+ },
+ {
+  "id": "Target_NecrofireInfusion",
+  "name_en": "Necrofire Infusion",
+  "name_ru": "Насыщение некропламенем",
+  "desc_ru": "Изменяет стихию инкарната на некропламя. Становятся доступны \"Огненный шар\" и \"Эпидемия огня\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   },
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 2,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 2,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_NecroFireinfusion"
+ },
+ {
+  "id": "Target_Overpower",
+  "name_en": "Overpower",
+  "name_ru": "Преодоление",
+  "desc_ru": "Наносит [1]. Если ваша физическая броня выше, чем у врага, его физическая броня уничтожается. Может отправить в нокдаун.",
+  "school": "warfare",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "warfare",
+    "points": 5
+   }
+  ],
+  "memory": 3,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 3,
+  "damage_type": "",
+  "damage_multiplier": 125,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "MeleeWeapon",
+  "icon": "Skill_Warrior_Overpower"
+ },
+ {
+  "id": "Target_PoisonInfusion",
+  "name_en": "Poison Infusion",
+  "name_ru": "Насыщение ядом",
+  "desc_ru": "Изменяет стихию инкарната на яд. Становится доступен \"Отравленный дротик\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 1
+   },
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_PoisonInfusion"
+ },
+ {
+  "id": "Target_PowerInfusion",
+  "name_en": "Power Infusion",
+  "name_ru": "Насыщение силы",
+  "desc_ru": "Открывает для инкарната навыки \"Смерч\" и \"Спешка\". Дает [1] (количество зависит от вашего уровня). Увеличивает урон на [2]%.",
+  "school": "summoning",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_PowerInfusion"
+ },
+ {
+  "id": "Target_PressureSpike",
+  "name_en": "Pressure Spike",
+  "name_ru": "Скачок давления",
+  "desc_ru": "Сгущает все облачные поверхности поблизости. Наносит противникам [1] и гасит пламя.",
+  "school": "aerotheurge",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 70,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_PressureSpike"
+ },
+ {
+  "id": "Target_RangedInfusion",
+  "name_en": "Ranged Infusion",
+  "name_ru": "Насыщение зоркости",
+  "desc_ru": "Открывает для инкарната атаки дальнего боя. Дает [1] (количество зависит от вашего уровня). Увеличивает урон на [2]%.",
+  "school": "summoning",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_RangedInfusion"
+ },
+ {
+  "id": "Target_ReactionShot",
+  "name_en": "Reaction Shot",
+  "name_ru": "Ответный выстрел",
+  "desc_ru": "Выберите круговую область. До своего следующего хода вы можете рефлекторно выстрелить в трех первых врагов, которые зайдут в указанную область.",
+  "school": "huntsman",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "huntsman",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "RangedWeapon",
+  "icon": "Skill_Ranger_ReactionShot"
+ },
+ {
+  "id": "Target_Restoration",
+  "name_en": "Restoration",
+  "name_ru": "Восстановление",
+  "desc_ru": "Восстанавливает здоровье выбранного персонажа. Также исцеляет отравление и останавливает кровотечение.",
+  "school": "hydrosophist",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_Restoration"
+ },
+ {
+  "id": "Target_RockSpikes",
+  "name_en": "Impalement",
+  "name_ru": "Пронзание",
+  "desc_ru": "Шипы пронзают всех персонажей, вызывая увечья и нанося [1]. В области действия появляется лужа нефти.",
+  "school": "geomancer",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Earth",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_RockSpikes"
+ },
+ {
+  "id": "Target_Sabotage",
+  "name_en": "Sabotage",
+  "name_ru": "Саботаж",
+  "desc_ru": "Если у цели есть с собой гранаты или стрелы, то один из таких боеприпасов в ее инвентаре, выбранный случайным образом, взрывается.",
+  "school": "pyrokinetic",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 1
+   },
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 1,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Fire_Sabotage"
+ },
+ {
+  "id": "Target_SerratedEdge",
+  "name_en": "Sawtooth Knife",
+  "name_ru": "Зазубренный нож",
+  "desc_ru": "Бьет сквозь физическую броню врага и напрямую наносит [1]. Если у врага нет физической брони, вызывает кровотечение.",
+  "school": "scoundrel",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Piercing",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_SerratedEdge"
+ },
+ {
+  "id": "Target_ShacklesOfPain",
+  "name_en": "Shackles Of Pain",
+  "name_ru": "Оковы боли",
+  "desc_ru": "Позволяет указать жертву, которая будет получать весь нанесенный вам урон. Перенаправляемый урон игнорирует все сопротивления, какими может обладать цель.",
+  "school": "necromancer",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_ShacklesOfPain"
+ },
+ {
+  "id": "Target_ShadowInfusion",
+  "name_en": "Shadow Infusion",
+  "name_ru": "Насыщение тени",
+  "desc_ru": "Инкарнат получает возможность становиться невидимым и наносить врагам едкие удары. Урон увеличивается на [1]%.",
+  "school": "summoning",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_ShadowInfusion"
+ },
+ {
+  "id": "Target_ShockingTouch",
+  "name_en": "Shocking Touch",
+  "name_ru": "Электрическое касание",
+  "desc_ru": "Накладывает эффект \"Шок\" на цель, до которой можно дотянуться рукой, и наносит [2].",
+  "school": "aerotheurge",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 110,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_ShockingTouch"
+ },
+ {
+  "id": "Target_SleepingArms",
+  "name_en": "Sleeping Arms",
+  "name_ru": "Сонные руки",
+  "desc_ru": "Наносит [1] и насылает истощение: ваша цель не может использовать оружие и оружейные навыки.",
+  "school": "scoundrel",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 100,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_SleepingArms"
+ },
+ {
+  "id": "Target_SoulMate",
+  "name_en": "Soul Mate",
+  "name_ru": "Вторая половина",
+  "desc_ru": "Когда вы восстанавливаете здоровье или броню, выбранный персонаж восстанавливает их в равном объеме. Снимает с персонажа заморозку, оглушение, нокдаун и окаменение.",
+  "school": "summoning",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_SoulMate"
+ },
+ {
+  "id": "Target_SpontaneousCombustion",
+  "name_en": "Spontaneous Combustion",
+  "name_ru": "Самовозгорание",
+  "desc_ru": "Наносит [1] выбранному персонажу. Если персонаж под воздействием горения или некропламени, эти эффекты снимаются, но наносится дополнительный урон за каждый оставшийся ход действия эффекта.",
+  "school": "pyrokinetic",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 75,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 20,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_SpontaneousCombustion"
+ },
+ {
+  "id": "Target_StripResistance",
+  "name_en": "Strip Resistance",
+  "name_ru": "Содранная кожа",
+  "desc_ru": "Уничтожает [1] у цели. Задает эффект, который вдвое снижает все сопротивления.",
+  "school": "polymorph",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "Magic",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_StripResistance"
+ },
+ {
+  "id": "Target_Supercharge",
+  "name_en": "Supercharge",
+  "name_ru": "Перегрузка",
+  "desc_ru": "Целевое призванное существо или тотем наносит на следующем ходу на [1]% больше базового урона, но затем гибнет.",
+  "school": "summoning",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_Supercharge"
+ },
+ {
+  "id": "Target_TentacleLash",
+  "name_en": "Tentacle Lash",
+  "name_ru": "Удар щупальцами",
+  "desc_ru": "Атаковать врага щупальцами, нанеся [1] и наложив истощение.",
+  "school": "polymorph",
+  "tier": "Starter",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 125,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_TentacleLash"
+ },
+ {
+  "id": "Target_TerrifyingCruelty",
+  "name_en": "Terrifying Cruelty",
+  "name_ru": "Ужасающая жестокость",
+  "desc_ru": "Удар кинжалом, который наносит [1] и вызывает у цели кровотечение и ужас.",
+  "school": "scoundrel",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "scoundrel",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 110,
+  "uses_weapon": true,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "DaggerWeapon",
+  "icon": "Skill_Rogue_TerrifyingCruelty"
+ },
+ {
+  "id": "Target_VacuumTouch",
+  "name_en": "Vacuum Touch",
+  "name_ru": "Касание вакуума",
+  "desc_ru": "Наносит [1]. Накладывает удушье и немоту на цель.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   },
+   {
+    "ability": "necromancer",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "Air",
+  "damage_multiplier": 80,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Air_VacuumTouch"
+ },
+ {
+  "id": "Target_VampiricHunger",
+  "name_en": "Vampiric Hunger",
+  "name_ru": "Жажда вампира",
+  "desc_ru": "Насылает на выбранного персонажа \"Жажду вампира\", добавляя вампиризм [1]% на 2 хода. Вампиризм лечит персонажей пропорционально урону, нанесенному непосредственно здоровью.",
+  "school": "hydrosophist",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   },
+   {
+    "ability": "scoundrel",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Skillcrafting_Water_VampiricHunger"
+ },
+ {
+  "id": "Target_Vaporize",
+  "name_en": "Vaporize",
+  "name_ru": "Испарение",
+  "desc_ru": "Снимает окаменение и заморозку с целевого персонажа. Испаряет поверхность земли, создавая облака. Не работает на нефти, на льду и на лаве.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   },
+   {
+    "ability": "polymorph",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Vaporize"
+ },
+ {
+  "id": "Target_WarpInfusion",
+  "name_en": "Warp Infusion",
+  "name_ru": "Насыщение искажения",
+  "desc_ru": "Инкарнат становится способен телепортироваться и меняться местами со своим хозяином. Урон увеличивается на [1]%.",
+  "school": "summoning",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "summoning",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Summoning_WarpInfusion"
+ },
+ {
+  "id": "Target_WaterInfusion",
+  "name_en": "Water Infusion",
+  "name_ru": "Насыщение водой",
+  "desc_ru": "Изменяет стихию инкарната на воду. Становится доступно \"Восстановление\".",
+  "school": "summoning",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 1
+   },
+   {
+    "ability": "summoning",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_WaterInfusion"
+ },
+ {
+  "id": "Target_Windwalker",
+  "name_en": "Erratic Wisp",
+  "name_ru": "Изменчивый бриз",
+  "desc_ru": "Заставляет персонажа телепортироваться в случайном направлении каждый раз, когда кто-то атакует его. Повышает сопротивление воздуху на [1]%.",
+  "school": "aerotheurge",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 1
+   },
+   {
+    "ability": "huntsman",
+    "points": 1
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 6,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_WindWalker"
+ },
+ {
+  "id": "Target_WinterBlast",
+  "name_en": "Winter Blast",
+  "name_ru": "Взрыв стужи",
+  "desc_ru": "Наносит [1] и накладывает охлаждение на врагов в области действия. Замораживает кровь и воду.",
+  "school": "hydrosophist",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "hydrosophist",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Water",
+  "damage_multiplier": 110,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Water_WinterBlast"
+ },
+ {
+  "id": "Target_WormTremor",
+  "name_en": "Worm Tremor",
+  "name_ru": "Дрожь земли",
+  "desc_ru": "Наносит [1] каждому персонажу в зоне поражения. По вашему велению ядовитые черви вылезают из земли и прилепляются ко всем персонажам без магической брони. Эти персонажи не могут ни передвигаться, ни телепортироваться, и получают каждый ход урон от яда.",
+  "school": "geomancer",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "Earth",
+  "damage_multiplier": 50,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_WormTremor"
+ },
+ {
+  "id": "Teleportation_FreeFall",
+  "name_en": "Teleportation",
+  "name_ru": "Телепортация",
+  "desc_ru": "Телепортирует целевого персонажа или предмет в выбранную вами точку.",
+  "school": "aerotheurge",
+  "tier": "Novice",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 4,
+  "source": 0,
+  "damage_type": "Physical",
+  "damage_multiplier": 100,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Teleport"
+ },
+ {
+  "id": "Teleportation_LastRites",
+  "name_en": "Last Rites",
+  "name_ru": "Самопожертвование",
+  "desc_ru": "Вы можете вернуть союзника к жизни, принеся себя в жертву. Наносит вам [1] и воскрешает выбранного персонажа с полным здоровьем.",
+  "school": "necromancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "necromancer",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": -1,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Decay_LastRites"
+ },
+ {
+  "id": "Teleportation_Netherswap",
+  "name_en": "Netherswap",
+  "name_ru": "Рокировка",
+  "desc_ru": "Меняет местами двух персонажей, одним из которых можно выбрать себя.",
+  "school": "aerotheurge",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_NetherSwap"
+ },
+ {
+  "id": "Teleportation_SwapGround",
+  "name_en": "Swap Ground",
+  "name_ru": "Преображение поверхности",
+  "desc_ru": "Меняет поверхности и облака между двумя указанными круглыми областями.",
+  "school": "polymorph",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "polymorph",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 1,
+  "cooldown": 2,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Polymorph_SwapGround"
+ },
+ {
+  "id": "Tornado_Air",
+  "name_en": "Tornado",
+  "name_ru": "Торнадо",
+  "desc_ru": "По полю боя случайным образом проносится торнадо, очищающий поверхности и обнаруживающий невидимых персонажей. Снимает эффекты невидимости, горения и замедления.",
+  "school": "aerotheurge",
+  "tier": "",
+  "requirements": [
+   {
+    "ability": "aerotheurge",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Air_Tornado"
+ },
+ {
+  "id": "Wall_LivingWall",
+  "name_en": "Living Wall",
+  "name_ru": "Живая стена",
+  "desc_ru": "В указанном месте буйная растительность преграждает проход и выпускает ядовитые облака.",
+  "school": "geomancer",
+  "tier": "Master",
+  "requirements": [
+   {
+    "ability": "geomancer",
+    "points": 3
+   }
+  ],
+  "memory": 1,
+  "ap": 2,
+  "cooldown": 5,
+  "source": 0,
+  "damage_type": "",
+  "damage_multiplier": 0,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 0,
+  "weapon_requirement": "",
+  "icon": "Skill_Earth_LivingWall"
+ },
+ {
+  "id": "Zone_LaserRay",
+  "name_en": "Laser Ray",
+  "name_ru": "Лазерный луч",
+  "desc_ru": "Полоса нестерпимого жара наносит [1] персонажам и оставляет после себя огненные облака.",
+  "school": "pyrokinetic",
+  "tier": "Adept",
+  "requirements": [
+   {
+    "ability": "pyrokinetic",
+    "points": 2
+   }
+  ],
+  "memory": 1,
+  "ap": 3,
+  "cooldown": 3,
+  "source": 0,
+  "damage_type": "Fire",
+  "damage_multiplier": 150,
+  "uses_weapon": false,
+  "damage_source": "BaseLevelDamage",
+  "damage_range": 10,
+  "weapon_requirement": "",
+  "icon": "Skill_Fire_LaserRay"
+ }
+]

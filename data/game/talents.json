@@ -1,0 +1,342 @@
+[
+ {
+  "id": "lone_wolf",
+  "en": "Lone Wolf",
+  "ru": "Одинокий Волк",
+  "requires": {},
+  "incompatible": [
+   "glass_cannon"
+  ],
+  "effects": {
+   "lone_wolf": 1
+  },
+  "desc_ru": "Удваивает вложенные очки атрибутов и боевых способностей, кроме Превращения. Ещё даёт +2 ОД, +60% брони и +30% здоровья. С одним спутником работает слабее, с двумя и больше не работает."
+ },
+ {
+  "id": "glass_cannon",
+  "en": "Glass Cannon",
+  "ru": "Стеклянная пушка",
+  "requires": {},
+  "incompatible": [
+   "lone_wolf"
+  ],
+  "effects": {},
+  "desc_ru": "Каждый ход начинается с полным запасом ОД. Взамен броня перестаёт защищать от эффектов."
+ },
+ {
+  "id": "executioner",
+  "en": "Executioner",
+  "ru": "Палач",
+  "requires": {
+   "warfare": 1
+  },
+  "incompatible": [
+   "the_pawn"
+  ],
+  "effects": {},
+  "desc_ru": "+2 ОД после убийства (раз в ход)."
+ },
+ {
+  "id": "savage_sortilege",
+  "en": "Savage Sortilege",
+  "ru": "Первозданная магия",
+  "requires": {},
+  "incompatible": [],
+  "effects": {
+   "spell_crit": 1
+  },
+  "desc_ru": "Заклинания могут критовать с тем же шансом, что и оружие героя."
+ },
+ {
+  "id": "elemental_affinity",
+  "en": "Elemental Affinity",
+  "ru": "Единство со стихиями",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Заклинание стоит на 1 ОД меньше, если стоите на поверхности той же стихии."
+ },
+ {
+  "id": "far_out_man",
+  "en": "Far Out Man",
+  "ru": "Дальнобойность",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "+2 м к дальности заклинаний и свитков."
+ },
+ {
+  "id": "torturer",
+  "en": "Torturer",
+  "ru": "Садист",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Горение, отравление, кровотечение и похожие эффекты проходят сквозь броню и длятся на ход дольше."
+ },
+ {
+  "id": "picture_of_health",
+  "en": "Picture of Health",
+  "ru": "Здоровяк",
+  "requires": {},
+  "incompatible": [],
+  "effects": {
+   "vitality_per_warfare": 3
+  },
+  "desc_ru": "+3% к здоровью за каждое очко Военного дела."
+ },
+ {
+  "id": "hothead",
+  "en": "Hothead",
+  "ru": "Горячая голова",
+  "requires": {},
+  "incompatible": [],
+  "effects": {
+   "crit_chance": 10
+  },
+  "desc_ru": "+10% шанс крита и +10% точности при полном здоровье."
+ },
+ {
+  "id": "what_a_rush",
+  "en": "What A Rush",
+  "ru": "Собранность",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "+1 ОД макс. и восстановления при здоровье ниже 50%."
+ },
+ {
+  "id": "mnemonic",
+  "en": "Mnemonic",
+  "ru": "Мнемоника",
+  "requires": {},
+  "incompatible": [],
+  "effects": {
+   "memory": 3
+  },
+  "desc_ru": "+3 к Памяти."
+ },
+ {
+  "id": "all_skilled_up",
+  "en": "All Skilled Up",
+  "ru": "Мастер на все руки",
+  "requires": {},
+  "incompatible": [],
+  "effects": {
+   "combat_points": 1,
+   "civil_points": 1
+  },
+  "desc_ru": "+1 очко боевых и +1 очко гражданских способностей."
+ },
+ {
+  "id": "bigger_and_better",
+  "en": "Bigger and Better",
+  "ru": "Находчивость",
+  "requires": {},
+  "incompatible": [],
+  "effects": {
+   "attribute_points": 2
+  },
+  "desc_ru": "+2 очка атрибутов."
+ },
+ {
+  "id": "elemental_ranger",
+  "en": "Elemental Ranger",
+  "ru": "Проводник стихий",
+  "requires": {
+   "huntsman": 1
+  },
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Стрелы наносят доп. стихийный урон по поверхности под целью."
+ },
+ {
+  "id": "duck_duck_goose",
+  "en": "Duck Duck Goose",
+  "ru": "Изворотливость",
+  "requires": {
+   "huntsman": 1
+  },
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Герой уходит от атак при отступлении."
+ },
+ {
+  "id": "opportunist",
+  "en": "Opportunist",
+  "ru": "Оппортунист",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Бьёт врагов, которые проходят рядом."
+ },
+ {
+  "id": "parry_master",
+  "en": "Parry Master",
+  "ru": "Мастер уклонения",
+  "requires": {
+   "dual_wielding": 1
+  },
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "+10% уклонения с двумя оружиями."
+ },
+ {
+  "id": "ambidextrous",
+  "en": "Ambidextrous",
+  "ru": "Амбидекстр",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Гранаты и свитки на 1 ОД дешевле при свободной второй руке."
+ },
+ {
+  "id": "arrow_recovery",
+  "en": "Arrow Recovery",
+  "ru": "Собиратель стрел",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "33% шанс вернуть особую стрелу."
+ },
+ {
+  "id": "five_star_diner",
+  "en": "Five-Star Diner",
+  "ru": "Гурман",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Еда и зелья действуют вдвое сильнее."
+ },
+ {
+  "id": "the_pawn",
+  "en": "The Pawn",
+  "ru": "Пешка",
+  "requires": {},
+  "incompatible": [
+   "executioner"
+  ],
+  "effects": {},
+  "desc_ru": "1 бесплатное ОД на перемещение в начале хода."
+ },
+ {
+  "id": "unstable",
+  "en": "Unstable",
+  "ru": "Нестабильность",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Погибая, герой взрывается и ранит всех рядом."
+ },
+ {
+  "id": "demon",
+  "en": "Demon",
+  "ru": "Демон",
+  "requires": {
+   "pyrokinetic": 1
+  },
+  "incompatible": [
+   "ice_king"
+  ],
+  "effects": {},
+  "desc_ru": "+15% к сопротивлению огню, −15% к воде."
+ },
+ {
+  "id": "ice_king",
+  "en": "Ice King",
+  "ru": "Ледяной король",
+  "requires": {
+   "hydrosophist": 1
+  },
+  "incompatible": [
+   "demon"
+  ],
+  "effects": {},
+  "desc_ru": "+15% к сопротивлению воде, −15% к огню."
+ },
+ {
+  "id": "living_armour",
+  "en": "Living Armour",
+  "ru": "Живой доспех",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "35% лечения превращается в магическую броню."
+ },
+ {
+  "id": "escapist",
+  "en": "Escapist",
+  "ru": "Мастер побега",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Можно сбежать из боя, даже когда враги стоят рядом."
+ },
+ {
+  "id": "comeback_kid",
+  "en": "Comeback Kid",
+  "ru": "Живчик",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Раз за бой герой переживает смертельный удар."
+ },
+ {
+  "id": "guerrilla",
+  "en": "Guerrilla",
+  "ru": "Партизан",
+  "requires": {
+   "sneaking": 1
+  },
+  "incompatible": [],
+  "effects": {
+   "sneak_damage": 40
+  },
+  "desc_ru": "+40% урона из скрытности."
+ },
+ {
+  "id": "walk_it_off",
+  "en": "Walk It Off",
+  "ru": "\"Само пройдет\"",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Все эффекты длятся на 1 ход меньше."
+ },
+ {
+  "id": "leech",
+  "en": "Leech",
+  "ru": "Пиявка",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Герой лечится, стоя в луже крови."
+ },
+ {
+  "id": "pet_pal",
+  "en": "Pet Pal",
+  "ru": "Друг животных",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Герой понимает животных и может с ними говорить."
+ },
+ {
+  "id": "stench",
+  "en": "Stench",
+  "ru": "Вонючка",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "Все NPC относятся хуже на 25. Враги ближнего боя реже выбирают героя целью."
+ },
+ {
+  "id": "slingshot",
+  "en": "Slingshot",
+  "ru": "Рогатка",
+  "requires": {},
+  "incompatible": [],
+  "effects": {},
+  "desc_ru": "+5 м к дальности гранат."
+ }
+]

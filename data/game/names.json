@@ -1,0 +1,174 @@
+{
+ "abilities": {
+  "warfare": {
+   "en": "Warfare",
+   "ru": "Военное дело"
+  },
+  "huntsman": {
+   "en": "Huntsman",
+   "ru": "Мастерство охоты"
+  },
+  "scoundrel": {
+   "en": "Scoundrel",
+   "ru": "Искусство убийства"
+  },
+  "single_handed": {
+   "en": "Single-Handed",
+   "ru": "Одноручное"
+  },
+  "two_handed": {
+   "en": "Two-Handed",
+   "ru": "Двуручное"
+  },
+  "ranged": {
+   "en": "Ranged",
+   "ru": "Дальний бой"
+  },
+  "dual_wielding": {
+   "en": "Dual Wielding",
+   "ru": "Два оружия"
+  },
+  "leadership": {
+   "en": "Leadership",
+   "ru": "Лидерство"
+  },
+  "perseverance": {
+   "en": "Perseverance",
+   "ru": "Стойкость"
+  },
+  "retribution": {
+   "en": "Retribution",
+   "ru": "Воздаяние"
+  },
+  "pyrokinetic": {
+   "en": "Pyrokinetic",
+   "ru": "Пирокинетика"
+  },
+  "hydrosophist": {
+   "en": "Hydrosophist",
+   "ru": "Гидрософистика"
+  },
+  "aerotheurge": {
+   "en": "Aerotheurge",
+   "ru": "Аэротеургия"
+  },
+  "geomancer": {
+   "en": "Geomancer",
+   "ru": "Геомантия"
+  },
+  "necromancer": {
+   "en": "Necromancer",
+   "ru": "Некромантия"
+  },
+  "summoning": {
+   "en": "Summoning",
+   "ru": "Призывание"
+  },
+  "polymorph": {
+   "en": "Polymorph",
+   "ru": "Превращение"
+  }
+ },
+ "attributes": {
+  "strength": {
+   "en": "Strength",
+   "ru": "Сила"
+  },
+  "finesse": {
+   "en": "Finesse",
+   "ru": "Ловкость"
+  },
+  "intelligence": {
+   "en": "Intelligence",
+   "ru": "Интеллект"
+  },
+  "constitution": {
+   "en": "Constitution",
+   "ru": "Телосложение"
+  },
+  "memory": {
+   "en": "Memory",
+   "ru": "Память"
+  },
+  "wits": {
+   "en": "Wits",
+   "ru": "Восприятие"
+  }
+ },
+ "civil": {
+  "bartering": {
+   "en": "Bartering",
+   "ru": "Обмен"
+  },
+  "lucky_charm": {
+   "en": "Lucky Charm",
+   "ru": "Везучесть"
+  },
+  "persuasion": {
+   "en": "Persuasion",
+   "ru": "Убеждение"
+  },
+  "loremaster": {
+   "en": "Loremaster",
+   "ru": "Знание легенд"
+  },
+  "telekinesis": {
+   "en": "Telekinesis",
+   "ru": "Телекинез"
+  },
+  "sneaking": {
+   "en": "Sneaking",
+   "ru": "Скрытность"
+  },
+  "thievery": {
+   "en": "Thievery",
+   "ru": "Воровство"
+  }
+ },
+ "damage_types": {
+  "Physical": {
+   "en": "Physical",
+   "ru": "Физический"
+  },
+  "Fire": {
+   "en": "Fire",
+   "ru": "Огонь"
+  },
+  "Water": {
+   "en": "Water",
+   "ru": "Вода"
+  },
+  "Air": {
+   "en": "Air",
+   "ru": "Воздух"
+  },
+  "Earth": {
+   "en": "Earth",
+   "ru": "Земля"
+  },
+  "Poison": {
+   "en": "Poison",
+   "ru": "Яд"
+  },
+  "Piercing": {
+   "en": "Piercing",
+   "ru": "Колющий (чистый)"
+  },
+  "Shadow": {
+   "en": "Shadow",
+   "ru": "Тень"
+  },
+  "Corrosive": {
+   "en": "Corrosive",
+   "ru": "Едкий"
+  },
+  "Magic": {
+   "en": "Magic",
+   "ru": "Магический"
+  },
+  "Chaos": {
+   "en": "Chaos",
+   "ru": "Хаос (случайная стихия)"
+  }
+ }
+}
