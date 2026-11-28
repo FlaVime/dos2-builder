@@ -635,8 +635,13 @@ class MainWindow(QMainWindow):
         self.bring_up()
 
     def eventFilter(self, obj, e):
+        if not hasattr(self, "_konami"):
+            return False
         if e.type() == QEvent.KeyPress and not e.isAutoRepeat() and self.isActiveWindow():
-            if self._konami.feed(e.key()):
+            # one press passes the filter several times (window, focus widget, its parents): count it once,
+            # at the widget that gets it first
+            first = QApplication.focusWidget() or self
+            if obj is first and self._konami.feed(e.nativeVirtualKey()):
                 self.beach_run()
         elif obj is getattr(self, "portrait", None) and e.type() == QEvent.MouseButtonPress:
             self._portrait_clicks += 1
@@ -654,6 +659,7 @@ class MainWindow(QMainWindow):
         self._beach.start()
 
     def closeEvent(self, e):
+        QApplication.instance().removeEventFilter(self)
         self.hotkey.stop()
         self._save_now()
         super().closeEvent(e)

@@ -344,12 +344,16 @@ def test_effect_lines():
 
 
 def test_konami_watcher():
-    from PySide6.QtCore import Qt
-    from dos2builder.ui.beach import KONAMI, KonamiWatcher
+    from dos2builder.ui.beach import KONAMI, VK_A, VK_UP, KonamiWatcher
     k = KonamiWatcher()
     assert not any(k.feed(x) for x in KONAMI[:-1]) and k.feed(KONAMI[-1])
-    assert not k.feed(Qt.Key_A)
-    # a mistake restarts the sequence, a repeated first key keeps it going
-    for x in [Qt.Key_Up, Qt.Key_Up, Qt.Key_Up] + KONAMI[2:-1]:
+    assert not k.feed(VK_A)
+    # an extra Up at the start still works
+    for x in [VK_UP] + KONAMI[:-1]:
         k.feed(x)
     assert k.feed(KONAMI[-1])
+    # the same press seen twice by the event filter counts once
+    k2 = KonamiWatcher()
+    for i, x in enumerate(KONAMI):
+        k2.feed(x, i)
+        assert not k2.feed(x, i)

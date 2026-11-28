@@ -2,7 +2,8 @@
 
 Opens with the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) or five clicks on the hero's portrait in the header.
 The tune is original and synthesized here (square-wave arpeggios over I-V-vi-IV), nothing is bundled.
-Esc, a click or the end of the run closes it.
+Your own runner and music can replace them: put runner.gif / runner.png and music.mp3 / music.wav into
+Documents/DOS2 Builder/easter. Esc, a click or the end of the run closes it.
 """
 from __future__ import annotations
 
@@ -15,19 +16,40 @@ import tempfile
 import wave
 
 from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QMovie, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QWidget
 
 from . import icons, theme
 from .squirrel import KEY as KNIGHT_KEY
 
-KONAMI = [Qt.Key_Up, Qt.Key_Up, Qt.Key_Down, Qt.Key_Down, Qt.Key_Left, Qt.Key_Right, Qt.Key_Left, Qt.Key_Right,
-          Qt.Key_B, Qt.Key_A]
+# Windows virtual-key codes: the physical keys, so B and A work with a Russian layout too
+VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_B, VK_A = 0x26, 0x28, 0x25, 0x27, 0x42, 0x41
+KONAMI = [VK_UP, VK_UP, VK_DOWN, VK_DOWN, VK_LEFT, VK_RIGHT, VK_LEFT, VK_RIGHT, VK_B, VK_A]
 RUN_MS = 14000
 LINES = ["Белка‑рыцарь ушла в отпуск.", "Билды подождут. Закат нет.", "Орехи. Песок. Свобода.",
          "Мастерство охоты 10: охота на крабов.", "Это не бегство, это Тактический отход."]
 
 _tune_path: str | None = None
+EASTER_DIR = os.path.join(os.path.expanduser("~"), "Documents", "DOS2 Builder", "easter")
+README = """Пасхалка DOS2 Builder: свои бегун и музыка.
+
+Положите сюда:
+  runner.gif (анимация, лучше с прозрачным фоном) или runner.png / runner.jpg - кто бежит по пляжу;
+  music.mp3 или music.wav - что играет.
+
+Файлы берутся только с этого компьютера и в программу не встраиваются.
+Открыть пляж: в окне программы набрать стрелки вверх, вверх, вниз, вниз, влево, вправо, влево, вправо, B, A
+или пять раз быстро кликнуть по портрету героя.
+"""
+
+
+def easter_file(*names: str) -> str | None:
+    os.makedirs(EASTER_DIR, exist_ok=True)
+    readme = os.path.join(EASTER_DIR, "прочитай меня.txt")
+    if not os.path.exists(readme):
+        with open(readme, "w", encoding="utf-8") as f:
+            f.write(README)
+    return next((os.path.join(EASTER_DIR, n) for n in names if os.path.exists(os.path.join(EASTER_DIR, n))), None)
 
 
 def _note(n: int) -> float:
@@ -73,14 +95,27 @@ def tune_file() -> str:
     return path
 
 
+def _mci(cmd: str) -> None:
+    import ctypes
+    ctypes.windll.winmm.mciSendStringW(cmd, None, 0, None)
+
+
 def _play(on: bool):
+    """Your music.mp3 / music.wav if present (Windows MCI, loops), else the built-in tune."""
     if sys.platform != "win32":
         return
     import winsound
-    if on:
-        winsound.PlaySound(tune_file(), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
-    else:
+    if not on:
         winsound.PlaySound(None, 0)
+        _mci("stop dos2beach")
+        _mci("close dos2beach")
+        return
+    own = easter_file("music.mp3", "music.wav")
+    if own:
+        _mci(f'open "{own}" type mpegvideo alias dos2beach')
+        _mci("play dos2beach repeat")
+    else:
+        winsound.PlaySound(tune_file(), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
 
 
 class BeachRun(QWidget):
@@ -92,6 +127,14 @@ class BeachRun(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
         self.knight = icons.portrait(KNIGHT_KEY)
+        self.movie = None
+        self.custom = QPixmap()
+        own = easter_file("runner.gif", "runner.png", "runner.jpg", "runner.webp")
+        if own and own.endswith(".gif"):
+            self.movie = QMovie(own, parent=self)
+            self.movie.start()
+        elif own:
+            self.custom = QPixmap(own)
         self.t = 0.0
         self.line = random.choice(LINES)
         rnd = random.Random(7)
@@ -99,7 +142,7 @@ class BeachRun(QWidget):
         self.anim = QVariantAnimation(self)
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
-        self.anim.setDuration(RUN_MS)
+        self.anim.setDuration(RUN_MS * 2 if easter_file("music.mp3", "music.wav") else RUN_MS)
         self.anim.setEasingCurve(QEasingCurve.Linear)
         self.anim.valueChanged.connect(self._tick)
         self.anim.finished.connect(self.close)
@@ -126,6 +169,8 @@ class BeachRun(QWidget):
     def closeEvent(self, e):
         _play(False)
         self.anim.stop()
+        if self.movie:
+            self.movie.stop()
         super().closeEvent(e)
 
     def paintEvent(self, e):
@@ -202,6 +247,12 @@ class BeachRun(QWidget):
             p.setBrush(QColor(120, 80, 45, max(0, 140 - k * 10)))
             p.drawEllipse(QPointF(fx, ground + 10 + (6 if k % 2 else -2)), 6, 3)
         bounce = abs(math.sin(t * 2 * math.pi * 22)) * h * 0.035
+        frame = self.movie.currentPixmap() if self.movie else self.custom
+        if not frame.isNull():
+            self._custom_runner(p, frame, run_x, ground, bounce, h)
+            self._caption(p, w, h, t)
+            p.end()
+            return
         r = h * 0.08
         c = QPointF(run_x, ground - r - bounce)
         p.setBrush(QColor(0, 0, 0, 70))
@@ -237,7 +288,22 @@ class BeachRun(QWidget):
         p.setPen(QPen(QColor(theme.GOLD_HI), 2.5))
         p.setBrush(Qt.NoBrush)
         p.drawEllipse(c, r, r)
-        # caption
+        self._caption(p, w, h, t)
+        p.end()
+
+    def _custom_runner(self, p: QPainter, frame: QPixmap, run_x: float, ground: float, bounce: float, h: float):
+        """Your own picture: about a third of the window high, feet on the sand, with a shadow."""
+        target_h = h * 0.32
+        scale = target_h / max(1, frame.height())
+        fw = frame.width() * scale
+        if not self.movie:   # a still picture bounces; a GIF already moves
+            ground -= bounce
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(0, 0, 0, 70))
+        p.drawEllipse(QPointF(run_x, h * 0.88 + 6), fw * 0.35, fw * 0.08)
+        p.drawPixmap(QRectF(run_x - fw / 2, ground - target_h + 8, fw, target_h), frame, QRectF(frame.rect()))
+
+    def _caption(self, p: QPainter, w: float, h: float, t: float):
         f = QFont(theme.FONT_FAMILY)
         f.setPointSizeF(20)
         f.setBold(True)
@@ -249,7 +315,6 @@ class BeachRun(QWidget):
         p.setFont(f)
         p.setPen(QColor(255, 244, 220, 150))
         p.drawText(QRectF(0, h - 34, w, 24), Qt.AlignHCenter, "Esc или клик, чтобы вернуться к билдам")
-        p.end()
 
     def _palm(self, p: QPainter, base: QPointF, height: float, t: float):
         sway = math.sin(t * 2 * math.pi * 3 + base.x() / 200) * 6
@@ -271,12 +336,21 @@ class BeachRun(QWidget):
 
 
 class KonamiWatcher:
-    """Feeds key presses; returns True when the last keys spell the code."""
+    """Feeds key presses (virtual-key codes); returns True when the last keys spell the code.
+
+    One press reaches an application event filter several times (focus widget, then its parents):
+    a press is counted once, by its timestamp.
+    """
 
     def __init__(self):
         self.recent: list[int] = []
+        self._last = None
 
-    def feed(self, key: int) -> bool:
+    def feed(self, key: int, stamp=None) -> bool:
+        if stamp is not None:
+            if (stamp, key) == self._last:
+                return False
+            self._last = (stamp, key)
         self.recent = (self.recent + [key])[-len(KONAMI):]
         if self.recent == KONAMI:
             self.recent = []
