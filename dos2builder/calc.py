@@ -209,13 +209,15 @@ class Rules:
         con = level * float(c["ExpectedConGrowthForArmorCalculation"]) * float(c["VitalityBoostFromAttribute"])
         return self.vitality_by_level(level) * (1 + con) * float(c["ArmorToVitalityRatio"])
 
-    def item_armor(self, slot: str, level: int, value_pct: float, boost_pct: float = 0) -> int:
-        """slot: the stats Slot field (Helmet, Breast, ...); value_pct: summed Armor Defense Value or
-        Magic Armor Value of the item and its boosts; boost_pct: summed ArmorBoost / MagicArmorBoost."""
-        share = float(self.c.get(ARMOR_SLOT_SHARE.get(slot, ""), 0) or 0)
-        if not share or not value_pct:
-            return 0
-        return round(self.armor_scaling(level) * share * value_pct / 100 * (1 + boost_pct / 100))
+    def item_armor(self, level: int, parts: list[tuple[str, float]], boost_pct: float = 0) -> int:
+        """parts: (stats Slot, Armor Defense Value or Magic Armor Value) of the item and of each boost/rune.
+        Each part takes its own slot's share of a full set; boosts have no Slot, which the engine reads as
+        slot 0 (helmet, 15%). Each part is rounded up, the ArmorBoost% multiplier is rounded down: this
+        matches 69 of 70 armor numbers read off in-game tooltips (the last one by 1)."""
+        scale = self.armor_scaling(level)
+        total = sum(math.ceil(scale * float(self.c.get(ARMOR_SLOT_SHARE.get(slot or "Helmet", ""), 0) or 0) * v / 100)
+                    for slot, v in parts if v)
+        return math.floor(total * (1 + boost_pct / 100))
 
     def level_damage(self, level: int) -> float:
         c = self.c

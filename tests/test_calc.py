@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from dos2builder.calc import Rules
@@ -237,14 +239,26 @@ def test_import_equipment_from_real_save(rules):
 
 
 def test_item_armor(rules):
-    # a full set grows with level; each slot takes its share from Data.txt
+    # each part takes its own slot's share; a boost (no Slot) counts as a helmet (15%)
     assert rules.armor_scaling(10) > rules.armor_scaling(5) > rules.armor_scaling(1) > 0
-    chest = rules.item_armor("Breast", 14, 100)
-    assert chest == round(rules.armor_scaling(14) * 0.3)
-    assert rules.item_armor("Gloves", 14, 100) < chest
-    assert rules.item_armor("Breast", 14, 100, boost_pct=20) == round(rules.armor_scaling(14) * 0.3 * 1.2)
-    assert rules.item_armor("Breast", 14, 0) == 0
-    assert rules.item_armor("Wings", 14, 100) == 0
+    s = rules.armor_scaling(14)
+    assert rules.item_armor(14, [("Breast", 100)]) == math.ceil(s * 0.3)
+    assert rules.item_armor(14, [("Breast", 100), ("", 20)]) == math.ceil(s * 0.3) + math.ceil(s * 0.15 * 0.2)
+    assert rules.item_armor(14, [("Breast", 100)], boost_pct=20) == math.floor(math.ceil(s * 0.3) * 1.2)
+    assert rules.item_armor(14, [("Breast", 0)]) == 0
+
+
+def test_armor_matches_game_tooltips(rules):
+    """Tooltips read in game (QuickSave_5): Lohse's amulet 114, Rahkt Muvora 34/22, boots 31/22."""
+    from dos2builder import save_import
+    amulet = save_import.build_item(rules, "amulet", "ARM_Amulet", 15, "Legendary",
+                                    ["Boost_Armor_Amulet_Armour_Magical_Large"], [])
+    assert amulet.magic_armor == 114
+    chest = save_import.build_item(rules, "chest", "ARM_UNIQUE_RC_LightUpperBody", 9, "Unique", [], [])
+    assert (chest.phys_armor, chest.magic_armor) == (34, 22)
+    boots = save_import.build_item(rules, "boots", "ARM_Light_Boots", 11, "Legendary",
+                                   ["Boost_Armor_All_Armour_Physical_Base_Large_Leather"], [])
+    assert (boots.phys_armor, boots.magic_armor) == (31, 22)
 
 
 def test_generated_item_name_and_armor(rules):
@@ -255,7 +269,7 @@ def test_generated_item_name_and_armor(rules):
                                 {"LevelGroupIndex": 27, "NameGroupIndex": 0, "NameIndex": 14, "NameCool": 0})
     assert it.name
     assert it.phys_armor == 0
-    assert it.magic_armor == rules.item_armor("Amulet", 8, 100 + 30)
+    assert it.magic_armor == rules.item_armor(8, [("Amulet", 100), ("", 30)])
     # out-of-range indices fall back to no name instead of failing
     bad = save_import.build_item(rules, "amulet", "ARM_Amulet", 8, "Epic", [], [], {"LevelGroupIndex": 999})
     assert bad.name == ""

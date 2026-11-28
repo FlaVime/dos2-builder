@@ -39,7 +39,7 @@ SKILL_SCHOOL = {
 EXCLUDE = re.compile(
     r"Enemy|Quest|Dummy|NPC|Puppet|Arena|Test|Story|_GM|Boss|Statue|Cheat|Monster|Incarnate|Insect|"
     r"Troll|Slug|Plant|Suicide|Voidling|Totem|Undead|Skeleton|Animal|Crab|Ooze|Horrorsleep|"
-    r"Molespitter|VoidwokenCharm", re.I)
+    r"Molespitter|VoidwokenCharm|_[A-Z]{3}\d\d_", re.I)   # _DEV06_ etc.: skills of armor sets, not of the book
 # Player skills whose ids happen to match EXCLUDE.
 ALLOW = {"Summon_Incarnate", "Summon_TotemFromSurface", "Shout_NecromancerTotems"}
 
@@ -231,8 +231,12 @@ def item_status_names(tr: Translator, entries: dict) -> dict[str, str]:
     return out
 
 
+# where the most common translation of the English word is not the one the game's UI uses
+RU_FIX = {"retribution": "Возмездие"}
+
+
 def names(tr: Translator, table: dict[str, str]) -> dict[str, dict]:
-    return {k: {"en": en, "ru": tr.ru(en) or en} for k, en in table.items()}
+    return {k: {"en": en, "ru": RU_FIX.get(k) or tr.ru(en) or en} for k, en in table.items()}
 
 
 def main() -> None:
@@ -243,7 +247,7 @@ def main() -> None:
     print(f"  english {tr.en_count} strings, russian {tr.ru_count}, stat keys {tr.key_count}")
 
     skills = build_skills(tr)
-    items = items_data.build(RAW, lambda en: tr.ru(en) or en.strip("|"), game)
+    items = items_data.build(RAW, lambda en: tr.ru(en) or en.strip("|"), game, tr.by_handle)
     items["skill_names"] = item_skill_names(tr, items["entries"])
     items["status_names"] = item_status_names(tr, items["entries"])
     consts = stats_txt.load_constants(RAW)

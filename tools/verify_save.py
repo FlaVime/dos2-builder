@@ -1,8 +1,5 @@
-"""Compare the planner's import with what the game stored in a save, and with values read off the game screen.
-
-The save keeps each party member's final armor and vitality (MaxArmorPatchCheck, MaxMagicArmorPatchCheck,
-MaxVitalityPatchCheck). Values from the game UI (collected by hand or by Claude Desktop) go to
-data/verify/<save>.json, shape: {"heroes": {"<name>": {"attributes": {...}, "items": {"<slot>": {...}}}}}.
+"""Compare the planner's import with the game: armor the game stored in the save, and values read off the
+game screen (data/verify/<save>.json, collected by hand or by Claude Desktop, see TASK_for_claude_desktop.md).
 
 Usage:  python tools/verify_save.py [save title, default QuickSave_5]
 """
@@ -10,15 +7,22 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from dos2builder import lsf, save_import  # noqa: E402
 from dos2builder.calc import Rules  # noqa: E402
 from dos2builder.lspk import Pak  # noqa: E402
+from dos2builder.model import SPECIAL_STATS  # noqa: E402
 
-ATTR_RU = {"strength": "Сила", "finesse": "Ловкость", "intelligence": "Интеллект", "constitution": "Телосложение",
-           "memory": "Память", "wits": "Восприятие"}
+SPECIAL_RU = {
+    "Сопротивление огню": "resist_fire", "Сопротивление воде": "resist_water", "Сопротивление воздуху": "resist_air",
+    "Сопротивление земле": "resist_earth", "Сопротивление яду": "resist_poison",
+    "Физическое сопротивление": "resist_physical", "Инициатива": "initiative", "Движение": "movement",
+    "Уклонение": "dodge", "Точность": "accuracy",
+}
+BONUS = re.compile(r"^([+-]\d+(?:\.\d+)?)(%?)\s+(.+)$")
 
 
 def stored_totals(path: str) -> dict[str, dict]:
@@ -37,6 +41,26 @@ def stored_totals(path: str) -> dict[str, dict]:
     return out
 
 
+def parse_lines(gd, lines: list[str]) -> dict[str, float]:
+    """'+2 Ловкость' -> {'finesse': 2}; '+0.5 Движение' -> {'movement': 50}. Unknown lines are skipped."""
+    by_name = {}
+    for group in ("attributes", "abilities", "civil"):
+        for key, v in gd.names[group].items():
+            by_name[v["ru"].lower()] = key
+    out = {}
+    for line in lines:
+        m = BONUS.match(line.strip())
+        if not m:
+            continue
+        num, _pct, name = float(m.group(1)), m.group(2), m.group(3).strip()
+        key = SPECIAL_RU.get(name) or by_name.get(name.lower())
+        if key == "movement":
+            num *= 100
+        if key:
+            out[key] = out.get(key, 0) + num
+    return out
+
+
 def main() -> None:
     title = sys.argv[1] if len(sys.argv) > 1 else "QuickSave_5"
     save = next((s for s in save_import.list_saves() if s.title == title), None)
@@ -51,32 +75,45 @@ def main() -> None:
         b = h.build
         g = b.gear()
         t = truth.get(b.name, {})
+        game = ui.get(b.name, {})
         print(f"== {b.name} (уровень {b.level})")
         for key, ours in (("phys_armor", g.phys_armor), ("magic_armor", g.magic_armor)):
-            mark = "ok" if ours == t.get(key) else "РАЗНИЦА"
-            bad += mark != "ok"
-            print(f"   {key:12} приложение {ours:5}  игра {t.get(key)}  {mark}")
-        game = ui.get(b.name, {})
-        for a, ru in ATTR_RU.items():
-            if a in game.get("attributes", {}):
-                ours = rules.attribute(b, a)
-                mark = "ok" if ours == game["attributes"][a] else "РАЗНИЦА"
-                bad += mark != "ok"
-                print(f"   {ru:12} приложение {ours:5}  игра {game['attributes'][a]}  {mark}")
+            if ours != t.get(key):
+                bad += 1
+                print(f"   итог {key}: приложение {ours}, игра {t.get(key)}")
+        for a, v in game.get("attributes", {}).items():
+            ours = rules.attribute(b, a)
+            if v is not None and ours != v:
+                bad += 1
+                print(f"   атрибут {a}: приложение {ours}, игра {v}")
         for slot, gi in game.get("items", {}).items():
             it = b.equipment.get(slot)
             if not it:
-                print(f"   {slot}: в приложении пусто, в игре {gi.get('name')}")
                 bad += 1
+                print(f"   {slot}: в приложении пусто, в игре {gi.get('name')}")
                 continue
+            head = f"   {slot} {gi.get('name')} (ур. {gi.get('level')}, {gi.get('rarity')})"
+            diffs = []
             for key in ("phys_armor", "magic_armor"):
-                if key in gi and gi[key] != getattr(it, key):
-                    print(f"   {slot} {it.name}: {key} приложение {getattr(it, key)}, игра {gi[key]}")
-                    bad += 1
-            for k, v in gi.get("bonuses", {}).items():
-                if it.bonuses.get(k) != v:
-                    print(f"   {slot} {it.name}: {k} приложение {it.bonuses.get(k)}, игра {v}")
-                    bad += 1
+                gv = gi.get(key) or 0
+                if gv != getattr(it, key):
+                    diffs.append(f"{key} {getattr(it, key)} -> {gv}")
+            if gi.get("name") and it.name != gi["name"]:
+                diffs.append(f"имя «{it.name}» -> «{gi['name']}»")
+            game_b = parse_lines(rules.gd, gi.get("lines", []))
+            ours_b = {k: v for k, v in it.bonuses.items()
+                      if k not in ("crit_chance", "crit_multiplier", "damage_pct", "vitality_pct")}
+            for k in sorted(set(game_b) | set(ours_b)):
+                if round(game_b.get(k, 0)) != ours_b.get(k, 0):
+                    diffs.append(f"{k} {ours_b.get(k, 0)} -> {game_b.get(k, 0):g}")
+            if it.is_weapon and gi.get("damage"):
+                ours_d = sorted([f"{it.min}-{it.max}"] + [f"{lo}-{hi}" for lo, hi in it.extra_damage.values()])
+                game_d = sorted(re.match(r"(\d+-\d+)", d).group(1) for d in gi["damage"] if re.match(r"\d+-\d+", d))
+                if ours_d != game_d:
+                    diffs.append(f"урон {ours_d} -> {game_d}")
+            if diffs:
+                bad += len(diffs)
+                print(head + ": " + "; ".join(diffs))
     print(f"\nрасхождений: {bad}")
 
 

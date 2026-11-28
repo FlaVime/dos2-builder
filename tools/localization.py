@@ -64,6 +64,10 @@ class Translator:
         text = self._ru.get(handle) if handle else None
         return clean(text) if text else None
 
+    def by_handle(self, handle: str) -> str | None:
+        text = self._ru.get(handle) if handle else None
+        return clean(text) if text else None
+
     def ru(self, english: str) -> str | None:
         c = self._by_en.get(_norm(english))
         return clean(c.most_common(1)[0][0]) if c else None

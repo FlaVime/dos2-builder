@@ -141,7 +141,7 @@ def template_names(game_dir: str, stats_ids: set[str]) -> dict[str, str]:
     return out
 
 
-def build(raw_dir: str, translate=None, game_dir: str | None = None) -> dict:
+def build(raw_dir: str, translate=None, game_dir: str | None = None, by_handle=None) -> dict:
     """translate: English text -> display text (the game's localization), for item names.
     game_dir: the installed game, to read names of uniques that the name tables leave empty."""
     items = stats_txt.load(raw_dir, r"^(Weapon|Armor|Shield)\.txt$")
@@ -163,10 +163,11 @@ def build(raw_dir: str, translate=None, game_dir: str | None = None) -> dict:
         found = template_names(game_dir, set(uniques))
         tnames = {}
         for k, en in sorted(found.items()):
-            name = tr(en)
+            # the template's own localization handle gives exactly the in-game name
+            name = (by_handle(getattr(en, "handle", "")) if by_handle else None) or tr(str(en))
             table = [s for lv in names.get(uniques[k] or "", []) for ng in lv for s in ng["n"]]
             # the name table wins unless it is missing or left untranslated while the template is not
-            if k in nameless or (table and not _cyrillic(table[0]) and _cyrillic(name)):
+            if k in nameless or (table and _cyrillic(name) and name not in table):
                 tnames[k] = name
         out["template_names"] = tnames
     return out

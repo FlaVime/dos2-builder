@@ -18,7 +18,7 @@ from collections.abc import Iterable
 LINE = re.compile(r'^(new entry|type|using|data)\s+"([^"]*)"(?:\s+"(.*)")?\s*$')
 
 # Mods that belong to the base game (not optional Gift Bag mods, Arena or Game Master).
-BASE_MODS = ("Shared", "Shared_DOS", "DivinityOrigins_")
+BASE_MODS = ("Shared", "Shared_DOS", "DivinityOrigins_", "ArmorSets")   # ArmorSets: Definitive Edition armor sets
 
 
 def parse_file(path: str) -> dict[str, dict]:

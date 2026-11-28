@@ -22,6 +22,15 @@ _FMT = {T_BYTE: "<B", T_SHORT: "<h", T_USHORT: "<H", T_INT: "<i", T_UINT: "<I", 
         T_BOOL: "<?", T_ULONGLONG: "<Q", T_LONG: "<q", T_INT8: "<b", T_INT64: "<q"}
 
 
+class Translated(str):
+    """Text of a TranslatedString; .handle is its localization key."""
+
+    def __new__(cls, text: str, handle: str = ""):
+        obj = super().__new__(cls, text)
+        obj.handle = handle
+        return obj
+
+
 @dataclass
 class Node:
     name: str
@@ -67,10 +76,11 @@ def _value(t: int, raw: bytes):
         # empty and point at the localization handle, which is returned instead
         n = struct.unpack_from("<i", raw)[0]
         value = raw[4:4 + n].rstrip(b"\0").decode("utf-8", "replace")
-        if not value and len(raw) >= 8 + n:
+        handle = ""
+        if len(raw) >= 8 + n:
             m = struct.unpack_from("<i", raw, 4 + n)[0]
-            value = raw[8 + n:8 + n + m].rstrip(b"\0").decode("utf-8", "replace")
-        return value
+            handle = raw[8 + n:8 + n + m].rstrip(b"\0").decode("utf-8", "replace")
+        return Translated(value or handle, handle)
     return raw
 
 

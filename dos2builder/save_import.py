@@ -174,23 +174,19 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
         if e in db["entries"]:
             boosts.append(db["entries"][e])
 
-    # Attribute boosts rolled on the item grow with the item level (provisional, fitted to one save) (checked against a save:
-    # +1 Constitution on a level 15 amulet shows as +2, +2 Finesse on a level 16 crossbow as +4);
-    # ability boosts and runes do not.
-    growth = 1 + level * float(rules.c.get("AttributeBoostGrowth", 0.75)) / 10
+    # Each attribute boost gets +floor(level * AttributeBoostGrowth / 10): +1 from level 14 (checked against
+    # 40 in-game tooltips: +1 Constitution shows +1 on level 13 items, +2 on level 14-16; uniques too). Runes do not.
+    extra = math.floor(level * float(rules.c.get("AttributeBoostGrowth", 0.75)) / 10)
     bonuses: dict[str, int] = {}
     for src in [base] + boosts:
         for field, key in BONUS_FIELDS.items():
             v = int(_num(src.get(field)))
             if v:
                 bonuses[key] = bonuses.get(key, 0) + v
-    scaled = {k: 0 for k in ATTRIBUTE_KEYS}
-    for src in boosts[:rolled]:   # a unique's own numbers do not grow (Rahkt Muvora: +2 Finesse at level 9)
+    for src in [base] + boosts[:rolled]:
         for field, key in ATTRIBUTE_FIELDS.items():
-            scaled[key] += int(_num(src.get(field)))
-    for key, v in scaled.items():
-        if v:
-            bonuses[key] += math.floor(v * growth + 0.5) - v
+            if int(_num(src.get(field))) > 0:
+                bonuses[key] += extra
 
     it = Item(kind="", level=level, rarity=RARITY.get(rarity, "common"))
     if "WeaponType" in base:
@@ -227,11 +223,10 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
             if line not in it.effects:
                 it.effects.append(line)
     if not it.is_weapon:
-        armor_slot = base.get("Slot", "")
         parts = [base] + boosts
-        it.phys_armor = rules.item_armor(armor_slot, level, sum(_num(b.get("Armor Defense Value")) for b in parts),
+        it.phys_armor = rules.item_armor(level, [(b.get("Slot", ""), _num(b.get("Armor Defense Value"))) for b in parts],
                                          sum(_num(b.get("ArmorBoost")) for b in parts))
-        it.magic_armor = rules.item_armor(armor_slot, level, sum(_num(b.get("Magic Armor Value")) for b in parts),
+        it.magic_armor = rules.item_armor(level, [(b.get("Slot", ""), _num(b.get("Magic Armor Value"))) for b in parts],
                                           sum(_num(b.get("MagicArmorBoost")) for b in parts))
     it.name = item_name(stats_id, base, name_ref)
     it.bonuses = bonuses
