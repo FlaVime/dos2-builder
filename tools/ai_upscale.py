@@ -21,9 +21,9 @@ from dos2builder import assets_setup  # noqa: E402
 from dos2builder.gamedata import data_dir  # noqa: E402
 
 TARGET = {"skills": 192, "items": 192, "ui": 192, "portraits": 0}
-# Portraits are tiny (80x100) and x4plus paints faces like plastic: mix the plain Lanczos
-# upscale back in to keep the original brush texture.
-BLEND = {"portraits": 0.45}
+# Portraits are tiny (80x100). A little of the plain Lanczos upscale keeps the brush texture so faces
+# do not look like plastic; more than ~15% brings back the blocky edges.
+BLEND = {"portraits": 0.15}
 
 
 def main():
@@ -46,8 +46,7 @@ def main():
                 img.thumbnail((size, size), Image.LANCZOS)
             if sub in BLEND:
                 src = Image.open(os.path.join(raw, sub, name)).convert("RGBA").resize(img.size, Image.LANCZOS)
-                src = src.filter(ImageFilter.UnsharpMask(1.2 * img.width / 190, 60, 2))
-                img = Image.blend(img, src, BLEND[sub])
+                img = Image.blend(img, src, BLEND[sub]).filter(ImageFilter.UnsharpMask(1.0, 40, 2))
             img.save(os.path.join(dst_root, sub, name), optimize=True)
         print(sub, "done")
 
