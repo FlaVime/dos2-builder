@@ -2,7 +2,7 @@
 
 Opens with the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) or five clicks on the hero's portrait in the header.
 The tune is original and synthesized here (square-wave arpeggios over I-V-vi-IV), nothing is bundled.
-Your own runner and music can replace them: put runner.gif / runner.png and music.mp3 / music.wav into
+Your own runner and music can replace them: put runner.webp / runner.gif / runner.png and music.mp3 / music.wav into
 Documents/DOS2 Builder/easter, or into data/easter before build_full.bat to build them into the exe. Esc, a click or the end of the run closes it.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ EASTER_DIR = os.path.join(os.path.expanduser("~"), "Documents", "DOS2 Builder", 
 README = """Пасхалка DOS2 Builder: свои бегун и музыка.
 
 Положите сюда:
-  runner.gif (анимация, лучше с прозрачным фоном) или runner.png / runner.jpg - кто бежит по пляжу;
+  runner.webp или runner.gif (анимация, лучше с прозрачным фоном) или runner.png / runner.jpg - кто бежит;
   music.mp3 или music.wav - что играет.
 
 Файлы берутся только с этого компьютера и в программу не встраиваются.
@@ -146,14 +146,15 @@ class BeachRun(QWidget):
         self.movie = None
         self._opaque = None
         self.custom = QPixmap()
-        own = easter_file("runner.gif", "runner.png", "runner.jpg", "runner.webp")
-        if own and own.endswith(".gif"):
+        own = easter_file("runner.webp", "runner.gif", "runner.png", "runner.jpg")
+        if own and own.endswith((".gif", ".webp")):   # animated: GIF or WebP (WebP keeps soft edges)
             self.movie = QMovie(own, parent=self)
             self.movie.start()
         elif own:
             self.custom = QPixmap(own)
         self.t = 0.0
-        self.line = random.choice(LINES)
+        own_runner = self.movie is not None or not self.custom.isNull()
+        self.line = random.choice([x for x in LINES if not (own_runner and "Белка" in x)] or LINES)
         rnd = random.Random(7)
         self.stars = [(rnd.random(), rnd.random() * 0.35, rnd.random()) for _ in range(40)]
         self.anim = QVariantAnimation(self)

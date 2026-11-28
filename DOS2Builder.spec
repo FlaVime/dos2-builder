@@ -14,8 +14,11 @@ datas = [
 if os.environ.get("DOS2_BUNDLE_ASSETS") == "1":
     datas.append(("data/assets", "assets"))
     # your own easter egg runner/music (data/easter is not in git): private builds only
-    if os.path.isdir("data/easter") and any(n.startswith(("runner.", "music.")) for n in os.listdir("data/easter")):
-        datas.append(("data/easter", "easter"))
+    # only the files the app would pick (first runner, first music), not backups lying next to them
+    for group in (("runner.webp", "runner.gif", "runner.png", "runner.jpg"), ("music.mp3", "music.wav")):
+        pick = next((n for n in group if os.path.exists(os.path.join("data/easter", n))), None)
+        if pick:
+            datas.append((os.path.join("data/easter", pick), "easter"))
 
 unused_qt = [
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick", "PySide6.QtWebChannel",
