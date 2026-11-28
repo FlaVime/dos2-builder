@@ -179,6 +179,8 @@ class SkillsTab(QWidget):
         q = self.search.text().strip().lower()
         out = []
         for sk in self.gd.skills:
+            if sk["school"] == "special" and (not b or sk["id"] not in b.skills):
+                continue   # skills from books/quests: shown only once the hero has them
             if self.school != "all" and sk["school"] != self.school and \
                     not any(r["ability"] == self.school for r in sk["requirements"]):
                 continue
@@ -188,7 +190,7 @@ class SkillsTab(QWidget):
                 continue
             out.append(sk)
         order = {s: i for i, s in enumerate(SCHOOLS)}
-        out.sort(key=lambda s: (order.get(s["school"], 99), max(r["points"] for r in s["requirements"]),
+        out.sort(key=lambda s: (order.get(s["school"], 99), max((r["points"] for r in s["requirements"]), default=0),
                                 s["name_ru"]))
         return out
 

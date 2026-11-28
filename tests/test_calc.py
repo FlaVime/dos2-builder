@@ -287,3 +287,34 @@ def test_secondary_stats_and_item_skills(rules):
     # saved heroes keep the new fields
     assert Build.from_dict(b.to_dict()).equipment["main_hand"].skills == staff.skills
     assert special_value("movement", -25) == "-0.25 м" and special_value("resist_fire", 10) == "+10%"
+
+
+def test_weapon_damage_split_matches_game(rules):
+    from dos2builder import save_import
+    # in-game tooltip of a level 16 crossbow (water boost, +12% damage): 72-77 physical, 11-12 water
+    it = save_import.build_item(rules, "main_hand", "WPN_Crossbow", 16, "Legendary",
+                                ["Boost_Weapon_Damage_Water_Medium_Crossbow", "Boost_Weapon_Damage_Bonus_Medium"], [])
+    assert (it.damage_type, it.min, it.max) == ("Physical", 72, 77)
+    assert it.extra_damage == {"Water": [11, 12]}
+
+
+def test_attribute_boosts_grow_with_item_level(rules):
+    from dos2builder import save_import
+    # in game: level 15 amulet with a +1 Constitution boost shows +2; ability boosts stay +1
+    it = save_import.build_item(rules, "amulet", "ARM_Amulet", 15, "Legendary",
+                                ["Boost_Armor_Amulet_Primary_Constitution", "Boost_Armor_Amulet_Ability_Water"], [])
+    assert it.bonuses["constitution"] == 2 and it.bonuses["hydrosophist"] == 1
+
+
+def test_lohse_from_quicksave_5(rules):
+    """Numbers read off the game screen for one real save (skipped on other machines)."""
+    from dos2builder import save_import
+    saves = [s for s in save_import.list_saves() if s.title == "QuickSave_5"]
+    if not saves:
+        pytest.skip("QuickSave_5 not on this machine")
+    heroes = {h.build.name: h.build for h in save_import.read_party(saves[0].path, set(rules.gd.skill_by_id), rules)}
+    b = heroes.get("Лоусе")
+    if b is None:
+        pytest.skip("Lohse not in this save")
+    assert b.gear().attributes["finesse"] == 9
+    assert rules.memory_used(b) == rules.memory_slots(b) == 15

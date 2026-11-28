@@ -48,6 +48,8 @@ class GameData:
             return self.talent_by_id[key]["ru"]
         if key == "source":
             return "Магия Истока"
+        if key == "special":
+            return "Особые"
         return key
 
     def damage_name(self, dtype: str) -> str:

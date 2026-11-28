@@ -146,7 +146,12 @@ def build_skills(tr: Translator) -> list[dict]:
     missing_ru = []
     for sid, f in sorted(raw.items()):
         reqs = parse_reqs(f.get("MemorizationRequirements", ""))
-        if not reqs or (EXCLUDE.search(sid) and sid not in ALLOW) or num(f.get("Memory Cost"), 1) == 0:
+        if (EXCLUDE.search(sid) and sid not in ALLOW) or num(f.get("Memory Cost"), 1) == 0:
+            continue
+        # skills with no school requirement (Bless, skills from books or quests) still take memory;
+        # they are kept as "special" so imported heroes count memory right, the book hides them
+        special = not reqs
+        if special and (num(f.get("Memory Cost"), 0) < 1 or f.get("IsEnemySkill") == "Yes"):
             continue
         en = clean(f.get("DisplayNameRef", ""))
         if not en:
@@ -161,7 +166,7 @@ def build_skills(tr: Translator) -> list[dict]:
             "name_en": en,
             "name_ru": ru or en,
             "desc_ru": desc_ru,
-            "school": SKILL_SCHOOL.get(f.get("Ability", ""), reqs[0]["ability"]),
+            "school": "special" if special else SKILL_SCHOOL.get(f.get("Ability", ""), reqs[0]["ability"]),
             "tier": f.get("Tier", "") if f.get("Tier") not in ("", "None") else "",
             "requirements": reqs,
             "memory": num(f.get("Memory Cost"), 1),
@@ -194,6 +199,38 @@ def item_skill_names(tr: Translator, entries: dict) -> dict[str, str]:
     return dict(sorted(out.items()))
 
 
+# engine statuses without a stats entry: their English in-game name
+STATUS_EN = {
+    "MUTED": "Silenced", "FEAR": "Terrified", "BLIND": "Blinded", "WEB": "Webbed", "KNOCKED_DOWN": "Knocked Down",
+    "INFECTIOUS_DISEASED": "Infectious Disease", "DISEASED": "Diseased", "STUNNED": "Stunned", "Stun": "Stunned",
+    "SLEEPING": "Sleeping", "PETRIFIED": "Petrified", "FROZEN": "Frozen", "CHILLED": "Chilled",
+    "Electrify": "Shocked",
+}
+
+
+def item_status_names(tr: Translator, entries: dict) -> dict[str, str]:
+    """Statuses that item effects apply (ExtraProperties) -> Russian name."""
+    import re as _re
+    raw = stats_txt.load(RAW, r"^Status_.*\.txt$")
+    ids = set()
+    for e in entries.values():
+        for part in filter(None, (x.strip() for x in e.get("ExtraProperties", "").split(";"))):
+            if part.startswith("CreateSurface"):
+                continue
+            ids.add(part.split(":")[-1].split(",")[0].strip())
+    out, missing = {}, []
+    for sid in sorted(ids):
+        f = raw.get(sid, {})
+        en = clean(f.get("DisplayNameRef", "")) or STATUS_EN.get(sid) or _re.sub(r"_+", " ", sid).title()
+        ru = (tr.by_key(f.get("DisplayName", "")) if f.get("DisplayName") else None) or tr.ru(en)
+        if not ru:
+            missing.append(sid)
+        out[sid] = ru or en
+    if missing:
+        print(f"  no Russian status name for {len(missing)}: {missing[:12]}")
+    return out
+
+
 def names(tr: Translator, table: dict[str, str]) -> dict[str, dict]:
     return {k: {"en": en, "ru": tr.ru(en) or en} for k, en in table.items()}
 
@@ -208,6 +245,7 @@ def main() -> None:
     skills = build_skills(tr)
     items = items_data.build(RAW, lambda en: tr.ru(en) or en.strip("|"), game)
     items["skill_names"] = item_skill_names(tr, items["entries"])
+    items["status_names"] = item_status_names(tr, items["entries"])
     consts = stats_txt.load_constants(RAW)
     files = {
         "skills.json": skills,

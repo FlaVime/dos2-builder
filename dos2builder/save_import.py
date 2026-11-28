@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import json
 import math
 
-from . import lsf
+from . import effects, lsf
 from .gamedata import data_dir
 from .lspk import Pak
 from .model import Build, Item
@@ -118,6 +118,41 @@ def item_name(stats_id: str, base: dict, name_ref: dict | None) -> str:
     return names[i] if 0 <= i < len(names) else ""
 
 
+ATTRIBUTE_FIELDS = {"StrengthBoost": "strength", "FinesseBoost": "finesse", "IntelligenceBoost": "intelligence",
+                    "ConstitutionBoost": "constitution", "MemoryBoost": "memory", "WitsBoost": "wits"}
+ATTRIBUTE_KEYS = list(ATTRIBUTE_FIELDS.values())
+
+
+def weapon_damage(rules, base: dict, boosts: list[dict], level: int) -> dict[str, tuple[int, int]]:
+    """Damage per type, as the tooltip shows it (Game.Math ComputeBaseWeaponDamage).
+
+    The base range is the level's weapon damage +-(Damage Range / 2)%; the weapon's own damage type takes
+    DamageFromBase% of it, each elemental boost adds its DamageFromBase% of that as its own type, and the
+    summed DamageBoost% multiplies every type (rounded up). Checked against a save: a level 16 crossbow
+    with a water boost and +12% shows 72-77 physical and 11-12 water.
+    """
+    level_dmg = rules.level_damage(level) / (1 + level * float(rules.c["ExpectedDamageBoostFromWeaponAbilityPerLevel"]))
+    half = _num(base.get("Damage Range")) / 200
+    lo, hi = round(level_dmg * (1 - half)), round(level_dmg * (1 + half))
+    base_frac = _num(base.get("DamageFromBase", 100)) / 100
+    raw: dict[str, list[float]] = {}
+
+    def add(dtype: str, a: float, b: float):
+        a, b = max(a, 1.0), max(b, 1.0)
+        b = max(b, a + 1)
+        cur = raw.setdefault(dtype, [0.0, 0.0])
+        cur[0] += a
+        cur[1] += b
+
+    add(base.get("Damage Type", "Physical"), base_frac * lo, base_frac * hi)
+    for b in boosts:
+        frac = _num(b.get("DamageFromBase")) / 100
+        if frac and b.get("Damage Type", "None") != "None":
+            add(b["Damage Type"], base_frac * frac * lo, base_frac * frac * hi)
+    boost = 1 + sum(_num(b.get("DamageBoost")) for b in [base] + boosts) / 100
+    return {t: (math.ceil(a * boost), math.ceil(b * boost)) for t, (a, b) in raw.items()}
+
+
 def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_names: list[str],
                runes: list[str], name_ref: dict | None = None) -> Item | None:
     db = items_db()
@@ -133,33 +168,38 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
         if extra.strip() in db["entries"]:
             boosts.append(db["entries"][extra.strip()])
     rune_field = "RuneEffectWeapon" if slot in ("main_hand", "off_hand") and "WeaponType" in base else         ("RuneEffectAmulet" if slot in ("amulet", "ring1", "ring2", "belt") else "RuneEffectUpperbody")
+    rolled = len(boosts)
     for r in runes:
         e = db["runes"].get(r, {}).get(rune_field)
         if e in db["entries"]:
             boosts.append(db["entries"][e])
 
+    # Attribute boosts of the item and its rolled boosts grow with the item level (checked against a save:
+    # +1 Constitution on a level 15 amulet shows as +2, +2 Finesse on a level 16 crossbow as +4);
+    # ability boosts and runes do not.
+    growth = 1 + level * float(rules.c.get("AttributeBoostGrowth", 0.75)) / 10
     bonuses: dict[str, int] = {}
     for src in [base] + boosts:
         for field, key in BONUS_FIELDS.items():
             v = int(_num(src.get(field)))
             if v:
                 bonuses[key] = bonuses.get(key, 0) + v
+    scaled = {k: 0 for k in ATTRIBUTE_KEYS}
+    for src in [base] + boosts[:rolled]:
+        for field, key in ATTRIBUTE_FIELDS.items():
+            scaled[key] += int(_num(src.get(field)))
+    for key, v in scaled.items():
+        if v:
+            bonuses[key] += math.floor(v * growth + 0.5) - v
 
     it = Item(kind="", level=level, rarity=RARITY.get(rarity, "common"))
     if "WeaponType" in base:
         two = base.get("IsTwoHanded") == "Yes"
         it.kind = WEAPON_KIND.get((base["WeaponType"], two)) or WEAPON_KIND.get((base["WeaponType"], not two), "sword_1h")
         it.damage_type = base.get("Damage Type", "Physical")
-        # Game.Math: weapon base damage from level; DamageFromBase is a percentage of it
-        level_dmg = rules.level_damage(level) / (1 + level * float(rules.c["ExpectedDamageBoostFromWeaponAbilityPerLevel"]))
-        # Game.Math ComputeBaseWeaponDamage: elemental boosts are DamageFromBase% of the base part
-        base_frac = _num(base.get("DamageFromBase", 100)) / 100
-        frac = base_frac * (1 + sum(_num(b.get("DamageFromBase")) for b in boosts) / 100)
-        # "Damage Range" is +-percent around the average (fits in-game ranges such as 29-35)
-        spread = _num(base.get("Damage Range")) / 100
-        boost = 1 + sum(_num(b.get("DamageBoost")) for b in [base] + boosts) / 100
-        it.min = max(1, math.ceil(round(level_dmg * frac * (1 - spread)) * boost))
-        it.max = max(it.min + 1, math.ceil(round(level_dmg * frac * (1 + spread)) * boost))
+        parts = weapon_damage(rules, base, boosts, level)
+        it.min, it.max = parts.pop(it.damage_type, (1, 2))
+        it.extra_damage = {k: list(v) for k, v in parts.items()}
         it.crit_chance = int(sum(_num(b.get("CriticalChance")) for b in [base] + boosts))
         crit_dmg = sum(_num(b.get("CriticalDamage")) for b in boosts)
         if crit_dmg:
@@ -181,6 +221,11 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
         for sk in filter(None, (x.strip() for x in src.get("Skills", "").split(";"))):
             if sk not in it.skills:
                 it.skills.append(sk)
+    names = db.get("status_names", {})
+    for src in [base] + boosts:
+        for line in effects.describe(src.get("ExtraProperties", ""), src.get("Reflection", ""), names, it.is_weapon):
+            if line not in it.effects:
+                it.effects.append(line)
     if not it.is_weapon:
         armor_slot = base.get("Slot", "")
         parts = [base] + boosts

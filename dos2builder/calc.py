@@ -246,9 +246,12 @@ class Rules:
         attr_part = (self.attribute(b, attr) - self.attr_base) * self.dmg_per_attr
         ab_part = self.ability(b, ability) * self.dmg_per_ability if ability else 0.0
         boost = g.damage_pct / 100 + ab_part + attr_part
-        school = self.type_boost(b, item.damage_type)
-        lo = (item.min + math.ceil(item.min * max(-1.0, boost))) * (1 + school)
-        hi = (item.max + math.ceil(item.max * boost)) * (1 + school)
+        lo = hi = 0.0
+        # each damage type of the weapon (its own + elemental boosts) gets its own school bonus
+        for dtype, (dmin, dmax) in [(item.damage_type, (item.min, item.max))] + list(item.extra_damage.items()):
+            school = self.type_boost(b, dtype)
+            lo += (dmin + math.ceil(dmin * max(-1.0, boost))) * (1 + school)
+            hi += (dmax + math.ceil(dmax * boost)) * (1 + school)
         parts = [(self.gd.name(attr), attr_part)]
         if ability:
             parts.append((self.gd.name(ability), ab_part))

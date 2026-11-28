@@ -22,6 +22,8 @@ KEEP = {
     # secondary stats: resistances (armor only), initiative, movement (cm), dodge, accuracy, vitality %
     "Fire", "Water", "Air", "Earth", "Poison", "Physical", "Piercing", "Initiative", "Movement", "DodgeBoost",
     "AccuracyBoost", "VitalityBoost", "Skills",
+    # effects: statuses on hit / while worn, surfaces, damage reflection
+    "ExtraProperties", "Reflection",
 }
 DELTAMOD = re.compile(r'^new deltamod "([^"]+)"')
 BOOST = re.compile(r'^new boost "([^"]+)",(\d+)')

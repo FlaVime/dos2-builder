@@ -92,14 +92,16 @@ class Item:
     name: str = ""
     level: int = 1
     rarity: str = "common"
-    min: int = 0              # weapons
+    min: int = 0              # weapons: damage of the weapon's own type
     max: int = 0
     damage_type: str = "Physical"
+    extra_damage: dict[str, list[int]] = field(default_factory=dict)   # other types, e.g. {"Water": [11, 12]}
     crit_chance: int = 0      # weapon's own crit chance
     phys_armor: int = 0
     magic_armor: int = 0
     bonuses: dict[str, int] = field(default_factory=dict)
     skills: list[str] = field(default_factory=list)   # skills the item grants while worn
+    effects: list[str] = field(default_factory=list)  # ready-to-show lines: statuses, surfaces, reflection
 
     @property
     def is_weapon(self) -> bool:
