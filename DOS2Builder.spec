@@ -1,0 +1,42 @@
+# PyInstaller spec: one-file DOS2Builder.exe.
+# Ships the app and data/game/*.json. Game icons and the font are NOT shipped: on first start the
+# exe reads them from the player's own copy of the game (dos2builder/assets_setup.py).
+# Build:  build.bat   (or: .venv\Scripts\pyinstaller DOS2Builder.spec --noconfirm)
+
+import os
+
+datas = [
+    ("data/game/*.json", "data/game"),
+    ("build/app.png", "."),
+]
+# Private build for a friend: set DOS2_BUNDLE_ASSETS=1 to put the game icons and font inside the exe.
+# Do not publish such a build: the icons and the Quadraat font belong to Larian.
+if os.environ.get("DOS2_BUNDLE_ASSETS") == "1":
+    datas.append(("data/assets", "assets"))
+
+unused_qt = [
+    "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick", "PySide6.QtWebChannel",
+    "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtQuickWidgets", "PySide6.Qt3DCore", "PySide6.QtMultimedia",
+    "PySide6.QtPdf", "PySide6.QtPdfWidgets", "PySide6.QtCharts", "PySide6.QtDataVisualization",
+    "PySide6.QtNetwork", "PySide6.QtSql", "PySide6.QtTest", "PySide6.QtOpenGL", "PySide6.QtSvg",
+    "PySide6.QtBluetooth", "PySide6.QtPositioning", "PySide6.QtSerialPort", "PySide6.QtDesigner",
+]
+
+a = Analysis(
+    ["run_app.py"],
+    pathex=["."],
+    datas=datas,
+    hiddenimports=[],
+    excludes=unused_qt + ["tkinter", "pytest", "unittest", "numpy"],
+)
+pyz = PYZ(a.pure)
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.datas,
+    name="DOS2Builder",
+    icon="build/app.ico",
+    console=False,
+    upx=False,
+)

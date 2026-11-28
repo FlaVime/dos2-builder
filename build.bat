@@ -1,0 +1,12 @@
+@echo off
+rem Builds dist\DOS2Builder.exe (one file, can be sent to a friend).
+cd /d "%~dp0"
+".venv\Scripts\python.exe" -m pytest -q || goto :fail
+".venv\Scripts\python.exe" tools\make_icon.py || goto :fail
+".venv\Scripts\pyinstaller.exe" DOS2Builder.spec --noconfirm --clean || goto :fail
+echo.
+echo Done: dist\DOS2Builder.exe
+goto :eof
+:fail
+echo Build failed.
+exit /b 1
