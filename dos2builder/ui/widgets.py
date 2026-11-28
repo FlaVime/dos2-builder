@@ -16,11 +16,11 @@ class PointRow(QWidget):
         self.key = key
         self._clicked = False
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(4, 1, 4, 1)
+        lay.setContentsMargins(4, 0, 4, 0)
         lay.setSpacing(6)
         ic = QLabel()
-        ic.setPixmap(icons.stat(key, 26))
-        ic.setFixedSize(28, 28)
+        ic.setPixmap(icons.stat(key, 24))
+        ic.setFixedSize(26, 26)
         self.label = QLabel(name)
         self.label.setMinimumWidth(130)
         if color:

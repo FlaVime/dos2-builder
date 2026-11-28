@@ -144,6 +144,7 @@ class BeachRun(QWidget):
         self.setCursor(Qt.PointingHandCursor)
         self.knight = icons.portrait(KNIGHT_KEY)
         self.movie = None
+        self._opaque = None
         self.custom = QPixmap()
         own = easter_file("runner.gif", "runner.png", "runner.jpg", "runner.webp")
         if own and own.endswith(".gif"):
@@ -310,7 +311,33 @@ class BeachRun(QWidget):
         p.end()
 
     def _custom_runner(self, p: QPainter, frame: QPixmap, run_x: float, ground: float, bounce: float, h: float):
-        """Your own picture: about a third of the window high, feet on the sand, with a shadow."""
+        """Your own picture. With a transparent background it stands on the sand; an opaque one (a video
+        clip) is shown as a framed postcard bobbing along the beach."""
+        if self._opaque is None:
+            img = frame.toImage()
+            corners = [img.pixelColor(x, y).alpha() for x in (0, img.width() - 1) for y in (0, img.height() - 1)]
+            self._opaque = min(corners) > 200
+        if self._opaque:
+            target_h = h * 0.34
+            fw = frame.width() * target_h / max(1, frame.height())
+            c = QPointF(run_x, h * 0.72 - bounce * 0.5)
+            p.save()
+            p.translate(c)
+            p.rotate(math.sin(self.t * 40) * 3)
+            rect = QRectF(-fw / 2, -target_h / 2, fw, target_h)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(0, 0, 0, 90))
+            p.drawRoundedRect(rect.translated(8, 10), 12, 12)
+            clip = QPainterPath()
+            clip.addRoundedRect(rect, 12, 12)
+            p.setClipPath(clip)
+            p.drawPixmap(rect, frame, QRectF(frame.rect()))
+            p.setClipping(False)
+            p.setPen(QPen(QColor(theme.GOLD_HI), 4))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(rect, 12, 12)
+            p.restore()
+            return
         target_h = h * 0.32
         scale = target_h / max(1, frame.height())
         fw = frame.width() * scale

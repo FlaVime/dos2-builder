@@ -76,10 +76,10 @@ class HintRow(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         h = QHBoxLayout(self)
-        h.setContentsMargins(0, 2, 0, 2)
+        h.setContentsMargins(0, 1, 0, 1)
         h.setSpacing(8)
         self.icon = QLabel()
-        self.icon.setFixedSize(26, 26)
+        self.icon.setFixedSize(24, 24)
         self.name = QLabel()
         self.name.setMinimumWidth(120)
         self.bar = QFrame()
@@ -91,7 +91,7 @@ class HintRow(QWidget):
         bh.addWidget(self.bar)
         bh.addStretch()
         self.val = QLabel()
-        self.val.setMinimumWidth(130)
+        self.val.setMinimumWidth(96)
         self.btn = QPushButton("+", objectName="step")
         self.btn.clicked.connect(lambda: self.invest.emit(self.key, self.kind))
         h.addWidget(self.icon)
@@ -144,12 +144,15 @@ class CharacterTab(QWidget):
         self._animate = False
         root = QHBoxLayout(self)
 
-        # ---------- left & middle: points ----------
+        # ---------- left & middle: points (one page, no scrolling) ----------
         left = QWidget()
         lv = QVBoxLayout(left)
+        lv.setContentsMargins(0, 0, 0, 0)
+        lv.setSpacing(6)
         self.rows: dict[str, PointRow] = {}
         self.attr_box = QGroupBox("Атрибуты")
         al = QVBoxLayout(self.attr_box)
+        al.setSpacing(0)
         self.attr_budget = BudgetBar(theme.GOLD)
         al.addWidget(self.attr_budget)
         for a in ATTRIBUTES:
@@ -157,34 +160,35 @@ class CharacterTab(QWidget):
         lv.addWidget(self.attr_box)
         self.civil_box = QGroupBox("Гражданские способности")
         vl = QVBoxLayout(self.civil_box)
+        vl.setSpacing(0)
         self.civil_budget = BudgetBar("#7fb08a")
         vl.addWidget(self.civil_budget)
         for a in CIVIL:
             vl.addWidget(self._row(a, None, ABILITY_TIPS.get(a, ""), "civil"))
         lv.addWidget(self.civil_box)
+        self.hints_box = QGroupBox("Куда вложить следующее очко")
+        lv.addWidget(self.hints_box)
         lv.addStretch()
 
         mid = QWidget()
         mv = QVBoxLayout(mid)
+        mv.setContentsMargins(0, 0, 0, 0)
         self.combat_box = QGroupBox("Боевые способности")
         cl = QVBoxLayout(self.combat_box)
+        cl.setSpacing(0)
         self.combat_budget = BudgetBar("#d98c4f")
         cl.addWidget(self.combat_budget)
         for title, keys in (("Школы", SCHOOLS), ("Оружие", WEAPON_ABILITIES), ("Защита", DEFENCE_ABILITIES)):
             h = QLabel(title)
             h.setObjectName("muted")
+            h.setContentsMargins(4, 6, 0, 2)
             cl.addWidget(h)
             for a in keys:
                 cl.addWidget(self._row(a, theme.SCHOOL_COLORS.get(a), ABILITY_TIPS.get(a, ""), "abilities"))
         mv.addWidget(self.combat_box)
         mv.addStretch()
-        for w, stretch in ((left, 4), (mid, 4)):
-            sc = QScrollArea()
-            sc.setWidget(w)
-            sc.setWidgetResizable(True)
-            sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-            sc.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-            root.addWidget(sc, stretch)
+        root.addWidget(left, 4)
+        root.addWidget(mid, 4)
 
         # ---------- right: damage ----------
         right = QVBoxLayout()
@@ -233,30 +237,22 @@ class CharacterTab(QWidget):
         av.addWidget(self.weapon_lbl)
         right.addWidget(abox)
 
-        hbox = QGroupBox("Куда вложить следующее очко")
-        hv = QVBoxLayout(hbox)
-        self.hint_sub = QLabel()
-        self.hint_sub.setObjectName("muted")
-        self.hint_sub.setWordWrap(True)
-        hv.addWidget(self.hint_sub)
-        self.hint_rows = [HintRow() for _ in range(6)]
+        hv = QVBoxLayout(self.hints_box)
+        hv.setSpacing(0)
+        self.hint_sub = QLabel()   # explanation lives in the box tooltip to save height
+        self.hint_rows = [HintRow() for _ in range(5)]
         for hr in self.hint_rows:
             hr.invest.connect(self._invest)
             hv.addWidget(hr)
-        right.addWidget(hbox)
 
         self.problems = QLabel(objectName="bad", wordWrap=True)
         right.addWidget(self.problems)
         right.addStretch()
+        right.setContentsMargins(0, 0, 0, 0)
         rw = QWidget()
         rw.setLayout(right)
-        rsc = QScrollArea()
-        rsc.setWidget(rw)
-        rsc.setWidgetResizable(True)
-        rsc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        rsc.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        rsc.setMinimumWidth(400)
-        root.addWidget(rsc, 5)
+        rw.setMinimumWidth(400)
+        root.addWidget(rw, 5)
 
     # ------------------------------------------------------------------------------------
     def _row(self, key, color, tip, group) -> PointRow:
@@ -437,10 +433,10 @@ class CharacterTab(QWidget):
                                     f"<span style='color:{mt}'>, чтобы посчитать урон точнее.</span>")
 
         # hints
-        shown = [h for h in hints if h.gain_pct > 0 or h.extra][:6]
+        shown = [h for h in hints if h.gain_pct > 0 or h.extra][:len(self.hint_rows)]
         best_gain = max((h.gain_pct for h in shown), default=0)
-        self.hint_sub.setText(f"На сколько вырастет урон атаки «{d.label}» от одного очка. "
-                              "Кнопка «+» сразу вкладывает его.")
+        self.hints_box.setToolTip(f"На сколько вырастет урон атаки «{d.label}» от одного очка. "
+                                  "Кнопка «+» сразу вкладывает его.")
         extra_text = {"memory": "ещё одна ячейка памяти", "constitution": "больше здоровья"}
         for i, hr in enumerate(self.hint_rows):
             if i >= len(shown):
