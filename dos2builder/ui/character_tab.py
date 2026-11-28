@@ -8,6 +8,7 @@ from ..calc import Rules
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
 from . import anim, icons, theme
+from .damage_view import DAMAGE_COLORS, BudgetBar, DamageCard, DamageChain
 from .widgets import PointRow
 
 ATTR_TIPS = {
@@ -147,13 +148,17 @@ class CharacterTab(QWidget):
         left = QWidget()
         lv = QVBoxLayout(left)
         self.rows: dict[str, PointRow] = {}
-        self.attr_box = QGroupBox()
+        self.attr_box = QGroupBox("Атрибуты")
         al = QVBoxLayout(self.attr_box)
+        self.attr_budget = BudgetBar(theme.GOLD)
+        al.addWidget(self.attr_budget)
         for a in ATTRIBUTES:
             al.addWidget(self._row(a, None, ATTR_TIPS[a], "attributes"))
         lv.addWidget(self.attr_box)
-        self.civil_box = QGroupBox()
+        self.civil_box = QGroupBox("Гражданские способности")
         vl = QVBoxLayout(self.civil_box)
+        self.civil_budget = BudgetBar("#7fb08a")
+        vl.addWidget(self.civil_budget)
         for a in CIVIL:
             vl.addWidget(self._row(a, None, ABILITY_TIPS.get(a, ""), "civil"))
         lv.addWidget(self.civil_box)
@@ -161,8 +166,10 @@ class CharacterTab(QWidget):
 
         mid = QWidget()
         mv = QVBoxLayout(mid)
-        self.combat_box = QGroupBox()
+        self.combat_box = QGroupBox("Боевые способности")
         cl = QVBoxLayout(self.combat_box)
+        self.combat_budget = BudgetBar("#d98c4f")
+        cl.addWidget(self.combat_budget)
         for title, keys in (("Школы", SCHOOLS), ("Оружие", WEAPON_ABILITIES), ("Защита", DEFENCE_ABILITIES)):
             h = QLabel(title)
             h.setObjectName("muted")
@@ -210,27 +217,14 @@ class CharacterTab(QWidget):
         toggles.addStretch()
         av.addLayout(toggles)
 
-        nums = QHBoxLayout()
-        self.n_hit = StatBlock("обычный удар")
-        self.n_crit = StatBlock("критический удар", theme.TEXT)
-        self.n_avg = StatBlock("в среднем за удар", theme.TEXT)
-        nums.addWidget(self.n_hit)
-        nums.addSpacing(18)
-        nums.addWidget(self.n_crit)
-        nums.addSpacing(18)
-        nums.addWidget(self.n_avg)
-        nums.addStretch()
-        av.addLayout(nums)
-        self.range_lbl = QLabel()
-        self.range_lbl.setObjectName("muted")
-        av.addWidget(self.range_lbl)
-
-        line = QFrame()
-        line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet(f"color: {theme.BORDER};")
-        av.addWidget(line)
-        self.breakdown = QLabel(textFormat=Qt.RichText)
-        av.addWidget(self.breakdown)
+        self.card = DamageCard()
+        av.addWidget(self.card)
+        cap2 = QLabel("Как складывается урон")
+        cap2.setObjectName("muted")
+        av.addSpacing(4)
+        av.addWidget(cap2)
+        self.chain = DamageChain()
+        av.addWidget(self.chain)
         self.notes = QLabel(wordWrap=True)
         self.notes.setObjectName("muted")
         av.addWidget(self.notes)
@@ -261,7 +255,7 @@ class CharacterTab(QWidget):
         rsc.setWidgetResizable(True)
         rsc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         rsc.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        rsc.setMinimumWidth(450)
+        rsc.setMinimumWidth(400)
         root.addWidget(rsc, 5)
 
     # ------------------------------------------------------------------------------------
@@ -314,6 +308,40 @@ class CharacterTab(QWidget):
             self._updating = False
             self._animate = False
 
+    def _chain_steps(self, b: Build, d) -> list:
+        """Base -> additive bonuses -> school -> height -> normal hit -> average with crits."""
+        accent = DAMAGE_COLORS.get(d.damage_type, theme.GOLD_HI)
+        mult = (1 + d.add_total) * (1 + (d.school_part[1] if d.school_part else 0)) * (1 + d.high_ground)
+        base = d.hit / mult if mult else d.hit
+        if d.uses_weapon:
+            w = b.main_weapon()
+            extra = "".join(f" + {lo}–{hi} {self.gd.damage_name(t).lower()}" for t, (lo, hi) in w.extra_damage.items())                 if w else ""
+            detail = f"оружие {d.base_lo:.0f}–{d.base_hi:.0f}{extra}" if w else "удар кулаком"
+        else:
+            detail = f"базовый урон заклинаний на {b.level} уровне"
+        if d.skill_mult != 1:
+            detail += f", сила навыка ×{d.skill_mult:.2f}"
+        steps = [("Основа", detail, base, theme.MUTED)]
+        v = base
+        adds = [(n, x) for n, x in d.add_parts if x]
+        if adds:
+            v *= 1 + d.add_total
+            steps.append((f"Прибавки {pct(d.add_total)}", ", ".join(f"{n} {pct(x)}" for n, x in adds), v, theme.GOLD))
+        if d.school_part:
+            v *= 1 + d.school_part[1]
+            key = next((k for k in SCHOOLS if self.gd.name(k) == d.school_part[0]), "")
+            steps.append((f"Школа ×{1 + d.school_part[1]:.2f}", f"{d.school_part[0]}: умножает всё выше", v,
+                          theme.SCHOOL_COLORS.get(key, theme.GOLD_HI)))
+        if d.high_ground:
+            v *= 1 + d.high_ground
+            steps.append((f"Высота +{d.high_ground * 100:.0f}%", "цель ниже героя", v, "#9cc25f"))
+        if len(steps) > 1:
+            steps.append(("Обычный удар", f"разброс {d.lo:.0f}–{d.hi:.0f}", d.hit, accent))
+        if d.crit_multiplier:
+            steps.append(("С критами", f"крит {d.crit_multiplier:.0f}% урона, шанс {d.crit_chance:.0f}%",
+                          d.expected, theme.GOLD_HI))
+        return steps
+
     def _rebuild_attacks(self, b: Build):
         damaging = [self.gd.skill_by_id[s] for s in b.skills if s in self.gd.skill_by_id]
         damaging = [s for s in damaging if s["damage_multiplier"] or s["uses_weapon"]]
@@ -325,6 +353,7 @@ class CharacterTab(QWidget):
         while self.attacks_row.count():
             item = self.attacks_row.takeAt(0)
             if item.widget():
+                item.widget().hide()
                 item.widget().deleteLater()
         self.attack_btns = []
         basic = AttackButton("", icons.item(w.kind) if w else icons.item("sword_1h"), "Обычная атака оружием")
@@ -335,6 +364,8 @@ class CharacterTab(QWidget):
         for i, btn in enumerate(self.attack_btns):
             btn.clicked.connect(lambda _c=False, sid=btn.sid: self._pick_attack(sid))
             self.attacks_row.addWidget(btn, i // per_row, i % per_row)
+        for row in range((len(self.attack_btns) + per_row - 1) // per_row):
+            self.attacks_row.setRowMinimumHeight(row, 48)   # a second row must push the text below down
         if len(self.attack_btns) == 1:
             hint = QLabel("Изучите навыки с уроном, и они появятся здесь.")
             hint.setObjectName("muted")
@@ -349,11 +380,10 @@ class CharacterTab(QWidget):
         free_combat = s.combat_total - s.combat_used
         free_civil = s.civil_total - s.civil_used
 
-        def title(name, free):
-            return f"{name}, свободно {free}" if free > 0 else (f"{name}, лишних {-free}" if free < 0 else name)
-        self.attr_box.setTitle(title("Атрибуты", free_attr))
-        self.combat_box.setTitle(title("Боевые способности", free_combat))
-        self.civil_box.setTitle(title("Гражданские способности", free_civil))
+        animate = self._animate
+        self.attr_budget.set_points(s.attr_used, s.attr_total, animate)
+        self.combat_budget.set_points(s.combat_used, s.combat_total, animate)
+        self.civil_budget.set_points(s.civil_used, s.civil_total, animate)
 
         lone = "lone_wolf" in b.talents
         hints = r.next_point_hints(b)
@@ -394,38 +424,11 @@ class CharacterTab(QWidget):
 
         d = r.damage(b)
         self.attack_name.setText(d.label)
-        animate = self._animate
-        self.n_hit.counter.set(d.hit, animate)
-        self.n_crit.setVisible(d.crit_multiplier > 0)
-        self.n_crit.counter.set(d.crit_hit, animate)
-        self.n_avg.counter.set(d.expected, animate)
-        self.n_avg.cap.setText(f"в среднем, шанс крита {d.crit_chance:.0f}%" if d.crit_multiplier else "в среднем")
-        self.range_lbl.setText(f"Разброс обычного удара: {d.lo:.0f}–{d.hi:.0f}, "
-                               f"{self.gd.damage_name(d.damage_type).lower()} урон")
-
-        # breakdown in plain words
-        mt = theme.MUTED
-        rows = []
-        if d.uses_weapon:
-            rows.append(("Урон оружия", f"{d.base_lo:.0f}–{d.base_hi:.0f}"))
-        else:
-            rows.append((f"Базовый урон на {b.level} уровне", f"{d.base_lo:.0f}–{d.base_hi:.0f}"))
-        if d.skill_mult != 1:
-            rows.append(("Сила навыка", f"×{d.skill_mult:.2f}"))
-        adds = [(n, v) for n, v in d.add_parts if v]
-        if adds:
-            rows.append(("Прибавки, складываются", ", ".join(f"{n} {pct(v)}" for n, v in adds)))
-        if d.school_part:
-            rows.append(("Школа, умножает", f"{d.school_part[0]} ×{1 + d.school_part[1]:.2f}"))
-        if d.high_ground:
-            rows.append(("Высота", f"+{d.high_ground * 100:.0f}%"))
-        if d.crit_multiplier:
-            rows.append(("Крит", f"{d.crit_multiplier:.0f}% урона, шанс {d.crit_chance:.0f}%"))
-        html = "<table cellspacing='0' cellpadding='2'>" + "".join(
-            f"<tr><td style='color:{mt}; padding-right:12px'>{k}</td><td>{v}</td></tr>" for k, v in rows)
-        self.breakdown.setText(html + "</table>")
+        self.card.set_damage(d, animate)
+        self.chain.set_steps(self._chain_steps(b, d), animate)
         self.notes.setText(" ".join(d.notes))
         self.notes.setVisible(bool(d.notes))
+        mt = theme.MUTED
         if w:
             self.weapon_lbl.setText(f"<span style='color:{mt}'>В руках: {w.title()}.</span> "
                                     f"<a href='eq' style='color:{theme.GOLD}'>Сменить оружие</a>")

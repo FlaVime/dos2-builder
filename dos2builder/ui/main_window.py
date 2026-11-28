@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 
 from PySide6.QtCore import QEasingCurve, QEvent, QSize, Qt, QTimer, QVariantAnimation, Signal
-from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
                                QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
@@ -257,6 +257,13 @@ class MainWindow(QMainWindow):
         sc.setStyleSheet("QScrollArea { background: transparent; border: none; }")
         side.addWidget(sc, 1)
         from .overlay import GlobalHotkey, OverlayBar
+        # easter egg: the Konami code anywhere, or five quick clicks on the hero's portrait
+        from .beach import KonamiWatcher
+        self._konami = KonamiWatcher()
+        self._portrait_clicks = 0
+        self._click_reset = QTimer(self, singleShot=True, interval=1500)
+        self._click_reset.timeout.connect(lambda: setattr(self, "_portrait_clicks", 0))
+        QApplication.instance().installEventFilter(self)
         self.hotkey = GlobalHotkey(self)
         self.hotkey.pressed.connect(self.toggle_visible)
         self.overlay_bar = OverlayBar(self, self.hotkey.ok)
@@ -325,6 +332,7 @@ class MainWindow(QMainWindow):
         self.level = LevelControl(1, self.rules.max_level)
         self.summary = QLabel(textFormat=Qt.RichText)
         hl.addWidget(self.portrait)
+        self.portrait.installEventFilter(self)   # five clicks: easter egg
         hl.addWidget(self.name)
         hl.addWidget(self.race)
         hl.addSpacing(10)
@@ -625,6 +633,25 @@ class MainWindow(QMainWindow):
             self.showMinimized()
             return
         self.bring_up()
+
+    def eventFilter(self, obj, e):
+        if e.type() == QEvent.KeyPress and not e.isAutoRepeat() and self.isActiveWindow():
+            if self._konami.feed(e.key()):
+                self.beach_run()
+        elif obj is getattr(self, "portrait", None) and e.type() == QEvent.MouseButtonPress:
+            self._portrait_clicks += 1
+            self._click_reset.start()
+            if self._portrait_clicks >= 5:
+                self._portrait_clicks = 0
+                self.beach_run()
+        return super().eventFilter(obj, e)
+
+    def beach_run(self):
+        from .beach import BeachRun
+        if getattr(self, "_beach", None) and self._beach.isVisible():
+            return
+        self._beach = BeachRun(self.centralWidget())
+        self._beach.start()
 
     def closeEvent(self, e):
         self.hotkey.stop()

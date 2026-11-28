@@ -341,3 +341,15 @@ def test_effect_lines():
     assert effects.describe("Self:OnEquip:HASTE", "", names, False) == ["Пока надето: «Ускорение»"]
     assert effects.describe("", "30::Fire:melee", names, False) == ["Отражает 30% полученного урона ближнего боя (огонь)"]
     assert effects.turns(1) == "на 1 ход" and effects.turns(5) == "на 5 ходов"
+
+
+def test_konami_watcher():
+    from PySide6.QtCore import Qt
+    from dos2builder.ui.beach import KONAMI, KonamiWatcher
+    k = KonamiWatcher()
+    assert not any(k.feed(x) for x in KONAMI[:-1]) and k.feed(KONAMI[-1])
+    assert not k.feed(Qt.Key_A)
+    # a mistake restarts the sequence, a repeated first key keeps it going
+    for x in [Qt.Key_Up, Qt.Key_Up, Qt.Key_Up] + KONAMI[2:-1]:
+        k.feed(x)
+    assert k.feed(KONAMI[-1])

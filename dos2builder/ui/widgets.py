@@ -22,7 +22,7 @@ class PointRow(QWidget):
         ic.setPixmap(icons.stat(key, 26))
         ic.setFixedSize(28, 28)
         self.label = QLabel(name)
-        self.label.setMinimumWidth(150)
+        self.label.setMinimumWidth(130)
         if color:
             self.label.setStyleSheet(f"color: {color};")
         if tooltip:
@@ -33,7 +33,7 @@ class PointRow(QWidget):
         self.value.setAlignment(Qt.AlignCenter)
         self.value.setMinimumWidth(30)
         self.extra = QLabel("")
-        self.extra.setMinimumWidth(44)
+        self.extra.setMinimumWidth(36)
         self.extra.setObjectName("muted")
         self.extra.setToolTip("+N: бонус от надетых предметов. ×2: удвоено Одиноким волком")
         lay.addWidget(ic)
