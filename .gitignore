@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+# extracted from the game's .pak files (rebuild with tools/extract_stats.py)
+data/raw/
+data/assets/
