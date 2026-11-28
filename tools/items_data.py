@@ -19,6 +19,9 @@ KEEP = {
     "Persuasion", "Luck", "CriticalChance", "CriticalDamage", "DamageBoost", "DamageFromBase", "Damage Range",
     "Damage Type", "WeaponType", "IsTwoHanded", "Boosts", "Armor Defense Value", "Magic Armor Value", "Slot",
     "ArmorBoost", "MagicArmorBoost",
+    # secondary stats: resistances (armor only), initiative, movement (cm), dodge, accuracy, vitality %
+    "Fire", "Water", "Air", "Earth", "Poison", "Physical", "Piercing", "Initiative", "Movement", "DodgeBoost",
+    "AccuracyBoost", "VitalityBoost", "Skills",
 }
 DELTAMOD = re.compile(r'^new deltamod "([^"]+)"')
 BOOST = re.compile(r'^new boost "([^"]+)",(\d+)')

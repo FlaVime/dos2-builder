@@ -66,6 +66,16 @@ BONUS_FIELDS = {
     **ABILITY_MAP, **CIVIL_MAP,
 }
 
+# secondary stats summed over the item and its boosts; resistances count on armor and shields only
+SECONDARY_FIELDS = {
+    "VitalityBoost": "vitality_pct", "Initiative": "initiative", "Movement": "movement", "DodgeBoost": "dodge",
+    "AccuracyBoost": "accuracy",
+}
+RESIST_FIELDS = {
+    "Fire": "resist_fire", "Water": "resist_water", "Air": "resist_air", "Earth": "resist_earth",
+    "Poison": "resist_poison", "Physical": "resist_physical", "Piercing": "resist_piercing",
+}
+
 _items_db = None
 
 
@@ -161,6 +171,16 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
         crit = int(sum(_num(b.get("CriticalChance")) for b in [base] + boosts))
         if crit:
             bonuses["crit_chance"] = crit
+    fields = SECONDARY_FIELDS | ({} if it.is_weapon else RESIST_FIELDS)
+    for src in [base] + boosts:
+        for field, key in fields.items():
+            v = int(_num(src.get(field)))
+            if v:
+                bonuses[key] = bonuses.get(key, 0) + v
+    for src in [base] + boosts:
+        for sk in filter(None, (x.strip() for x in src.get("Skills", "").split(";"))):
+            if sk not in it.skills:
+                it.skills.append(sk)
     if not it.is_weapon:
         armor_slot = base.get("Slot", "")
         parts = [base] + boosts

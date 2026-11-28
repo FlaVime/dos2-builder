@@ -270,3 +270,20 @@ def test_import_gives_names_and_armor(rules):
     items = [it for h in heroes for it in h.build.equipment.values()]
     assert any(it.name for it in items)
     assert any(it.phys_armor or it.magic_armor for it in items if not it.is_weapon)
+
+
+def test_secondary_stats_and_item_skills(rules):
+    from dos2builder import save_import
+    from dos2builder.model import special_value
+    # resistances count on armor, not on weapons; granted skills are listed by id
+    gloves = save_import.build_item(rules, "gloves", "ARM_UNIQUE_RC_GY_RykersSpider_Gloves", 14, "Unique", [], [])
+    assert gloves.bonuses.get("resist_poison") == 30
+    staff = save_import.build_item(rules, "main_hand", "WPN_Staff_Poison", 15, "Epic", [], [])
+    assert not any(k.startswith("resist_") for k in staff.bonuses)
+    assert staff.skills and rules.gd.skill_name(staff.skills[0]) != staff.skills[0]
+    b = Build()
+    b.equipment = {"gloves": gloves, "main_hand": staff}
+    assert b.gear().resist_poison == 30 and b.gear().skills == staff.skills
+    # saved heroes keep the new fields
+    assert Build.from_dict(b.to_dict()).equipment["main_hand"].skills == staff.skills
+    assert special_value("movement", -25) == "-0.25 м" and special_value("resist_fire", 10) == "+10%"

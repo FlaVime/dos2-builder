@@ -10,7 +10,8 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout
 
 from ..calc import Rules
 from ..gamedata import ATTRIBUTES, CIVIL, COMBAT_ABILITIES
-from ..model import KIND_NAMES, RACES, RARITIES, SLOTS, SPECIAL_STATS, WEAPONS, Build, Item
+from ..model import (KIND_NAMES, RACES, RARITIES, SLOTS, SPECIAL_STATS, WEAPONS, Build, Item, special_label,
+                     special_value)
 from . import icons, ornate, theme
 
 DAMAGE_TYPES = ["Physical", "Fire", "Water", "Air", "Earth", "Poison", "Piercing"]
@@ -29,6 +30,8 @@ def short_stat(gd, key: str, v: int) -> str:
         return f"крит. урон {v:+d}%"
     if key == "damage_pct":
         return f"урон {v:+d}%"
+    if key in SPECIAL_STATS:
+        return f"{special_label(key).lower()} {special_value(key, v)}"
     return f"{gd.name(key)} {v:+d}"
 
 
@@ -304,6 +307,7 @@ class ItemDialog(QDialog):
         self.removed = False
         kinds = SLOTS[slot][1]
         it = item or Item(kind=kinds[0])
+        self.orig = it   # fields the editor does not show (level, granted skills) are kept from here
         v = QVBoxLayout(self)
         top = QHBoxLayout()
         self.icon = QLabel()
@@ -465,7 +469,7 @@ class ItemDialog(QDialog):
                     damage_type=self.dtype.currentData() if weapon else "Physical",
                     crit_chance=self.wcrit.value() if weapon else 0,
                     phys_armor=0 if weapon else self.phys.value(), magic_armor=0 if weapon else self.magic.value(),
-                    bonuses=bonuses)
+                    bonuses=bonuses, level=self.orig.level, skills=list(self.orig.skills))
 
 
 class Drawer(QFrame):
@@ -681,8 +685,9 @@ class EquipmentTab(QWidget):
         rows2 = []
         for group, keys in ((g.attributes, ATTRIBUTES), (g.abilities, COMBAT_ABILITIES), (g.civil, CIVIL)):
             rows2 += [(k, self.gd.name(k), f"{group[k]:+d}") for k in keys if group.get(k)]
-        rows2 += [(None, SPECIAL_STATS[k].split(",")[0], f"{getattr(g, k):+d}%")
+        rows2 += [(None, special_label(k), special_value(k, getattr(g, k)))
                   for k in SPECIAL_STATS if getattr(g, k)]
+        rows2 += [(None, f"Навык: {self.gd.skill_name(sk)}", "") for sk in g.skills]
         if not rows2:
             empty = QLabel("Наденьте предметы с бонусами, и они сложатся здесь.")
             empty.setObjectName("muted")
@@ -715,4 +720,6 @@ class EquipmentTab(QWidget):
         if it.phys_armor or it.magic_armor:
             lines.append(f"Броня: физическая {it.phys_armor}, магическая {it.magic_armor}")
         lines += [short_stat(self.gd, k, v) for k, v in it.bonuses.items()]
+        lines += [f"<span style='color:{theme.GOLD_HI}'>Даёт навык: {self.gd.skill_name(sk)}</span>"
+                  for sk in it.skills]
         return "<br>".join(lines)

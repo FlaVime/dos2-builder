@@ -53,6 +53,20 @@ class GameData:
     def damage_name(self, dtype: str) -> str:
         return self.names["damage_types"].get(dtype, {}).get("ru", dtype)
 
+    def skill_name(self, sid: str) -> str:
+        """Any skill, including ones only items grant (names kept in items.json)."""
+        if sid in self.skill_by_id:
+            return self.skill_by_id[sid]["name_ru"]
+        return _item_skill_names().get(sid, sid)
+
+
+@lru_cache(maxsize=1)
+def _item_skill_names() -> dict:
+    try:
+        return _load("items.json").get("skill_names", {})
+    except OSError:
+        return {}
+
 
 @lru_cache(maxsize=1)
 def load() -> GameData:

@@ -59,7 +59,31 @@ SPECIAL_STATS = {
     "crit_chance": "Шанс крита, %",
     "crit_multiplier": "Множитель крита, %",
     "damage_pct": "Урон, %",
+    "vitality_pct": "Здоровье, %",
+    "initiative": "Инициатива",
+    "movement": "Скорость, см",   # stored in centimeters, as in the stats; shown in meters
+    "dodge": "Уклонение, %",
+    "accuracy": "Точность, %",
+    "resist_fire": "Сопротивление огню, %",
+    "resist_water": "Сопротивление воде, %",
+    "resist_air": "Сопротивление воздуху, %",
+    "resist_earth": "Сопротивление земле, %",
+    "resist_poison": "Сопротивление яду, %",
+    "resist_physical": "Физическое сопротивление, %",
+    "resist_piercing": "Сопротивление пронзанию, %",
 }
+
+
+def special_label(key: str) -> str:
+    return SPECIAL_STATS[key].split(",")[0]
+
+
+def special_value(key: str, v: int) -> str:
+    """Signed value with its unit; movement is stored in centimeters, as in the game's stats."""
+    if key == "movement":
+        return f"{v / 100:+g} м"
+    unit = SPECIAL_STATS[key].rsplit(", ", 1)[1] if ", " in SPECIAL_STATS[key] else ""
+    return f"{v:+d}{unit}"
 
 
 @dataclass
@@ -75,6 +99,7 @@ class Item:
     phys_armor: int = 0
     magic_armor: int = 0
     bonuses: dict[str, int] = field(default_factory=dict)
+    skills: list[str] = field(default_factory=list)   # skills the item grants while worn
 
     @property
     def is_weapon(self) -> bool:
@@ -97,8 +122,21 @@ class Gear:
     crit_chance: int = 0
     crit_multiplier: int = 0
     damage_pct: int = 0
+    vitality_pct: int = 0
+    initiative: int = 0
+    movement: int = 0
+    dodge: int = 0
+    accuracy: int = 0
+    resist_fire: int = 0
+    resist_water: int = 0
+    resist_air: int = 0
+    resist_earth: int = 0
+    resist_poison: int = 0
+    resist_physical: int = 0
+    resist_piercing: int = 0
     phys_armor: int = 0
     magic_armor: int = 0
+    skills: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -126,6 +164,7 @@ class Build:
         for item in self.equipment.values():
             g.phys_armor += item.phys_armor
             g.magic_armor += item.magic_armor
+            g.skills += [sk for sk in item.skills if sk not in g.skills]
             for k, v in item.bonuses.items():
                 if k in g.attributes:
                     g.attributes[k] += v
@@ -157,7 +196,9 @@ class Build:
         b = cls()
         for k, v in d.items():
             if k == "equipment":
-                b.equipment = {slot: Item(**it) for slot, it in v.items() if it}
+                known = set(Item.__dataclass_fields__)
+                b.equipment = {slot: Item(**{f: x for f, x in it.items() if f in known})
+                               for slot, it in v.items() if it}
             elif k == "weapon":  # older format / archetypes: a single weapon description
                 b.equipment["main_hand"] = Item(kind=v.get("type", "sword_1h"), min=v.get("min", 0),
                                                 max=v.get("max", 0), damage_type=v.get("damage_type", "Physical"),

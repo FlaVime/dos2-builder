@@ -181,6 +181,19 @@ def build_skills(tr: Translator) -> list[dict]:
     return skills
 
 
+def item_skill_names(tr: Translator, entries: dict) -> dict[str, str]:
+    """Skills granted by items (the Skills field of items and boosts) -> Russian name."""
+    raw = stats_txt.load(RAW, r"^Skill_.*\.txt$")
+    out = {}
+    for e in entries.values():
+        for sid in filter(None, (x.strip() for x in e.get("Skills", "").split(";"))):
+            f = raw.get(sid)
+            if f and sid not in out:
+                en = clean(f.get("DisplayNameRef", ""))
+                out[sid] = tr.by_key(f.get("DisplayName", "")) or tr.ru(en) or en or sid
+    return dict(sorted(out.items()))
+
+
 def names(tr: Translator, table: dict[str, str]) -> dict[str, dict]:
     return {k: {"en": en, "ru": tr.ru(en) or en} for k, en in table.items()}
 
@@ -193,6 +206,8 @@ def main() -> None:
     print(f"  english {tr.en_count} strings, russian {tr.ru_count}, stat keys {tr.key_count}")
 
     skills = build_skills(tr)
+    items = items_data.build(RAW, lambda en: tr.ru(en) or en.strip("|"), game)
+    items["skill_names"] = item_skill_names(tr, items["entries"])
     consts = stats_txt.load_constants(RAW)
     files = {
         "skills.json": skills,
@@ -202,7 +217,7 @@ def main() -> None:
             for tid, en, req, inc, eff, desc in TALENTS
         ],
         "constants.json": {k: num(v, v) for k, v in sorted(consts.items())},
-        "items.json": items_data.build(RAW, lambda en: tr.ru(en) or en.strip("|"), game),
+        "items.json": items,
         "names.json": {
             "abilities": names(tr, ABILITY_EN),
             "attributes": names(tr, ATTRIBUTE_EN),
