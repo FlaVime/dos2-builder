@@ -63,8 +63,13 @@ def _value(t: int, raw: bytes):
     if t in (T_VEC2, T_VEC3, T_VEC4):
         return struct.unpack(f"<{len(raw) // 4}f", raw)
     if t == T_TRANSLATED:
+        # value (int32 length + text), then handle (int32 length + text); templates leave the value
+        # empty and point at the localization handle, which is returned instead
         n = struct.unpack_from("<i", raw)[0]
         value = raw[4:4 + n].rstrip(b"\0").decode("utf-8", "replace")
+        if not value and len(raw) >= 8 + n:
+            m = struct.unpack_from("<i", raw, 4 + n)[0]
+            value = raw[8 + n:8 + n + m].rstrip(b"\0").decode("utf-8", "replace")
         return value
     return raw
 
@@ -118,7 +123,7 @@ def read(data: bytes) -> list[Node]:
     first_attr: list[int] = []
     if has_sibling:
         for off in range(0, len(nodes_b), 16):
-            nh, parent, _sib, fa = struct.unpack_from("<IiiI", nodes_b, off)
+            nh, parent, _sib, fa = struct.unpack_from("<Iiii", nodes_b, off)
             nodes.append(Node(name(nh), parent))
             first_attr.append(fa)
     else:
@@ -128,18 +133,24 @@ def read(data: bytes) -> list[Node]:
             first_attr.append(fa)
 
     if has_sibling:
-        # V3 attributes: name, type/len, next attribute index, value offset
-        for off in range(0, len(attrs_b), 16):
-            nh, tl, _nxt, voff = struct.unpack_from("<IIiI", attrs_b, off)
-            # owning node is resolved via first_attr chains below
-        raise NotImplementedError("LSF with sibling data is not needed for DOS2 saves")
-    voff = 0
-    for off in range(0, len(attrs_b), 12):
-        nh, tl, node_idx = struct.unpack_from("<IIi", attrs_b, off)
-        t, ln = tl & 0x3F, tl >> 6
-        if 0 <= node_idx < len(nodes):
-            nodes[node_idx].attrs[name(nh)] = _value(t, values_b[voff:voff + ln])
-        voff += ln
+        # extended layout (game templates): each node points at its first attribute, attributes chain
+        # through "next" and carry their own value offset
+        attrs = [struct.unpack_from("<IIiI", attrs_b, off) for off in range(0, len(attrs_b), 16)]
+        for node, fa in zip(nodes, first_attr):
+            i = fa
+            while 0 <= i < len(attrs):
+                nh, tl, nxt, voff = attrs[i]
+                t, ln = tl & 0x3F, tl >> 6
+                node.attrs[name(nh)] = _value(t, values_b[voff:voff + ln])
+                i = nxt
+    else:
+        voff = 0
+        for off in range(0, len(attrs_b), 12):
+            nh, tl, node_idx = struct.unpack_from("<IIi", attrs_b, off)
+            t, ln = tl & 0x3F, tl >> 6
+            if 0 <= node_idx < len(nodes):
+                nodes[node_idx].attrs[name(nh)] = _value(t, values_b[voff:voff + ln])
+            voff += ln
 
     for i, n in enumerate(nodes):
         if n.parent >= 0:

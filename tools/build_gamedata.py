@@ -202,7 +202,7 @@ def main() -> None:
             for tid, en, req, inc, eff, desc in TALENTS
         ],
         "constants.json": {k: num(v, v) for k, v in sorted(consts.items())},
-        "items.json": items_data.build(RAW),
+        "items.json": items_data.build(RAW, lambda en: tr.ru(en) or en.strip("|"), game),
         "names.json": {
             "abilities": names(tr, ABILITY_EN),
             "attributes": names(tr, ATTRIBUTE_EN),

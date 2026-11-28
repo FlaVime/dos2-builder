@@ -1,7 +1,8 @@
 """Import party members from DOS2 Definitive Edition saves (.lsv) as planner heroes.
 
 Equipment: base item stats + generated boosts (deltamods) + runes, from data/game/items.json.
-Armor values are not computed (they do not affect the planner's math). Enum orders come from Norbyte's Script Extender (stats::AbilityType,
+Item names come from the game's name tables (indices saved with the item), armor from the level formula.
+Enum orders come from Norbyte's Script Extender (stats::AbilityType,
 stats::TalentType); the rules for recovering the level were checked against real saves.
 """
 from __future__ import annotations
@@ -83,8 +84,32 @@ def _num(v) -> float:
         return 0.0
 
 
+def item_name(stats_id: str, base: dict, name_ref: dict | None) -> str:
+    """name_ref: LevelGroupIndex, NameGroupIndex, NameIndex, NameCool from the saved item's Stats node.
+    Uniques missing from the name tables take their template's name."""
+    db = items_db()
+    fixed = db.get("template_names", {}).get(stats_id)
+    if fixed:
+        return fixed
+    group = base.get("ItemGroup", "")
+    levels = db.get("names", {}).get(group) if group != "EMPTY" else None
+    if not levels:
+        return ""
+    if name_ref is None:   # not generated: only items with a single fixed name (uniques) are certain
+        if len(levels) == 1 and len(levels[0]) == 1 and len(levels[0][0]["n"]) == 1:
+            return levels[0][0]["n"][0]
+        return ""
+    try:
+        group = levels[name_ref.get("LevelGroupIndex", 0)][name_ref.get("NameGroupIndex", 0)]
+    except IndexError:
+        return ""
+    i = name_ref.get("NameIndex", 0)
+    names = group["c"] if name_ref.get("NameCool") and group["c"] else group["n"]
+    return names[i] if 0 <= i < len(names) else ""
+
+
 def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_names: list[str],
-               runes: list[str]) -> Item | None:
+               runes: list[str], name_ref: dict | None = None) -> Item | None:
     db = items_db()
     base = db["entries"].get(stats_id)
     if base is None:
@@ -136,6 +161,14 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
         crit = int(sum(_num(b.get("CriticalChance")) for b in [base] + boosts))
         if crit:
             bonuses["crit_chance"] = crit
+    if not it.is_weapon:
+        armor_slot = base.get("Slot", "")
+        parts = [base] + boosts
+        it.phys_armor = rules.item_armor(armor_slot, level, sum(_num(b.get("Armor Defense Value")) for b in parts),
+                                         sum(_num(b.get("ArmorBoost")) for b in parts))
+        it.magic_armor = rules.item_armor(armor_slot, level, sum(_num(b.get("Magic Armor Value")) for b in parts),
+                                          sum(_num(b.get("MagicArmorBoost")) for b in parts))
+    it.name = item_name(stats_id, base, name_ref)
     it.bonuses = bonuses
     return it
 
@@ -279,8 +312,11 @@ def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]
                 ig = gen.child("ItemGeneration") if gen else None
                 boosts = [bn.attrs.get("Object", "") for bn in (ig.all("Boost") if ig else [])]
                 runes = [r.attrs.get("RuneStatsID") for r in stn.all("RuneSlot") if r.attrs.get("RuneStatsID")]
+                name_ref = ({k: int(stn.attrs.get(k, 0) or 0)
+                             for k in ("LevelGroupIndex", "NameGroupIndex", "NameIndex", "NameCool")}
+                            if node.attrs.get("IsGenerated") else None)
                 it = build_item(rules, slot, node.attrs.get("Stats", ""), int(stn.attrs.get("Level", 1) or 1),
-                                stn.attrs.get("ItemType", "Common"), boosts, runes)
+                                stn.attrs.get("ItemType", "Common"), boosts, runes, name_ref)
                 if it:
                     b.equipment[slot] = it
         b.notes = f"Загружен из сохранения {os.path.basename(os.path.dirname(path))}"

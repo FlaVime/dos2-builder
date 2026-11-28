@@ -234,3 +234,39 @@ def test_import_equipment_from_real_save(rules):
     for h in heroes:
         w = h.build.main_weapon()
         assert w is None or w.max >= w.min > 0
+
+
+def test_item_armor(rules):
+    # a full set grows with level; each slot takes its share from Data.txt
+    assert rules.armor_scaling(10) > rules.armor_scaling(5) > rules.armor_scaling(1) > 0
+    chest = rules.item_armor("Breast", 14, 100)
+    assert chest == round(rules.armor_scaling(14) * 0.3)
+    assert rules.item_armor("Gloves", 14, 100) < chest
+    assert rules.item_armor("Breast", 14, 100, boost_pct=20) == round(rules.armor_scaling(14) * 0.3 * 1.2)
+    assert rules.item_armor("Breast", 14, 0) == 0
+    assert rules.item_armor("Wings", 14, 100) == 0
+
+
+def test_generated_item_name_and_armor(rules):
+    from dos2builder import save_import
+    # an epic level 8 amulet from a real save: +magic armor boost, name picked by the saved indices
+    it = save_import.build_item(rules, "amulet", "ARM_Amulet", 8, "Epic",
+                                ["Boost_Armor_Amulet_Armour_Magical_Large"], [],
+                                {"LevelGroupIndex": 27, "NameGroupIndex": 0, "NameIndex": 14, "NameCool": 0})
+    assert it.name
+    assert it.phys_armor == 0
+    assert it.magic_armor == rules.item_armor("Amulet", 8, 100 + 30)
+    # out-of-range indices fall back to no name instead of failing
+    bad = save_import.build_item(rules, "amulet", "ARM_Amulet", 8, "Epic", [], [], {"LevelGroupIndex": 999})
+    assert bad.name == ""
+
+
+def test_import_gives_names_and_armor(rules):
+    from dos2builder import save_import
+    saves = save_import.list_saves()
+    if not saves:
+        pytest.skip("no DOS2 saves on this machine")
+    heroes = save_import.read_party(saves[0].path, set(rules.gd.skill_by_id), rules)
+    items = [it for h in heroes for it in h.build.equipment.values()]
+    assert any(it.name for it in items)
+    assert any(it.phys_armor or it.magic_armor for it in items if not it.is_weapon)

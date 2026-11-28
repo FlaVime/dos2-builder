@@ -26,6 +26,13 @@ DAMAGE_ABILITY = {
     "Earth": "geomancer", "Poison": "geomancer",
 }
 
+# stats Slot -> Data.txt constant with that slot's share of a full set's armor
+ARMOR_SLOT_SHARE = {
+    "Helmet": "ArmorHeadPercentage", "Breast": "ArmorUpperBodyPercentage", "Leggings": "ArmorLowerBodyPercentage",
+    "Gloves": "ArmorHandsPercentage", "Boots": "ArmorFeetPercentage", "Belt": "ArmorBeltPercentage",
+    "Amulet": "ArmorAmuletPercentage", "Ring": "ArmorRingPercentage", "Shield": "ArmorShieldPercentage",
+}
+
 
 class Rules:
     def __init__(self, gd: GameData | None = None):
@@ -193,6 +200,21 @@ class Rules:
                 growth = growth * float(c[gr_key]) / exp
         vit = level * float(c["VitalityLinearGrowth"]) + float(c["VitalityStartingAmount"]) * growth
         return math.floor(self._round(vit) / 5.0) * 5.0
+
+    def armor_scaling(self, level: int) -> float:
+        """Armor of a full set at this level, before the slot's share (engine formula, see Norbyte's notes):
+        vitality * (1 + level * ExpectedConGrowth * VitalityBoostFromAttribute) * ArmorToVitalityRatio."""
+        c = self.c
+        con = level * float(c["ExpectedConGrowthForArmorCalculation"]) * float(c["VitalityBoostFromAttribute"])
+        return self.vitality_by_level(level) * (1 + con) * float(c["ArmorToVitalityRatio"])
+
+    def item_armor(self, slot: str, level: int, value_pct: float, boost_pct: float = 0) -> int:
+        """slot: the stats Slot field (Helmet, Breast, ...); value_pct: summed Armor Defense Value or
+        Magic Armor Value of the item and its boosts; boost_pct: summed ArmorBoost / MagicArmorBoost."""
+        share = float(self.c.get(ARMOR_SLOT_SHARE.get(slot, ""), 0) or 0)
+        if not share or not value_pct:
+            return 0
+        return round(self.armor_scaling(level) * share * value_pct / 100 * (1 + boost_pct / 100))
 
     def level_damage(self, level: int) -> float:
         c = self.c
