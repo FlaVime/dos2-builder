@@ -150,6 +150,8 @@ class Build:
     attributes: dict[str, int] = field(default_factory=lambda: {a: 0 for a in ATTRIBUTES})
     abilities: dict[str, int] = field(default_factory=lambda: {a: 0 for a in COMBAT_ABILITIES})
     civil: dict[str, int] = field(default_factory=lambda: {a: 0 for a in CIVIL})
+    # attribute changes that are not spent points: books, quest rewards, curses (from saves)
+    extra_attributes: dict[str, int] = field(default_factory=dict)
     talents: list[str] = field(default_factory=list)
     skills: list[str] = field(default_factory=list)
     equipment: dict[str, Item] = field(default_factory=dict)

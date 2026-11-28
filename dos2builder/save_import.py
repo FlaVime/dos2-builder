@@ -174,7 +174,7 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
         if e in db["entries"]:
             boosts.append(db["entries"][e])
 
-    # Attribute boosts of the item and its rolled boosts grow with the item level (checked against a save:
+    # Attribute boosts rolled on the item grow with the item level (provisional, fitted to one save) (checked against a save:
     # +1 Constitution on a level 15 amulet shows as +2, +2 Finesse on a level 16 crossbow as +4);
     # ability boosts and runes do not.
     growth = 1 + level * float(rules.c.get("AttributeBoostGrowth", 0.75)) / 10
@@ -185,7 +185,7 @@ def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_n
             if v:
                 bonuses[key] = bonuses.get(key, 0) + v
     scaled = {k: 0 for k in ATTRIBUTE_KEYS}
-    for src in [base] + boosts[:rolled]:
+    for src in boosts[:rolled]:   # a unique's own numbers do not grow (Rahkt Muvora: +2 Finesse at level 9)
         for field, key in ATTRIBUTE_FIELDS.items():
             scaled[key] += int(_num(src.get(field)))
     for key, v in scaled.items():
@@ -313,7 +313,7 @@ def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]
     n = 0
     by_inventory: dict[int, list] = {}
     for node in nodes:
-        if node.name == "Item" and node.attrs.get("Slot", 99) <= 10 and node.attrs.get("Parent"):
+        if node.name == "Item" and node.attrs.get("Slot", 0) <= 10 and node.attrs.get("Parent"):
             by_inventory.setdefault(node.attrs["Parent"], []).append(node)
     for c in nodes:
         if c.name != "Character" or not c.child("PlayerData"):
@@ -347,6 +347,10 @@ def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]
         keys = ["strength", "finesse", "intelligence", "constitution", "memory", "wits"]
         for k, v in zip(keys, attrs):
             b.attributes[k] = max(0, v - 10)
+        # permanent boosts of the character (books, quest rewards, curses: Lohse has Constitution -2)
+        perm = st.child("PermanentBoost")
+        perm_attrs = {k: int(perm.attrs.get(k.capitalize(), 0) or 0) for k in keys} if perm else {}
+        b.extra_attributes = {k: v for k, v in perm_attrs.items() if v}
         for name, v in abil.items():
             if name in ABILITY_MAP:
                 b.abilities[ABILITY_MAP[name]] = v
@@ -369,7 +373,7 @@ def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]
                     skipped += 1
         if rules is not None:
             for node in by_inventory.get(c.attrs.get("Inventory"), []):
-                slot = SLOT_MAP.get(node.attrs.get("Slot"))
+                slot = SLOT_MAP.get(node.attrs.get("Slot", 0))  # a missing Slot is 0 (helmet): LSF drops zero values
                 stn = node.child("Stats")
                 if not slot or not stn:
                     continue

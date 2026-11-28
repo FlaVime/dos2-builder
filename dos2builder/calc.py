@@ -98,7 +98,8 @@ class Rules:
         inv = b.attributes.get(a, 0)
         if "lone_wolf" in b.talents:
             inv = min(inv * 2, self.attr_cap - self.attr_base)
-        return self.attr_base + inv + b.gear().attributes.get(a, 0) + self._talent_attr(b, a)
+        return (self.attr_base + inv + b.gear().attributes.get(a, 0) + self._talent_attr(b, a)
+                + b.extra_attributes.get(a, 0))
 
     def _talent_attr(self, b: Build, a: str) -> int:
         if a == "memory":
