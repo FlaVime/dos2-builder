@@ -3,7 +3,7 @@
 Opens with the Konami code (↑ ↑ ↓ ↓ ← → ← → B A) or five clicks on the hero's portrait in the header.
 The tune is original and synthesized here (square-wave arpeggios over I-V-vi-IV), nothing is bundled.
 Your own runner and music can replace them: put runner.gif / runner.png and music.mp3 / music.wav into
-Documents/DOS2 Builder/easter. Esc, a click or the end of the run closes it.
+Documents/DOS2 Builder/easter, or into data/easter before build_full.bat to build them into the exe. Esc, a click or the end of the run closes it.
 """
 from __future__ import annotations
 
@@ -49,7 +49,14 @@ def easter_file(*names: str) -> str | None:
     if not os.path.exists(readme):
         with open(readme, "w", encoding="utf-8") as f:
             f.write(README)
-    return next((os.path.join(EASTER_DIR, n) for n in names if os.path.exists(os.path.join(EASTER_DIR, n))), None)
+    # your folder first, then files built into the exe (build_full.bat), then the project's data/easter
+    bundled = os.path.join(getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(__file__), "..", "..")),
+                           "easter" if hasattr(sys, "_MEIPASS") else os.path.join("data", "easter"))
+    for folder in (EASTER_DIR, bundled):
+        for n in names:
+            if os.path.exists(os.path.join(folder, n)):
+                return os.path.join(folder, n)
+    return None
 
 
 def _note(n: int) -> float:
@@ -100,22 +107,31 @@ def _mci(cmd: str) -> None:
     ctypes.windll.winmm.mciSendStringW(cmd, None, 0, None)
 
 
-def _play(on: bool):
-    """Your music.mp3 / music.wav if present (Windows MCI, loops), else the built-in tune."""
+def _play(on: bool) -> int:
+    """Your music.mp3 / music.wav if present (Windows MCI), else the built-in tune.
+    Returns how long the run should last, ms: the length of your track (10 s .. 3 min), else RUN_MS."""
     if sys.platform != "win32":
-        return
+        return RUN_MS
+    import ctypes
     import winsound
     if not on:
         winsound.PlaySound(None, 0)
         _mci("stop dos2beach")
         _mci("close dos2beach")
-        return
+        return 0
     own = easter_file("music.mp3", "music.wav")
     if own:
         _mci(f'open "{own}" type mpegvideo alias dos2beach')
-        _mci("play dos2beach repeat")
-    else:
-        winsound.PlaySound(tune_file(), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+        _mci("set dos2beach time format milliseconds")
+        buf = ctypes.create_unicode_buffer(32)
+        ctypes.windll.winmm.mciSendStringW("status dos2beach length", buf, 32, None)
+        _mci("play dos2beach")
+        try:
+            return max(10_000, min(180_000, int(buf.value)))
+        except ValueError:
+            return RUN_MS * 2
+    winsound.PlaySound(tune_file(), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+    return RUN_MS
 
 
 class BeachRun(QWidget):
@@ -142,7 +158,6 @@ class BeachRun(QWidget):
         self.anim = QVariantAnimation(self)
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
-        self.anim.setDuration(RUN_MS * 2 if easter_file("music.mp3", "music.wav") else RUN_MS)
         self.anim.setEasingCurve(QEasingCurve.Linear)
         self.anim.valueChanged.connect(self._tick)
         self.anim.finished.connect(self.close)
@@ -152,7 +167,7 @@ class BeachRun(QWidget):
         self.show()
         self.raise_()
         self.setFocus()
-        _play(True)
+        self.anim.setDuration(_play(True))   # the run lasts as long as the track
         self.anim.start()
 
     def _tick(self, v):
@@ -178,8 +193,11 @@ class BeachRun(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         w, h = self.width(), self.height()
-        t = self.t
-        fade = min(1.0, t * 12, (1 - t) * 12)
+        total = max(1.0, self.anim.duration() / 1000)
+        secs = self.t * total
+        # motion runs on a 14-second cycle whatever the track length: one crossing of the screen per cycle
+        t = secs / (RUN_MS / 1000)
+        fade = min(1.0, secs * 0.86, (total - secs) * 0.86)
         p.setOpacity(fade)
         horizon = h * 0.55
         # sky: sunset
@@ -195,7 +213,7 @@ class BeachRun(QWidget):
             p.setBrush(QColor(255, 240, 220, int(150 * a)))
             p.drawEllipse(QPointF(sx * w, sy * h), 1.3, 1.3)
         # sun, slowly setting
-        sun = QPointF(w * 0.68, horizon - h * 0.08 + t * h * 0.06)
+        sun = QPointF(w * 0.68, horizon - h * 0.08 + self.t * h * 0.06)
         glow = QRadialGradient(sun, h * 0.35)
         glow.setColorAt(0, QColor(255, 214, 130, 200))
         glow.setColorAt(1, QColor(255, 150, 80, 0))
@@ -237,7 +255,7 @@ class BeachRun(QWidget):
             x = (px - t * 0.6) % 1.4 * w - w * 0.1
             self._palm(p, QPointF(x, sand_top + 10), h * (0.34 + 0.05 * (i % 2)), t)
         # the runner: footprints behind, then the knight bouncing
-        run_x = -h * 0.12 + t * (w + h * 0.24)
+        run_x = -h * 0.12 + (t % 1) * (w + h * 0.24)
         ground = h * 0.88
         p.setPen(Qt.NoPen)
         for k in range(1, 14):
@@ -308,7 +326,7 @@ class BeachRun(QWidget):
         f.setPointSizeF(20)
         f.setBold(True)
         p.setFont(f)
-        p.setPen(QColor(255, 244, 220, int(230 * min(1, t * 4))))
+        p.setPen(QColor(255, 244, 220, int(230 * min(1, t * 4, 1))))
         p.drawText(QRectF(0, h * 0.12, w, 40), Qt.AlignHCenter, self.line)
         f.setPointSizeF(10)
         f.setBold(False)

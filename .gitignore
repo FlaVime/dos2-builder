@@ -7,3 +7,5 @@ dist/
 # extracted from the game's .pak files (rebuild with tools/extract_stats.py)
 data/raw/
 data/assets/
+# your own easter egg files, bundled only by build_full.bat
+data/easter/

@@ -13,6 +13,9 @@ datas = [
 # Do not publish such a build: the icons and the Quadraat font belong to Larian.
 if os.environ.get("DOS2_BUNDLE_ASSETS") == "1":
     datas.append(("data/assets", "assets"))
+    # your own easter egg runner/music (data/easter is not in git): private builds only
+    if os.path.isdir("data/easter") and any(n.startswith(("runner.", "music.")) for n in os.listdir("data/easter")):
+        datas.append(("data/easter", "easter"))
 
 unused_qt = [
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick", "PySide6.QtWebChannel",
