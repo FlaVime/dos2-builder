@@ -318,3 +318,12 @@ def test_lohse_from_quicksave_5(rules):
         pytest.skip("Lohse not in this save")
     assert b.gear().attributes["finesse"] == 9
     assert rules.memory_used(b) == rules.memory_slots(b) == 15
+
+
+def test_effect_lines():
+    from dos2builder import effects
+    names = {"BURNING": "Горение", "HASTE": "Ускорение"}
+    assert effects.describe("BURNING,10,2", "", names, True) == ["При ударе: 10% шанс, «Горение» на 2 хода"]
+    assert effects.describe("Self:OnEquip:HASTE", "", names, False) == ["Пока надето: «Ускорение»"]
+    assert effects.describe("", "30::Fire:melee", names, False) == ["Отражает 30% полученного урона ближнего боя (огонь)"]
+    assert effects.turns(1) == "на 1 ход" and effects.turns(5) == "на 5 ходов"

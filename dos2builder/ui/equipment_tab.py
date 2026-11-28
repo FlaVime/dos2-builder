@@ -12,6 +12,7 @@ from ..calc import Rules
 from ..gamedata import ATTRIBUTES, CIVIL, COMBAT_ABILITIES
 from ..model import (KIND_NAMES, RACES, RARITIES, SLOTS, SPECIAL_STATS, WEAPONS, Build, Item, special_label,
                      special_value)
+from .item_card import ItemCard
 from . import icons, ornate, theme
 
 DAMAGE_TYPES = ["Physical", "Fire", "Water", "Air", "Earth", "Poison", "Piercing"]
@@ -38,7 +39,8 @@ def short_stat(gd, key: str, v: int) -> str:
 def item_line(gd, it: Item) -> str:
     """One short line under the slot: the most useful fact about the item."""
     if it.is_weapon:
-        return f"{it.min}–{it.max}"
+        extra = "".join(f" +{lo}–{hi}" for lo, hi in it.extra_damage.values())
+        return f"{it.min}–{it.max}{extra}"
     if it.bonuses:
         if len(it.bonuses) > 1:
             return f"бонусов: {len(it.bonuses)}"
@@ -119,6 +121,7 @@ class SlotIcon(QWidget):
 class Slot(QWidget):
     edit = Signal(str)
     clear = Signal(str)
+    hovered = Signal(str, bool)   # slot, entered
 
     def __init__(self, slot: str, gd, parent=None):
         super().__init__(parent)
@@ -159,11 +162,14 @@ class Slot(QWidget):
     def enterEvent(self, e):
         if not self.blocked:
             self.icon.animate_hover(True)
+            self.hovered.emit(self.slot, True)
 
     def leaveEvent(self, e):
         self.icon.animate_hover(False)
+        self.hovered.emit(self.slot, False)
 
     def mousePressEvent(self, e):
+        self.hovered.emit(self.slot, False)
         if self.blocked:
             return
         if e.button() == Qt.LeftButton:
@@ -599,6 +605,10 @@ class EquipmentTab(QWidget):
 
         self.drawer = Drawer(self)
         self._editing = None
+        self.card = ItemCard(self.gd, self)
+        self._card_slot = None
+        self._card_timer = QTimer(self, singleShot=True, interval=220)
+        self._card_timer.timeout.connect(self._show_card)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -608,8 +618,31 @@ class EquipmentTab(QWidget):
         s = Slot(slot, self.gd)
         s.edit.connect(self._edit)
         s.clear.connect(self._clear)
+        s.hovered.connect(self._hover)
         self.slots[slot] = s
         return s
+
+    # ---- item card on hover ------------------------------------------------------------------
+    def _hover(self, slot: str, entered: bool):
+        if entered and self._get() and self._get().equipment.get(slot):
+            self._card_slot = slot
+            self._card_timer.start()
+        else:
+            self._card_timer.stop()
+            self._card_slot = None
+            self.card.hide()
+
+    def _show_card(self):
+        b = self._get()
+        it = b.equipment.get(self._card_slot) if b and self._card_slot else None
+        if not it or not self.isVisible():
+            return
+        self.card.set_item(it, "Левый клик: изменить · правый клик: меню")
+        self.card.show_near(self.slots[self._card_slot])
+
+    def hideEvent(self, e):
+        self.card.hide()
+        super().hideEvent(e)
 
     def _edit(self, slot: str):
         b = self._get()
@@ -661,7 +694,7 @@ class EquipmentTab(QWidget):
             blocked = "занята двуручным оружием" if slot == "off_hand" and main and main.is_two_handed else ""
             it = b.equipment.get(slot)
             w.show_item(it, blocked)
-            w.setToolTip(self._tooltip(it) if it else "")
+            w.setToolTip("")
         self.arch.set_hero(b)
         self.hero.setText(b.name)
         self.sub.setText(f"{RACES.get(b.race, b.race)}, {b.level} уровень")
