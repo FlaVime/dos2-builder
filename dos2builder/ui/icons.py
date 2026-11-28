@@ -88,6 +88,19 @@ def qicon(pm: QPixmap) -> QIcon:
     return QIcon(pm) if not pm.isNull() else QIcon()
 
 
+def square_crop(pm: QPixmap):
+    """Square part of the pixmap to draw into a square cell without stretching. Tall images (portraits,
+    316x400) keep the face: centered horizontally, the square starts a little below the top."""
+    from PySide6.QtCore import QRectF
+    w, h = pm.width(), pm.height()
+    if w == h or not w or not h:
+        return QRectF(pm.rect())
+    if h > w:
+        y = min(h - w, h * 0.06)
+        return QRectF(0, y, w, w)
+    return QRectF((w - h) / 2, 0, h, h)
+
+
 def framed(pm: QPixmap, size: int, dim: bool = False, active: bool = False) -> QPixmap:
     """Icon in a drawn bronze cell (crisp at any size, unlike the 64px game texture)."""
     from PySide6.QtCore import QRectF
@@ -112,6 +125,6 @@ def framed(pm: QPixmap, size: int, dim: bool = False, active: bool = False) -> Q
         off = (size - inner) / 2
         if dim:
             p.setOpacity(0.3)
-        p.drawPixmap(QRectF(off, off, inner, inner), pm, QRectF(pm.rect()))
+        p.drawPixmap(QRectF(off, off, inner, inner), pm, square_crop(pm))
     p.end()
     return out

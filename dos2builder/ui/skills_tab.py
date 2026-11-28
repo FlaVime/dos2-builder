@@ -12,7 +12,7 @@ from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import Build
 from . import icons, theme
-from .widgets import FlowLayout
+from .memory_grid import MemoryGrid
 
 TIERS = {"Starter": "начальный", "Novice": "новичок", "Adept": "адепт", "Master": "мастер"}
 WEAPON_REQ = {"MeleeWeapon": "оружие ближнего боя", "RangedWeapon": "лук или арбалет", "DaggerWeapon": "кинжал",
@@ -75,58 +75,6 @@ class SchoolButton(QPushButton):
             f"QPushButton:checked {{ background: #2e2419; border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
 
 
-class MemoryCell(QWidget):
-    """A learned skill drawn over as many memory cells as it costs, or one empty cell."""
-
-    CELL, GAP = 40, 3
-    clicked = Signal()
-
-    def __init__(self, sk: dict | None, over: bool = False, parent=None):
-        super().__init__(parent)
-        self.sk, self.over = sk, over
-        n = sk["memory"] if sk else 1
-        self.setFixedSize(self.CELL * n + self.GAP * (n - 1), self.CELL)
-        if sk:
-            self.setCursor(Qt.PointingHandCursor)
-            cost = f", {sk['memory']} ячейки памяти" if sk["memory"] > 1 else ""
-            self.setToolTip(f"{sk['name_ru']}{cost}. Нажмите, чтобы убрать")
-            self.pm = icons.framed(icons.skill(sk["icon"]), self.CELL, active=True)
-        else:
-            self.setToolTip("Свободная ячейка памяти")
-
-    def mousePressEvent(self, e):
-        if self.sk and e.button() == Qt.LeftButton:
-            self.clicked.emit()
-
-    def paintEvent(self, e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        c = self.CELL
-        if not self.sk:
-            p.setPen(QPen(QColor(theme.BORDER), 1, Qt.DashLine))
-            p.setBrush(QColor(18, 14, 10))
-            p.drawRoundedRect(QRectF(1.5, 1.5, c - 3, c - 3), 4, 4)
-            p.end()
-            return
-        color = QColor(theme.BAD if self.over else theme.SCHOOL_COLORS.get(self.sk["school"], theme.GOLD))
-        if self.width() > c:   # the extra cells this skill takes: tinted frames joined to the icon
-            tint = QColor(color)
-            tint.setAlpha(45)
-            p.setBrush(tint)
-            p.setPen(QPen(color, 1.2))
-            p.drawRoundedRect(QRectF(1, 1, self.width() - 2, c - 2), 5, 5)
-            p.setPen(QPen(color, 1, Qt.DotLine))
-            for i in range(1, self.sk["memory"]):
-                x = i * (c + self.GAP) - self.GAP / 2
-                p.drawLine(QPointF(x, 6), QPointF(x, c - 6))
-        p.drawPixmap(0, 0, self.pm)
-        if self.over:
-            p.setPen(QPen(color, 2))
-            p.setBrush(Qt.NoBrush)
-            p.drawRoundedRect(QRectF(1, 1, self.width() - 2, c - 2), 5, 5)
-        p.end()
-
-
 class SkillsTab(QWidget):
     changed = Signal()
     message = Signal(str)
@@ -152,10 +100,13 @@ class SkillsTab(QWidget):
         sh.addWidget(self.mem_bar)
         sh.addStretch()
         sv.addLayout(sh)
-        # memory as in the game: one cell per slot, a 2-slot skill spans two cells; wraps to new rows
-        self.strip_host = QWidget()
-        self.strip = FlowLayout(self.strip_host, spacing=6)
-        sv.addWidget(self.strip_host)
+        # memory as in the game: jigsaw cells in rows of ten, a 2-slot skill is one piece over two cells
+        self.mem_hint = QLabel("Нажмите на навык ниже, чтобы изучить его. Повторное нажатие убирает навык.")
+        self.mem_hint.setObjectName("muted")
+        sv.addWidget(self.mem_hint)
+        self.memgrid = MemoryGrid()
+        self.memgrid.removed.connect(lambda sid: QTimer.singleShot(0, lambda: self._toggle(sid)))
+        sv.addWidget(self.memgrid, 0, Qt.AlignLeft)
         root.addWidget(strip)
 
         body = QHBoxLayout()
@@ -321,27 +272,8 @@ class SkillsTab(QWidget):
         self.mem_bar.setStyleSheet(f"QProgressBar {{ background: #120e0a; border: 1px solid {theme.BORDER}; }}"
                                    f"QProgressBar::chunk {{ background: {theme.BAD if over else theme.GOLD}; }}")
 
-        while self.strip.count():
-            item = self.strip.takeAt(0)
-            if item.widget():
-                item.widget().hide()   # deleteLater is deferred; hide now so old cells never show
-                item.widget().deleteLater()
-        if not b.skills:
-            hint = QLabel("Нажмите на навык ниже, чтобы изучить его. Повторное нажатие убирает навык.")
-            hint.setObjectName("muted")
-            self.strip.addWidget(hint)
-        order = {s: i for i, s in enumerate(SCHOOLS)}
-        learned = [self.gd.skill_by_id[s] for s in b.skills if s in self.gd.skill_by_id]
-        learned.sort(key=lambda sk: (order.get(sk["school"], 99), sk["name_ru"]))
-        filled = 0
-        for sk in learned:
-            cell = MemoryCell(sk, over=filled + sk["memory"] > total)
-            filled += sk["memory"]
-            cell.clicked.connect(lambda s=sk["id"]: QTimer.singleShot(0, lambda: self._toggle(s)))
-            self.strip.addWidget(cell)
-        for _ in range(max(0, total - filled)):
-            self.strip.addWidget(MemoryCell(None))
-        self.strip_host.updateGeometry()
+        self.mem_hint.setVisible(not b.skills)
+        self.memgrid.set_data([self.gd.skill_by_id[x] for x in b.skills if x in self.gd.skill_by_id], total)
         self._refresh_plan()
 
     def _toggle(self, sid: str):
