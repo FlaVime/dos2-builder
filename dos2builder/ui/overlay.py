@@ -1,0 +1,114 @@
+"""In-game use: a global hotkey that shows/hides the window, 'stay on top' and window opacity.
+
+The hotkey works while the game has focus. Over the game it needs the game in windowed or
+borderless mode: Windows does not draw other windows over exclusive fullscreen.
+"""
+from __future__ import annotations
+
+import sys
+import threading
+
+from PySide6.QtCore import QObject, QSettings, Qt, Signal
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
+
+from . import theme
+
+HOTKEY_TEXT = "Ctrl+Shift+B"
+_MOD_CONTROL, _MOD_SHIFT, _MOD_NOREPEAT = 0x2, 0x4, 0x4000
+_VK_B = 0x42
+_WM_HOTKEY, _WM_QUIT = 0x0312, 0x0012
+
+
+class GlobalHotkey(QObject):
+    """RegisterHotKey on a small thread with its own message loop; `pressed` arrives in the UI thread."""
+
+    pressed = Signal()
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.ok = False
+        self._tid = 0
+        if sys.platform != "win32":
+            return
+        ready = threading.Event()
+        threading.Thread(target=self._loop, args=(ready,), daemon=True).start()
+        ready.wait(2)
+
+    def _loop(self, ready: threading.Event):
+        import ctypes
+        from ctypes import wintypes
+        user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+        self._tid = kernel32.GetCurrentThreadId()
+        self.ok = bool(user32.RegisterHotKey(None, 1, _MOD_CONTROL | _MOD_SHIFT | _MOD_NOREPEAT, _VK_B))
+        ready.set()
+        if not self.ok:
+            return
+        msg = wintypes.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            if msg.message == _WM_HOTKEY:
+                self.pressed.emit()
+        user32.UnregisterHotKey(None, 1)
+
+    def stop(self):
+        if self.ok and self._tid:
+            import ctypes
+            ctypes.windll.user32.PostThreadMessageW(self._tid, _WM_QUIT, 0, 0)
+
+
+class OverlayBar(QWidget):
+    """Sidebar block: 'over the game' toggle and an opacity slider."""
+
+    def __init__(self, window, hotkey_ok: bool, parent=None):
+        super().__init__(parent)
+        self.win = window
+        self.settings = QSettings("DOS2 Builder", "DOS2 Builder")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 6, 0, 0)
+        lay.setSpacing(4)
+        self.pin = QPushButton("Поверх игры")
+        self.pin.setCheckable(True)
+        self.pin.setCursor(Qt.PointingHandCursor)
+        self.pin.setToolTip("Окно будет поверх остальных, в том числе поверх игры.\n"
+                            "Игра должна быть в оконном режиме или «окно без рамки».")
+        self.pin.setStyleSheet(
+            f"QPushButton {{ background: transparent; border: 1px solid {theme.BORDER}; border-radius: 4px;"
+            f" color: {theme.MUTED}; padding: 5px 8px; text-align: left; }}"
+            f"QPushButton:hover {{ border-color: {theme.GOLD}; color: {theme.TEXT}; }}"
+            f"QPushButton:checked {{ background: #33281a; border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
+        self.pin.toggled.connect(self._pin)
+        lay.addWidget(self.pin)
+
+        self.op_row = QWidget()
+        orow = QHBoxLayout(self.op_row)
+        orow.setContentsMargins(2, 0, 2, 0)
+        cap = QLabel("Прозрачность")
+        cap.setObjectName("muted")
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(40, 100)
+        self.slider.setToolTip("Насколько окно видно поверх игры")
+        self.slider.valueChanged.connect(self._opacity)
+        orow.addWidget(cap)
+        orow.addWidget(self.slider, 1)
+        lay.addWidget(self.op_row)
+
+        hint = QLabel(f"{HOTKEY_TEXT}: показать или спрятать окно" if hotkey_ok else
+                      f"Клавиша {HOTKEY_TEXT} занята другой программой")
+        hint.setObjectName("muted")
+        hint.setWordWrap(True)
+        lay.addWidget(hint)
+
+        on = self.settings.value("on_top", False, type=bool)
+        self.slider.setValue(self.settings.value("opacity", 100, type=int))
+        self.pin.setChecked(on)
+        self._pin(on)
+
+    def _pin(self, on: bool):
+        self.settings.setValue("on_top", on)
+        self.op_row.setVisible(on)
+        self.win.set_on_top(on)
+        self.win.setWindowOpacity(self.slider.value() / 100 if on else 1.0)
+
+    def _opacity(self, v: int):
+        self.settings.setValue("opacity", v)
+        if self.pin.isChecked():
+            self.win.setWindowOpacity(v / 100)
