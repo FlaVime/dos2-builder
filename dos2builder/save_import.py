@@ -1,0 +1,288 @@
+"""Import party members from DOS2 Definitive Edition saves (.lsv) as planner heroes.
+
+Equipment: base item stats + generated boosts (deltamods) + runes, from data/game/items.json.
+Armor values are not computed (they do not affect the planner's math). Enum orders come from Norbyte's Script Extender (stats::AbilityType,
+stats::TalentType); the rules for recovering the level were checked against real saves.
+"""
+from __future__ import annotations
+
+import glob
+import os
+from dataclasses import dataclass, field
+
+import json
+import math
+
+from . import lsf
+from .gamedata import data_dir
+from .lspk import Pak
+from .model import Build, Item
+
+SAVES_ROOT = os.path.expanduser(
+    r"~\Documents\Larian Studios\Divinity Original Sin 2 Definitive Edition\PlayerProfiles")
+
+ABILITY_ORDER = [
+    "WarriorLore", "RangerLore", "RogueLore", "SingleHanded", "TwoHanded", "PainReflection", "Ranged", "Shield",
+    "Reflexes", "PhysicalArmorMastery", "MagicArmorMastery", "VitalityMastery", "Sourcery", "FireSpecialist",
+    "WaterSpecialist", "AirSpecialist", "EarthSpecialist", "Necromancy", "Summoning", "Polymorph", "Telekinesis",
+    "Repair", "Sneaking", "Pickpocket", "Thievery", "Loremaster", "Crafting", "Barter", "Charm", "Intimidate",
+    "Reason", "Persuasion", "Leadership", "Luck", "DualWielding", "Wand", "Perseverance"]
+ABILITY_MAP = {
+    "WarriorLore": "warfare", "RangerLore": "huntsman", "RogueLore": "scoundrel", "SingleHanded": "single_handed",
+    "TwoHanded": "two_handed", "PainReflection": "retribution", "Ranged": "ranged", "FireSpecialist": "pyrokinetic",
+    "WaterSpecialist": "hydrosophist", "AirSpecialist": "aerotheurge", "EarthSpecialist": "geomancer",
+    "Necromancy": "necromancer", "Summoning": "summoning", "Polymorph": "polymorph", "Leadership": "leadership",
+    "DualWielding": "dual_wielding", "Perseverance": "perseverance",
+}
+CIVIL_MAP = {"Telekinesis": "telekinesis", "Sneaking": "sneaking", "Thievery": "thievery",
+             "Loremaster": "loremaster", "Barter": "bartering", "Persuasion": "persuasion", "Luck": "lucky_charm"}
+# stats::TalentType value -> planner talent id. Bit i of the saved mask is TalentType i + 1.
+TALENT_MAP = {
+    4: "opportunist", 21: "comeback_kid", 26: "bigger_and_better", 27: "all_skilled_up", 42: "pet_pal",
+    43: "escapist", 51: "what_a_rush", 52: "far_out_man", 53: "leech", 54: "elemental_affinity",
+    55: "five_star_diner", 57: "elemental_ranger", 61: "lone_wolf", 63: "demon", 64: "ice_king",
+    67: "walk_it_off", 70: "stench", 73: "picture_of_health", 75: "arrow_recovery", 82: "duck_duck_goose",
+    86: "parry_master", 95: "hothead", 96: "executioner", 97: "savage_sortilege", 98: "the_pawn", 103: "mnemonic",
+    107: "living_armour", 108: "torturer", 109: "ambidextrous", 110: "unstable",
+}
+RACE_TALENTS = {87: "human", 88: "human", 89: "elf", 90: "elf", 91: "dwarf", 92: "dwarf", 93: "lizard",
+                94: "lizard", 62: "undead"}
+
+
+SLOT_MAP = {0: "helmet", 1: "chest", 2: "legs", 3: "main_hand", 4: "off_hand", 5: "ring1", 6: "belt",
+            7: "boots", 8: "gloves", 9: "amulet", 10: "ring2"}
+SLOT_KIND = {"helmet": "helmet", "chest": "chest", "legs": "legs", "ring1": "ring", "ring2": "ring", "belt": "belt",
+             "boots": "boots", "gloves": "gloves", "amulet": "amulet"}
+RARITY = {"Common": "common", "Uncommon": "uncommon", "Rare": "rare", "Epic": "epic", "Legendary": "legendary",
+          "Divine": "divine", "Unique": "unique"}
+WEAPON_KIND = {("Sword", False): "sword_1h", ("Sword", True): "sword_2h", ("Axe", False): "axe_1h",
+               ("Axe", True): "axe_2h", ("Club", False): "mace_1h", ("Club", True): "mace_2h", ("Knife", False): "dagger",
+               ("Spear", True): "spear", ("Staff", True): "staff", ("Bow", True): "bow", ("Crossbow", True): "crossbow",
+               ("Wand", False): "wand"}
+BONUS_FIELDS = {
+    "StrengthBoost": "strength", "FinesseBoost": "finesse", "IntelligenceBoost": "intelligence",
+    "ConstitutionBoost": "constitution", "MemoryBoost": "memory", "WitsBoost": "wits",
+    **ABILITY_MAP, **CIVIL_MAP,
+}
+
+_items_db = None
+
+
+def items_db() -> dict:
+    global _items_db
+    if _items_db is None:
+        with open(os.path.join(data_dir(), "items.json"), encoding="utf-8") as f:
+            _items_db = json.load(f)
+    return _items_db
+
+
+def _num(v) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def build_item(rules, slot: str, stats_id: str, level: int, rarity: str, boost_names: list[str],
+               runes: list[str]) -> Item | None:
+    db = items_db()
+    base = db["entries"].get(stats_id)
+    if base is None:
+        return None
+    boosts = []
+    for name in boost_names:
+        for entry, count in db["deltamods"].get(name, [[name, 1]]):
+            if entry in db["entries"]:
+                boosts += [db["entries"][entry]] * count
+    for extra in base.get("Boosts", "").split(";"):
+        if extra.strip() in db["entries"]:
+            boosts.append(db["entries"][extra.strip()])
+    rune_field = "RuneEffectWeapon" if slot in ("main_hand", "off_hand") and "WeaponType" in base else         ("RuneEffectAmulet" if slot in ("amulet", "ring1", "ring2", "belt") else "RuneEffectUpperbody")
+    for r in runes:
+        e = db["runes"].get(r, {}).get(rune_field)
+        if e in db["entries"]:
+            boosts.append(db["entries"][e])
+
+    bonuses: dict[str, int] = {}
+    for src in [base] + boosts:
+        for field, key in BONUS_FIELDS.items():
+            v = int(_num(src.get(field)))
+            if v:
+                bonuses[key] = bonuses.get(key, 0) + v
+
+    it = Item(kind="", level=level, rarity=RARITY.get(rarity, "common"))
+    if "WeaponType" in base:
+        two = base.get("IsTwoHanded") == "Yes"
+        it.kind = WEAPON_KIND.get((base["WeaponType"], two)) or WEAPON_KIND.get((base["WeaponType"], not two), "sword_1h")
+        it.damage_type = base.get("Damage Type", "Physical")
+        # Game.Math: weapon base damage from level; DamageFromBase is a percentage of it
+        level_dmg = rules.level_damage(level) / (1 + level * float(rules.c["ExpectedDamageBoostFromWeaponAbilityPerLevel"]))
+        # Game.Math ComputeBaseWeaponDamage: elemental boosts are DamageFromBase% of the base part
+        base_frac = _num(base.get("DamageFromBase", 100)) / 100
+        frac = base_frac * (1 + sum(_num(b.get("DamageFromBase")) for b in boosts) / 100)
+        # "Damage Range" is +-percent around the average (fits in-game ranges such as 29-35)
+        spread = _num(base.get("Damage Range")) / 100
+        boost = 1 + sum(_num(b.get("DamageBoost")) for b in [base] + boosts) / 100
+        it.min = max(1, math.ceil(round(level_dmg * frac * (1 - spread)) * boost))
+        it.max = max(it.min + 1, math.ceil(round(level_dmg * frac * (1 + spread)) * boost))
+        it.crit_chance = int(sum(_num(b.get("CriticalChance")) for b in [base] + boosts))
+        crit_dmg = sum(_num(b.get("CriticalDamage")) for b in boosts)
+        if crit_dmg:
+            bonuses["crit_multiplier"] = int(crit_dmg)
+    elif base.get("Slot") == "Shield" or stats_id.startswith("WPN_Shield") or slot == "off_hand":
+        it.kind = "shield"
+    else:
+        it.kind = SLOT_KIND.get(slot, "helmet")
+        crit = int(sum(_num(b.get("CriticalChance")) for b in [base] + boosts))
+        if crit:
+            bonuses["crit_chance"] = crit
+    it.bonuses = bonuses
+    return it
+
+
+@dataclass
+class SaveInfo:
+    path: str
+    title: str
+    mtime: float
+
+
+@dataclass
+class ImportedHero:
+    build: Build
+    unknown_talents: list = field(default_factory=list)
+    skipped_skills: int = 0
+
+
+def list_saves(root: str = SAVES_ROOT) -> list[SaveInfo]:
+    out = []
+    for p in glob.glob(os.path.join(root, "*", "Savegames", "Story", "*", "*.lsv")):
+        out.append(SaveInfo(p, os.path.basename(os.path.dirname(p)), os.path.getmtime(p)))
+    out.sort(key=lambda s: -s.mtime)
+    return out
+
+
+RACE_FIELD = {"human": "human", "elf": "elf", "dwarf": "dwarf", "lizard": "lizard"}
+
+
+_portrait_index: dict | None = None
+
+
+def portrait_index() -> dict[str, str]:
+    """atlas key -> file name, written by assets_setup.extract_portraits."""
+    global _portrait_index
+    if _portrait_index is None:
+        from .assets_setup import assets_dir
+        path = os.path.join(assets_dir(), "portraits", "index.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                _portrait_index = json.load(f)
+        except OSError:
+            _portrait_index = {}
+    return _portrait_index
+
+
+def _portrait_key(cd) -> str:
+    """Origin portrait, the portrait picked in character creation, class+race, then race+gender."""
+    idx = portrait_index()
+    a = cd.attrs if cd else {}
+    race = (a.get("Race") or "Human").split("_")[-1]
+    icon = a.get("Icon") or ""
+    gender = "Female" if "Female" in icon or "_F_" in icon else "Male"
+    for k in (f"PlayerPortrait_{a.get('OriginName', '')}", icon):
+        if k in idx:
+            return k
+    if a.get("ClassType"):
+        tag = f"Class_{a['ClassType']}_Start"
+        for k in idx:
+            if tag in k and f"Icon_{race}_{gender}" in k:
+                return k
+    for k in idx:
+        if k.startswith(f"PlayerPortrait_{race}_{gender}"):
+            return k
+    return ""
+
+
+def _level(budget_attr: int) -> int:
+    # attribute points: 3 at level 1, +2 per level (checked against saves)
+    return max(1, min(25, (budget_attr - 3) // 2 + 1))
+
+
+def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]:
+    pak = Pak(path)
+    nodes = lsf.read(pak.read([e for e in pak.entries if e.name.lower() == "globals.lsf"][0]))
+    heroes = []
+    n = 0
+    by_inventory: dict[int, list] = {}
+    for node in nodes:
+        if node.name == "Item" and node.attrs.get("Slot", 99) <= 10 and node.attrs.get("Parent"):
+            by_inventory.setdefault(node.attrs["Parent"], []).append(node)
+    for c in nodes:
+        if c.name != "Character" or not c.child("PlayerData"):
+            continue
+        st, pu = c.child("Stats"), c.child("PlayerUpgrade")
+        if not st or not pu or not st.attrs.get("InParty") or not pu.attrs.get("IsCustom"):
+            continue
+        n += 1
+        attrs = [a.attrs.get("Object", 10) for a in pu.all("Attributes")][:6]
+        abil = dict(zip(ABILITY_ORDER, (a.attrs.get("Object", 0) for a in pu.all("Abilities"))))
+        bits = [t.attrs.get("Object", 0) for t in pu.all("Talents")]
+        types = [i + 1 for i in range(32 * len(bits)) if bits[i // 32] >> (i % 32) & 1]
+
+        b = Build()
+        cd = c.child("PlayerData").child("PlayerCustomData")
+        b.name = (cd.attrs.get("Name") if cd else "") or f"Герой {n}"
+        for t in types:
+            if t in RACE_TALENTS:
+                b.race = RACE_TALENTS[t]
+        race_field = (cd.attrs.get("Race") or "") if cd else ""
+        if race_field.startswith("Undead"):
+            b.race = "undead"
+        elif race_field.lower() in RACE_FIELD:
+            b.race = RACE_FIELD[race_field.lower()]
+        b.portrait = _portrait_key(cd)
+        talents = [TALENT_MAP[t] for t in types if t in TALENT_MAP]
+        b.talents = list(dict.fromkeys(talents))
+        unknown = [t for t in types if t not in TALENT_MAP and t not in RACE_TALENTS and not (99 <= t <= 105)
+                   and t != 113]
+
+        keys = ["strength", "finesse", "intelligence", "constitution", "memory", "wits"]
+        for k, v in zip(keys, attrs):
+            b.attributes[k] = max(0, v - 10)
+        for name, v in abil.items():
+            if name in ABILITY_MAP:
+                b.abilities[ABILITY_MAP[name]] = v
+            elif name in CIVIL_MAP:
+                b.civil[CIVIL_MAP[name]] = v
+
+        free_attr = pu.attrs.get("AttributePoints", 0)
+        budget = sum(b.attributes.values()) + free_attr - b.abilities.get("polymorph", 0)
+        budget -= 2 if "bigger_and_better" in b.talents else 0
+        b.level = _level(budget)
+
+        skipped = 0
+        sm = c.child("SkillManager")
+        for sk in (sm.all("Skills") if sm else []):
+            sid = sk.attrs.get("MapKey", "")
+            if sk.attrs.get("IsActivated") and sk.attrs.get("IsLearned") and not sk.attrs.get("ZeroMemory"):
+                if sid in skill_ids:
+                    b.skills.append(sid)
+                else:
+                    skipped += 1
+        if rules is not None:
+            for node in by_inventory.get(c.attrs.get("Inventory"), []):
+                slot = SLOT_MAP.get(node.attrs.get("Slot"))
+                stn = node.child("Stats")
+                if not slot or not stn:
+                    continue
+                gen = node.child("Generation")
+                ig = gen.child("ItemGeneration") if gen else None
+                boosts = [bn.attrs.get("Object", "") for bn in (ig.all("Boost") if ig else [])]
+                runes = [r.attrs.get("RuneStatsID") for r in stn.all("RuneSlot") if r.attrs.get("RuneStatsID")]
+                it = build_item(rules, slot, node.attrs.get("Stats", ""), int(stn.attrs.get("Level", 1) or 1),
+                                stn.attrs.get("ItemType", "Common"), boosts, runes)
+                if it:
+                    b.equipment[slot] = it
+        b.notes = f"Загружен из сохранения {os.path.basename(os.path.dirname(path))}"
+        heroes.append(ImportedHero(b, unknown, skipped))
+    return heroes
