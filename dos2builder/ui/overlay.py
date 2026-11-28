@@ -55,6 +55,34 @@ class GlobalHotkey(QObject):
             ctypes.windll.user32.PostThreadMessageW(self._tid, _WM_QUIT, 0, 0)
 
 
+def set_topmost(hwnd: int, on: bool) -> None:
+    import ctypes
+    HWND_TOPMOST, HWND_NOTOPMOST = -1, -2
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE = 0x2, 0x1, 0x10
+    ctypes.windll.user32.SetWindowPos(hwnd, HWND_TOPMOST if on else HWND_NOTOPMOST, 0, 0, 0, 0,
+                                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+
+
+def force_foreground(hwnd: int) -> None:
+    """Windows lets a background app take the focus only from the foreground thread: attach to it briefly."""
+    import ctypes
+    user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+    fg = user32.GetForegroundWindow()
+    if fg == hwnd:
+        return
+    fg_thread = user32.GetWindowThreadProcessId(fg, None)
+    me = kernel32.GetCurrentThreadId()
+    attached = fg_thread and fg_thread != me and user32.AttachThreadInput(me, fg_thread, True)
+    try:
+        user32.ShowWindow(hwnd, 9)   # SW_RESTORE
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+        user32.SetFocus(hwnd)
+    finally:
+        if attached:
+            user32.AttachThreadInput(me, fg_thread, False)
+
+
 class OverlayBar(QWidget):
     """Sidebar block: 'over the game' toggle and an opacity slider."""
 
@@ -85,7 +113,7 @@ class OverlayBar(QWidget):
         cap.setObjectName("muted")
         self.slider = QSlider(Qt.Horizontal)
         self.slider.setRange(40, 100)
-        self.slider.setToolTip("Насколько окно видно поверх игры")
+        self.slider.setToolTip("Насколько окно видно, пока вы в игре. Когда окно в работе, оно непрозрачное.")
         self.slider.valueChanged.connect(self._opacity)
         orow.addWidget(cap)
         orow.addWidget(self.slider, 1)
@@ -105,10 +133,9 @@ class OverlayBar(QWidget):
     def _pin(self, on: bool):
         self.settings.setValue("on_top", on)
         self.op_row.setVisible(on)
+        self.win.set_overlay_opacity(self.slider.value() / 100)
         self.win.set_on_top(on)
-        self.win.setWindowOpacity(self.slider.value() / 100 if on else 1.0)
 
     def _opacity(self, v: int):
         self.settings.setValue("opacity", v)
-        if self.pin.isChecked():
-            self.win.setWindowOpacity(v / 100)
+        self.win.set_overlay_opacity(v / 100)

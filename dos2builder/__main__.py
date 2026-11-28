@@ -52,6 +52,9 @@ def app_icon() -> QIcon:
     return QIcon()
 
 
+INSTANCE_KEY = "DOS2Builder-single-instance"
+
+
 def main() -> int:
     if sys.platform == "win32":   # own taskbar identity, so Windows shows our icon and not Python's
         try:
@@ -62,11 +65,24 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("DOS2 Builder")
     app.setWindowIcon(app_icon())
+    # one copy only: a second start brings the running window up (and the hotkey stays with it)
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+    probe = QLocalSocket()
+    probe.connectToServer(INSTANCE_KEY)
+    if probe.waitForConnected(300):
+        probe.write(b"show")
+        probe.waitForBytesWritten(300)
+        probe.disconnectFromServer()
+        return 0
+    QLocalServer.removeServer(INSTANCE_KEY)   # stale name left by a crashed run
+    server = QLocalServer()
+    server.listen(INSTANCE_KEY)
     ensure_assets(app)
     from .ui import theme
     from .ui.main_window import MainWindow
     theme.apply(app)
     w = MainWindow()
+    server.newConnection.connect(lambda: (server.nextPendingConnection(), w.bring_up()))
     w.show()
     return app.exec()
 

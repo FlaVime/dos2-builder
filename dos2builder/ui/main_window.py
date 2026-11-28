@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QEasingCurve, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QEvent, QSize, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
                                QTabWidget, QToolButton, QVBoxLayout, QWidget)
@@ -581,24 +581,50 @@ class MainWindow(QMainWindow):
         self.toast.reposition()
 
     def set_on_top(self, on: bool):
-        h = self.windowHandle()
-        if h is not None:   # visible window: change in place, no hide/show flicker
-            h.setFlag(Qt.WindowStaysOnTopHint, on)
+        self._on_top = on
+        if sys.platform == "win32" and self.isVisible():
+            from .overlay import set_topmost
+            set_topmost(int(self.winId()), on)   # SetWindowPos: reliable, no hide/show flicker
         else:
             self.setWindowFlag(Qt.WindowStaysOnTopHint, on)
+        self._apply_opacity()
 
-    def toggle_visible(self):
-        """Global hotkey: bring the window up over the game, or tuck it away."""
-        if self.isVisible() and not self.isMinimized() and self.isActiveWindow():
-            self.showMinimized()
-            return
-        self.setWindowState((self.windowState() & ~Qt.WindowMinimized) | Qt.WindowActive)
+    def set_overlay_opacity(self, value: float):
+        self._overlay_opacity = value
+        self._apply_opacity()
+
+    def _apply_opacity(self):
+        """Transparent only while the game has the focus; solid as soon as the window is in use."""
+        see_through = getattr(self, "_on_top", False) and not self.isActiveWindow()
+        self.setWindowOpacity(getattr(self, "_overlay_opacity", 1.0) if see_through else 1.0)
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.ActivationChange:
+            self._apply_opacity()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if getattr(self, "_on_top", False) and sys.platform == "win32":
+            from .overlay import set_topmost
+            set_topmost(int(self.winId()), True)
+
+    def bring_up(self):
+        """Show the window over everything and give it the keyboard, even when the game has the focus."""
+        self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
         self.show()
         self.raise_()
         self.activateWindow()
         if sys.platform == "win32":
-            import ctypes
-            ctypes.windll.user32.SetForegroundWindow(int(self.winId()))
+            from .overlay import force_foreground
+            force_foreground(int(self.winId()))
+
+    def toggle_visible(self):
+        """Global hotkey: bring the window up over the game, or tuck it away (focus goes back to the game)."""
+        if self.isVisible() and not self.isMinimized() and self.isActiveWindow():
+            self.showMinimized()
+            return
+        self.bring_up()
 
     def closeEvent(self, e):
         self.hotkey.stop()
