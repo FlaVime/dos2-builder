@@ -381,8 +381,8 @@ class SkillsTab(QWidget):
             return
         sk = self.gd.skill_by_id[sid]
         color = theme.SCHOOL_COLORS.get(sk["school"], theme.TEXT)
-        icon_path = os.path.join(icons.assets_dir(), "skills", f"{sk['icon']}.png")
-        img = f"<img src='{icon_path}' width='44' height='44'>" if os.path.exists(icon_path) else ""
+        icon_path = icons.asset_path("skills", sk["icon"])
+        img = f"<img src='{icon_path}' width='44' height='44'>" if icon_path else ""
         sub = self.gd.name(sk["school"]) + (f", {TIERS.get(sk['tier'], '')}" if sk["tier"] else "")
         mt = theme.MUTED
         html = [f"<table><tr><td>{img}</td><td>&nbsp;&nbsp;</td><td valign='middle'>"

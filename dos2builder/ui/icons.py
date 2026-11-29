@@ -36,10 +36,19 @@ def assets_dir() -> str:
 DPR = 2.0   # draw small icons at twice the density so Windows scaling (125-200%) stays sharp
 
 
+def asset_path(sub: str, name: str) -> str | None:
+    """The exe carries lossless WebP (smaller), data/assets and the first-run extraction keep PNG."""
+    base = os.path.join(assets_dir(), sub, name)
+    for ext in (".webp", ".png"):
+        if os.path.exists(base + ext):
+            return base + ext
+    return None
+
+
 @lru_cache(maxsize=2048)
 def pixmap(sub: str, name: str, size: int = 0) -> QPixmap:
-    path = os.path.join(assets_dir(), sub, f"{name}.png")
-    pm = QPixmap(path) if os.path.exists(path) else QPixmap()
+    path = asset_path(sub, name)
+    pm = QPixmap(path) if path else QPixmap()
     if size and not pm.isNull():
         pm = pm.scaled(int(size * DPR), int(size * DPR), Qt.KeepAspectRatio, Qt.SmoothTransformation)
         pm.setDevicePixelRatio(DPR)

@@ -12,7 +12,11 @@ datas = [
 # Private build for a friend: set DOS2_BUNDLE_ASSETS=1 to put the game icons and font inside the exe.
 # Do not publish such a build: the icons and the Quadraat font belong to Larian.
 if os.environ.get("DOS2_BUNDLE_ASSETS") == "1":
-    datas.append(("data/assets", "assets"))
+    # PNGs go in as lossless WebP: same pixels, ~10 MB less (tools/webp_assets.py)
+    import sys
+    sys.path.insert(0, "tools")
+    import webp_assets
+    datas.append((webp_assets.build(), "assets"))
     # your own easter egg runner/music (data/easter is not in git): private builds only
     # only the files the app would pick (first runner, first music), not backups lying next to them
     for group in (("runner.webp", "runner.gif", "runner.png", "runner.jpg"), ("music.mp3", "music.wav")):
