@@ -438,7 +438,6 @@ class MainWindow(QMainWindow):
         self.level = LevelControl(1, self.rules.max_level)
         self.summary = QLabel(textFormat=Qt.RichText)
         hl.addWidget(self.portrait)
-        self.portrait.installEventFilter(self)   # five clicks: easter egg
         hl.addWidget(self.name)
         hl.addWidget(self.race)
         hl.addSpacing(10)
@@ -756,7 +755,7 @@ class MainWindow(QMainWindow):
             if isinstance(obj, QDialog):
                 anim.fade_in_dialog(obj)
             return False
-        if t != QEvent.KeyPress and t != QEvent.MouseButtonPress:
+        if t not in (QEvent.KeyPress, QEvent.MouseButtonPress, QEvent.MouseButtonDblClick):
             return False
         if t == QEvent.KeyPress and not e.isAutoRepeat() and self.isActiveWindow():
             # one press passes the filter several times (window, focus widget, its parents): count it once,
@@ -764,7 +763,8 @@ class MainWindow(QMainWindow):
             first = QApplication.focusWidget() or self
             if obj is first and self._konami.feed(e.nativeVirtualKey()):
                 self.open_journey()
-        elif obj is getattr(self, "portrait", None) and e.type() == QEvent.MouseButtonPress:
+        elif obj is getattr(self, "portrait", None) and t in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick):
+            # quick clicks arrive as press, double-click, press...: both count
             self._portrait_clicks += 1
             self._click_reset.start()
             if self._portrait_clicks >= 5:
@@ -774,9 +774,11 @@ class MainWindow(QMainWindow):
 
     def open_journey(self):
         from .easter import Journey
-        if getattr(self, "_journey", None) and self._journey.isVisible():
+        if getattr(self, "_journey", None) is not None:   # already running
             return
         self._journey = Journey(self.centralWidget())
+        # the scene deletes itself on close: forget it then, or the next open touches a dead object
+        self._journey.destroyed.connect(lambda: setattr(self, "_journey", None))
         self._journey.start()
 
     def closeEvent(self, e):

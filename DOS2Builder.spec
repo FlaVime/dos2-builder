@@ -36,6 +36,11 @@ a = Analysis(
     hiddenimports=[],
     excludes=unused_qt + ["tkinter", "pytest", "unittest", "numpy"],
 )
+# Qt plugins and Pillow drag in libraries the app never touches: software OpenGL, Qt Quick/QML, Qt PDF, AVIF.
+# ~20 MB of the exe, nothing the app shows.
+UNUSED_BINARIES = ("opengl32sw.dll", "qt6quick", "qt6qml", "qt6pdf", "qpdf.dll", "qdirect2d.dll", "_avif.")
+a.binaries = [b for b in a.binaries if not any(u in b[0].lower().replace("\\", "/").split("/")[-1]
+                                               for u in UNUSED_BINARIES)]
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
