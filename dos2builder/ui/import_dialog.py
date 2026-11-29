@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QPushButton, QVBoxLayout, QWidget)
 
-from .. import save_import
+from .. import bridge, save_import
 from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..lspk import Pak
@@ -148,6 +148,15 @@ class ImportDialog(QDialog):
             f"QListWidget::item:hover {{ border-color: {theme.BORDER}; }}"
             f"QListWidget::item:selected {{ background: #33281a; border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
         today = dt.date.today()
+        if bridge.available():
+            d = dt.datetime.fromtimestamp(bridge.mtime())
+            when = d.strftime("сегодня, %H:%M") if d.date() == today else d.strftime("%d.%m.%Y, %H:%M")
+            it = QListWidgetItem(f"Из игры (мод)\n{when}")
+            it.setToolTip("Отряд прямо из запущенной игры: мод DOS2 Builder Bridge обновляет его каждые 2 секунды")
+            it.setData(Qt.UserRole, bridge.PARTY_PATH)
+            it.setData(Qt.UserRole + 1, "Из игры")
+            it.setSizeHint(QSize(280, 50))
+            self.saves.addItem(it)
         for s in save_import.list_saves():
             d = dt.datetime.fromtimestamp(s.mtime)
             when = d.strftime("сегодня, %H:%M") if d.date() == today else d.strftime("%d.%m.%Y, %H:%M")
@@ -241,7 +250,8 @@ class ImportDialog(QDialog):
         if not item:
             return
         path = item.data(Qt.UserRole)
-        self.preview.set(save_screenshot(path), item.data(Qt.UserRole + 1))
+        from_game = path == bridge.PARTY_PATH
+        self.preview.set(QPixmap() if from_game else save_screenshot(path), item.data(Qt.UserRole + 1))
         self.party_cap.setText("")
         self.ok.setEnabled(False)
         self.overlay.show_over()
@@ -251,7 +261,8 @@ class ImportDialog(QDialog):
 
         def work():   # parsing a save takes about a second; keep the UI (and the knight) moving
             try:
-                job["heroes"] = save_import.read_party(path, skill_ids, self.rules)
+                reader = bridge.read_party if from_game else save_import.read_party
+                job["heroes"] = reader(path, skill_ids, self.rules)
             except Exception as e:  # noqa: BLE001
                 job["error"] = e
             job["done"] = True

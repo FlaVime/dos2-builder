@@ -9,3 +9,5 @@ data/raw/
 data/assets/
 # your own easter egg files, bundled only by build_full.bat
 data/easter/
+# LSLib ExportTool (Norbyte), packs the bridge mod: tools/build_mod.py
+tools/lslib/

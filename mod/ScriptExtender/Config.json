@@ -1,0 +1,6 @@
+{
+    "RequiredVersion": 56,
+    "RequiredExtensionVersion": 56,
+    "ModTable": "DOS2Builder",
+    "FeatureFlags": ["Lua"]
+}

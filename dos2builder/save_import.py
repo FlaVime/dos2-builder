@@ -46,6 +46,10 @@ TALENT_MAP = {
     86: "parry_master", 95: "hothead", 96: "executioner", 97: "savage_sortilege", 98: "the_pawn", 103: "mnemonic",
     107: "living_armour", 108: "torturer", 109: "ambidextrous", 110: "unstable",
 }
+# Spider's Kiss quest talents (stats::TalentType 99-102): engine-hardcoded attribute changes, checked
+# against the game through the bridge mod (Str/Int/Null; Per = Wits is assumed).
+SPIDERS_KISS = {99: {"strength": 2, "constitution": -2}, 100: {"intelligence": 2, "constitution": -2},
+                101: {"wits": 2, "constitution": -2}, 102: {"constitution": -2}}
 RACE_TALENTS = {87: "human", 88: "human", 89: "elf", 90: "elf", 91: "dwarf", 92: "dwarf", 93: "lizard",
                 94: "lizard", 62: "undead"}
 
@@ -345,6 +349,9 @@ def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]
         # permanent boosts of the character (books, quest rewards, curses: Lohse has Constitution -2)
         perm = st.child("PermanentBoost")
         perm_attrs = {k: int(perm.attrs.get(k.capitalize(), 0) or 0) for k in keys} if perm else {}
+        for t in types:
+            for k, v in SPIDERS_KISS.get(t, {}).items():
+                perm_attrs[k] = perm_attrs.get(k, 0) + v
         b.extra_attributes = {k: v for k, v in perm_attrs.items() if v}
         for name, v in abil.items():
             if name in ABILITY_MAP:
