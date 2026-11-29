@@ -161,6 +161,7 @@ class Build:
     role: str = ""            # archetype id it was started from
     portrait: str = ""        # game portrait atlas key (imported from saves)
     notes: str = ""
+    game_link: str = ""       # game character GUID: kept in sync with the running game (bridge mod)
 
     # ---- equipment helpers -------------------------------------------------------------
     def gear(self) -> Gear:

@@ -141,7 +141,54 @@ def hero_from_json(h: dict, skill_ids: set[str], rules=None) -> si.ImportedHero:
                 if it:
                     b.equipment[slot] = it
     b.notes = "Загружен из игры (мод DOS2 Builder Bridge)"
+    b.game_link = h.get("guid") or ""
     return si.ImportedHero(b, unknown, skipped)
+
+
+# What the game decides; everything else (name, notes, attack settings) stays the player's.
+GAME_FIELDS = ("race", "level", "attributes", "abilities", "civil", "extra_attributes", "talents", "skills",
+               "equipment", "portrait")
+
+
+def _change_note(old: Build, new: Build) -> str:
+    parts = []
+    if new.level != old.level:
+        parts.append(f"уровень {new.level}")
+    if (new.attributes, new.abilities, new.civil, new.talents) != (old.attributes, old.abilities, old.civil,
+                                                                    old.talents) and new.level == old.level:
+        parts.append("очки")
+    gear = sum(1 for s in set(new.equipment) | set(old.equipment) if new.equipment.get(s) != old.equipment.get(s))
+    if gear:
+        parts.append(f"вещи: {gear}")
+    if new.skills != old.skills:
+        parts.append("навыки")
+    return ", ".join(parts) or "обновлено"
+
+
+def sync(heroes: list[Build], game: list[si.ImportedHero]) -> list[tuple[Build, str]]:
+    """Copy the game's state into the linked heroes. Returns (hero, what changed) for each changed one."""
+    by_guid = {g.build.game_link: g.build for g in game if g.build.game_link}
+    changed = []
+    for hero in heroes:
+        src = by_guid.get(hero.game_link) if hero.game_link else None
+        if src is None:
+            continue
+        if all(getattr(hero, f) == getattr(src, f) for f in GAME_FIELDS):
+            continue
+        note = _change_note(hero, src)
+        for f in GAME_FIELDS:
+            setattr(hero, f, getattr(src, f))
+        changed.append((hero, note))
+    return changed
+
+
+def link_by_name(hero: Build, game: list[si.ImportedHero]) -> bool:
+    """Link a hero (e.g. imported from a save) to the game character with the same name."""
+    for g in game:
+        if g.build.name == hero.name and g.build.game_link:
+            hero.game_link = g.build.game_link
+            return True
+    return False
 
 
 def read_party(path: str = PARTY_PATH, skill_ids: set[str] | None = None, rules=None) -> list[si.ImportedHero]:
