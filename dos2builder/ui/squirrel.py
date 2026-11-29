@@ -124,9 +124,9 @@ class SquirrelKnight(QWidget):
             p.translate(c.x(), c.y() + bob)
             p.rotate(tilt)
             src = QRectF(self.pm.rect())
-            scale = (2 * r) / src.width() * 1.05
+            scale = (2 * r) / src.width() * 1.3   # wider than the window: tilt and bob never reveal an edge
             w, h = src.width() * scale, src.height() * scale
-            p.drawPixmap(QRectF(-w / 2, -r * 0.95, w, h), self.pm, src)
+            p.drawPixmap(QRectF(-w / 2, -r * 1.2, w, h), self.pm, src)
         p.restore()
         p.setPen(QPen(QColor(theme.GOLD), 1.5))
         p.setBrush(Qt.NoBrush)

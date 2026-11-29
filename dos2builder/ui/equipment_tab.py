@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import (QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, Qt, QTimer,
                             QVariantAnimation, Signal)
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
@@ -266,11 +266,11 @@ class PortraitArch(QWidget):
 
 
 class Medallion(QWidget):
-    """Round plaque with a number and a caption."""
+    """Stat plate: the same bronze cell as the item slots, the value large, its name underneath."""
 
     def __init__(self, caption: str, color: str = theme.TEXT, parent=None):
         super().__init__(parent)
-        self.setFixedSize(92, 104)
+        self.setFixedSize(104, 70)
         self.caption, self.color, self.value = caption, color, "—"
 
     def set_value(self, v: str):
@@ -279,28 +279,18 @@ class Medallion(QWidget):
 
     def paintEvent(self, e):
         p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        c = QPointF(self.width() / 2, 38)
-        g = QRadialGradient(c, 34)
-        g.setColorAt(0, QColor(52, 40, 27))
-        g.setColorAt(1, QColor(20, 15, 11))
-        p.setBrush(g)
-        p.setPen(QPen(QColor(theme.GOLD), 1.5))
-        p.drawEllipse(c, 33, 33)
-        p.setPen(QPen(QColor(209, 170, 94, 70), 1))
-        p.setBrush(Qt.NoBrush)
-        p.drawEllipse(c, 28, 28)
-        f = p.font()
-        f.setPointSizeF(13 if len(self.value) < 6 else 10)
+        ornate.frame(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), radius=3, corners=False)
+        f = QFont(theme.FONT_FAMILY)
+        f.setPointSizeF(15 if len(self.value) < 6 else 12)
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor(self.color))
-        p.drawText(QRectF(0, 18, self.width(), 40), Qt.AlignCenter, self.value)
-        f.setPointSizeF(8.5)
+        p.drawText(QRectF(0, 6, self.width(), 34), Qt.AlignCenter, self.value)
+        f.setPointSizeF(9.5)
         f.setBold(False)
         p.setFont(f)
         p.setPen(QColor(theme.MUTED))
-        p.drawText(QRectF(0, 74, self.width(), 30), Qt.AlignHCenter | Qt.TextWordWrap, self.caption)
+        p.drawText(QRectF(4, 40, self.width() - 8, 26), Qt.AlignHCenter | Qt.AlignTop, self.caption)
         p.end()
 
 
@@ -560,8 +550,8 @@ class EquipmentTab(QWidget):
         self.sub.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
         meds = QHBoxLayout()
         meds.setSpacing(4)
-        self.m_phys = Medallion("физическая броня", "#c9d2dc")
-        self.m_mag = Medallion("магическая броня", "#8fb4f0")
+        self.m_phys = Medallion("физ. броня", "#c9d2dc")
+        self.m_mag = Medallion("маг. броня", "#8fb4f0")
         self.m_dmg = Medallion("удар оружием", theme.GOLD_HI)
         self.m_crit = Medallion("шанс крита", theme.TEXT)
         for m in (self.m_phys, self.m_mag, self.m_dmg, self.m_crit):
@@ -593,10 +583,18 @@ class EquipmentTab(QWidget):
         side = ornate.Panel("Бонусы предметов")
         sv = QVBoxLayout(side)
         sv.setContentsMargins(8, 4, 8, 4)
-        self.totals = QVBoxLayout()
-        self.totals.setSpacing(4)
-        sv.addLayout(self.totals)
-        sv.addStretch()
+        host = QWidget()
+        host.setStyleSheet("background: transparent;")
+        self.totals = QVBoxLayout(host)
+        self.totals.setContentsMargins(0, 0, 4, 0)
+        self.totals.setSpacing(1)
+        self.totals.setAlignment(Qt.AlignTop)
+        tsc = QScrollArea(objectName="plain")   # a long list scrolls here instead of stretching the whole page
+        tsc.setWidget(host)
+        tsc.setWidgetResizable(True)
+        tsc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        tsc.viewport().setAutoFillBackground(False)
+        sv.addWidget(tsc, 1)
         side.setMaximumWidth(360)
         root.addWidget(side, 1)
 
@@ -712,33 +710,51 @@ class EquipmentTab(QWidget):
             item = self.totals.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-        rows2 = []
-        for group, keys in ((g.attributes, ATTRIBUTES), (g.abilities, COMBAT_ABILITIES), (g.civil, CIVIL)):
-            rows2 += [(k, self.gd.name(k), f"{group[k]:+d}") for k in keys if group.get(k)]
-        rows2 += [(None, special_label(k), special_value(k, getattr(g, k)))
-                  for k in SPECIAL_STATS if getattr(g, k)]
-        rows2 += [(None, f"Навык: {self.gd.skill_name(sk)}", "") for sk in g.skills]
+        sections = []
+        for title, group, keys in (("Атрибуты", g.attributes, ATTRIBUTES),
+                                   ("Боевые способности", g.abilities, COMBAT_ABILITIES),
+                                   ("Гражданские", g.civil, CIVIL)):
+            sections.append((title, [(k, self.gd.name(k), f"{group[k]:+d}") for k in keys if group.get(k)]))
+        special = [(k, special_label(k), special_value(k, getattr(g, k))) for k in SPECIAL_STATS if getattr(g, k)]
+        sections.append(("Сопротивления", [x for x in special if x[0].startswith("res")]))
+        sections.append(("Прочее", [x for x in special if not x[0].startswith("res")]))
+        sections.append(("Навыки с предметов", [(None, self.gd.skill_name(sk), "") for sk in g.skills]))
+        sections = [(t, rows) for t, rows in sections if rows]
+        rows2 = [r for _t, rows in sections for r in rows]
         if not rows2:
             empty = QLabel("Наденьте предметы с бонусами, и они сложатся здесь.")
             empty.setObjectName("muted")
             empty.setWordWrap(True)
             self.totals.addWidget(empty)
-        for key, name, val in rows2:
-            w = QWidget()
-            w.setStyleSheet("background: transparent;")
-            h = QHBoxLayout(w)
-            h.setContentsMargins(0, 0, 0, 0)
-            ic = QLabel()
-            if key:
-                ic.setPixmap(icons.stat(key, 22))
-            ic.setFixedSize(24, 24)
-            n = QLabel(name)
-            v = QLabel(val)
-            v.setStyleSheet(f"color: {theme.GOLD_HI}; font-weight: 700;")
-            h.addWidget(ic)
-            h.addWidget(n, 1)
-            h.addWidget(v)
-            self.totals.addWidget(w)
+        for si, (title, rows) in enumerate(sections):
+            head = QLabel(title)
+            head.setStyleSheet(f"color: {theme.GOLD}; font-size: 10.5pt; font-weight: 700; letter-spacing: 1px;"
+                               f" background: transparent; border-bottom: 1px solid #4a3820;"
+                               f" padding: {10 if si else 0}px 0 3px 0;")
+            self.totals.addWidget(head)
+            for i, (key, name, val) in enumerate(rows):
+                w = QWidget()
+                w.setAttribute(Qt.WA_StyledBackground)
+                w.setStyleSheet("background: rgba(201,164,101,0.06);" if i % 2 else "background: transparent;")
+                h = QHBoxLayout(w)
+                h.setContentsMargins(4, 2, 6, 2)
+                h.setSpacing(8)
+                ic = QLabel()
+                has_icon = key and key in ATTRIBUTES + COMBAT_ABILITIES + CIVIL
+                if has_icon:
+                    ic.setPixmap(icons.stat(key, 22))
+                ic.setFixedSize(24 if has_icon else 0, 24)
+                n = QLabel(name)
+                n.setStyleSheet("background: transparent;")
+                v = QLabel(val)
+                v.setMinimumWidth(64)
+                v.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                good = not val.startswith("-")
+                v.setStyleSheet(f"color: {theme.OK if good else theme.BAD}; font-weight: 700; background: transparent;")
+                h.addWidget(ic)
+                h.addWidget(n, 1)
+                h.addWidget(v)
+                self.totals.addWidget(w)
 
     def _tooltip(self, it: Item) -> str:
         color = RARITIES.get(it.rarity, RARITIES["common"])[1]

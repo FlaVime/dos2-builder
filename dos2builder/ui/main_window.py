@@ -138,7 +138,6 @@ class HeroCard(QFrame):
         self.name.setStyleSheet(f"font-size: 12pt; color: {theme.GOLD_HI}; font-weight: 700; background: transparent;")
         self.sub = QLabel(subtitle)
         self.sub.setStyleSheet(f"color: {theme.MUTED}; font-size: 11pt; background: transparent;")
-        self.sub.setWordWrap(True)
         txt.addWidget(self.name)
         txt.addWidget(self.sub)
         txt.addStretch()
@@ -149,9 +148,21 @@ class HeroCard(QFrame):
         self.more.setStyleSheet(f"QToolButton {{ border: none; background: transparent; color: {theme.MUTED};"
                                 f" font-size: 14pt; padding: 0 4px; }} QToolButton:hover {{ color: {theme.GOLD_HI}; }}")
         self.more.clicked.connect(lambda: self._menu(self.more.mapToGlobal(self.more.rect().bottomLeft())))
+        self.rm = QToolButton()
+        self.rm.setText("\u2715")
+        self.rm.setToolTip("Удалить героя. Его можно будет вернуть")
+        self.rm.setCursor(Qt.PointingHandCursor)
+        self.rm.setStyleSheet(f"QToolButton {{ border: none; background: transparent; color: {theme.MUTED};"
+                              f" font-size: 11pt; padding: 0 4px; }} QToolButton:hover {{ color: {theme.BAD}; }}")
+        self.rm.clicked.connect(lambda: self.delete_requested.emit(self.hid))
+        tools = QVBoxLayout()
+        tools.setSpacing(2)
+        tools.addWidget(self.rm)
+        tools.addWidget(self.more)
+        tools.addStretch()
         h.addWidget(self.portrait, 0, Qt.AlignTop)
         h.addWidget(self.txt, 1)
-        h.addWidget(self.more, 0, Qt.AlignTop)
+        h.addLayout(tools)
         self.fx = QVariantAnimation(self)
         self.fx.setDuration(160)
         self.fx.setEasingCurve(QEasingCurve.OutCubic)
@@ -160,7 +171,9 @@ class HeroCard(QFrame):
 
     def _render(self):
         self.portrait.setPixmap(party_portrait(self.hero, 56, self.active))
-        self.more.setVisible(not self.compact and (self.active or self.underMouse()))
+        shown = not self.compact and (self.active or self.underMouse())
+        self.more.setVisible(shown)
+        self.rm.setVisible(shown)
 
     def _set_glow(self, v):
         self.glow = float(v)
@@ -192,12 +205,14 @@ class HeroCard(QFrame):
 
     def enterEvent(self, e):
         self.more.setVisible(not self.compact)
+        self.rm.setVisible(not self.compact)
         if not self.active:
             self._glow_to(0.3)
         super().enterEvent(e)
 
     def leaveEvent(self, e):
         self.more.setVisible(not self.compact and self.active)
+        self.rm.setVisible(not self.compact and self.active)
         if not self.active:
             self._glow_to(0.0)
         super().leaveEvent(e)
@@ -501,8 +516,7 @@ class MainWindow(QMainWindow):
 
     def _subtitle(self, b: Build) -> str:
         top = sorted(((v, k) for k, v in b.abilities.items() if k in SCHOOLS and v), reverse=True)[:2]
-        schools = ", ".join(self.gd.name(k) for _v, k in top)
-        return f"{b.level} уровень" + (f", {schools}" if schools else "")
+        return "\n".join([f"{b.level} уровень"] + [self.gd.name(k) for _v, k in top])
 
     def _fill_cards(self):
         for c in self.card_widgets.values():
@@ -659,19 +673,27 @@ class MainWindow(QMainWindow):
             rows = [("Атрибуты", s.attr_used, s.attr_total, 0), ("Боевые", s.combat_used, s.combat_total, 0),
                     ("Гражданские", s.civil_used, s.civil_total, 0), ("Таланты", s.talent_used, s.talent_total, 1),
                     ("Ячейки памяти", s.memory_used, s.memory_total, 2)]
-            parts, free, over, tips = [], [0, 0, 0, 0], [0, 0, 0, 0], [[], [], [], []]
+            free_parts, over_parts = [], []
+            free, over, tips = [0, 0, 0, 0], [0, 0, 0, 0], [[], [], [], []]
             for label, used, total, tab in rows:
                 if used > total:
                     over[tab] += used - total
-                    parts.append(f"{label}: <span style='color:{theme.BAD}'>лишних {used - total}</span>")
+                    over_parts.append(f"{label.lower()} {used - total}")
                     tips[tab].append(f"{label}: лишних {used - total}")
                 elif used < total:
                     free[tab] += total - used
-                    parts.append(f"{label}: <span style='color:{theme.SOURCE}'>свободно {total - used}</span>")
+                    free_parts.append(f"{label.lower()} {total - used}")
                     tips[tab].append(f"{label}: свободно {total - used}")
             for i in range(4):
                 self.tabs.set_badge(i, over[i] or free[i], bool(over[i]), "\n".join(tips[i]))
-            self.summary.setText("&nbsp;&nbsp;&nbsp;".join(parts) if parts else
+            lines = []
+            if free_parts:
+                lines.append(f"<span style='color:{theme.MUTED}'>Свободно:</span> "
+                             f"<span style='color:{theme.SOURCE}'>{', '.join(free_parts)}</span>")
+            if over_parts:
+                lines.append(f"<span style='color:{theme.MUTED}'>Лишние:</span> "
+                             f"<span style='color:{theme.BAD}'>{', '.join(over_parts)}</span>")
+            self.summary.setText("<br>".join(lines) if lines else
                                  f"<span style='color:{theme.MUTED}'>Все очки распределены</span>")
             self.tabs.currentWidget().refresh()
         finally:
@@ -732,9 +754,15 @@ class MainWindow(QMainWindow):
         self.bring_up()
 
     def eventFilter(self, obj, e):
-        if not hasattr(self, "_konami"):
+        # runs for every event in the app, so it returns as early as it can
+        t = e.type()
+        if t == QEvent.Show:
+            if isinstance(obj, QDialog):
+                anim.fade_in_dialog(obj)
             return False
-        if e.type() == QEvent.KeyPress and not e.isAutoRepeat() and self.isActiveWindow():
+        if t != QEvent.KeyPress and t != QEvent.MouseButtonPress:
+            return False
+        if t == QEvent.KeyPress and not e.isAutoRepeat() and self.isActiveWindow():
             # one press passes the filter several times (window, focus widget, its parents): count it once,
             # at the widget that gets it first
             first = QApplication.focusWidget() or self
@@ -746,7 +774,7 @@ class MainWindow(QMainWindow):
             if self._portrait_clicks >= 5:
                 self._portrait_clicks = 0
                 self.open_journey()
-        return super().eventFilter(obj, e)
+        return False
 
     def open_journey(self):
         from .easter import Journey

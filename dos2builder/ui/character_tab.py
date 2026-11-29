@@ -73,41 +73,61 @@ class StatBlock(QWidget):
 class HintRow(QWidget):
     invest = Signal(str, str)   # key, kind
 
-    def __init__(self, parent=None):
+    def __init__(self, big: bool = False, parent=None):
         super().__init__(parent)
+        self.big = big
         h = QHBoxLayout(self)
-        h.setContentsMargins(0, 1, 0, 1)
-        h.setSpacing(8)
+        h.setContentsMargins(6 if big else 0, 6 if big else 1, 6 if big else 0, 8 if big else 1)
+        h.setSpacing(10 if big else 8)
         self.icon = QLabel()
-        self.icon.setFixedSize(24, 24)
+        self.icon.setFixedSize(40 if big else 24, 40 if big else 24)
         self.name = QLabel()
-        self.name.setMinimumWidth(120)
+        self.name.setMinimumWidth(100)
         self.bar = QFrame()
         self.bar.setFixedHeight(6)
         self.bar_host = QWidget()
-        self.bar_host.setFixedWidth(70)
+        self.bar_host.setFixedWidth(40)
         bh = QHBoxLayout(self.bar_host)
         bh.setContentsMargins(0, 0, 0, 0)
         bh.addWidget(self.bar)
         bh.addStretch()
         self.val = QLabel()
-        self.val.setMinimumWidth(96)
-        self.btn = QPushButton("+", objectName="step")
+        self.val.setMinimumWidth(84)
+        self.btn = QPushButton("Вложить", objectName="primary") if big else QPushButton("+", objectName="step")
         self.btn.clicked.connect(lambda: self.invest.emit(self.key, self.kind))
         h.addWidget(self.icon)
-        h.addWidget(self.name, 1)
-        h.addWidget(self.bar_host)
-        h.addWidget(self.val)
-        h.addWidget(self.btn)
+        if big:   # the best choice reads as a sentence: what, how much, one button
+            col = QVBoxLayout()
+            col.setSpacing(0)
+            self.cap = QLabel("Лучше всего сейчас")
+            self.cap.setStyleSheet(f"color: {theme.MUTED}; font-size: 10pt; background: transparent;")
+            col.addWidget(self.cap)
+            col.addWidget(self.name)
+            col.addWidget(self.val)
+            h.addLayout(col, 1)
+            h.addWidget(self.btn, 0, Qt.AlignVCenter)
+            self.bar_host.hide()
+        else:
+            h.addWidget(self.name, 1)
+            h.addWidget(self.bar_host)
+            h.addWidget(self.val)
+            h.addWidget(self.btn)
         self.key = self.kind = ""
 
     def set(self, key, kind, name, gain, best_gain, text, can, best):
         self.key, self.kind = key, kind
-        self.icon.setPixmap(icons.stat(key, 24))
+        self.icon.setPixmap(icons.stat(key, 40 if self.big else 24))
         color = theme.GOLD_HI if best else theme.TEXT
         self.name.setText(name)
+        if self.big:
+            self.name.setStyleSheet(f"color: {theme.GOLD_HI}; font-size: 15pt; font-weight: 700; background: transparent;")
+            self.val.setText(text)
+            self.val.setStyleSheet(f"color: {theme.SOURCE}; font-size: 12pt; background: transparent;")
+            self.btn.setEnabled(can)
+            self.btn.setToolTip("Вложить очко сюда" if can else "Свободных очков нет: совет на следующий уровень")
+            return
         self.name.setStyleSheet(f"color: {color};" + ("font-weight: 700;" if best else ""))
-        w = int(68 * gain / best_gain) if best_gain > 0 and gain > 0 else 0
+        w = int(38 * gain / best_gain) if best_gain > 0 and gain > 0 else 0
         self.bar.setFixedWidth(max(w, 2))
         self.bar.setStyleSheet(f"background: {theme.GOLD if best else theme.BORDER}; border-radius: 3px;")
         self.val.setText(text)
@@ -240,7 +260,7 @@ class CharacterTab(QWidget):
         hv = QVBoxLayout(self.hints_box)
         hv.setSpacing(0)
         self.hint_sub = QLabel()   # explanation lives in the box tooltip to save height
-        self.hint_rows = [HintRow() for _ in range(5)]
+        self.hint_rows = [HintRow(big=True)] + [HintRow() for _ in range(4)]
         for hr in self.hint_rows:
             hr.invest.connect(self._invest)
             hv.addWidget(hr)
@@ -450,4 +470,9 @@ class CharacterTab(QWidget):
             else:
                 can = free_combat > 0 and b.abilities.get(h.key, 0) < r.combat_cap
             hr.set(h.key, h.kind, self.gd.name(h.key), h.gain_pct, best_gain, text, can, i == 0 and h.gain_pct > 0)
+        # while points wait to be spent the panel glows with Source light, so it is the first thing seen
+        glow = 1.0 if (free_attr > 0 or free_combat > 0) and shown else 0.0
+        if getattr(self.hints_box, "glow", 0.0) != glow:
+            self.hints_box.glow = glow
+            self.hints_box.update()
         self.problems.setText("\n".join("⚠ " + p for p in s.problems))

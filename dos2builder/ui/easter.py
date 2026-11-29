@@ -177,7 +177,7 @@ CROSS_RED = QColor(146, 26, 20)
 
 class Journey(QWidget):
     """Full-window scene: the painted map on a dark table, the road inked in as the traveller walks it,
-    the camera following them like the travel screens of Witcher 2."""
+    like the travel screens of Witcher 2."""
 
     def __init__(self, parent: QWidget):
         super().__init__(parent)
@@ -271,9 +271,7 @@ class Journey(QWidget):
         """Scale and map point at the centre of the screen."""
         w, h = self.width(), self.height()
         fit = min(w / mapart.MW, h / mapart.MH) * 0.92
-        zin = _ease((cyc - T_ZOOM_IN[0]) / (T_ZOOM_IN[1] - T_ZOOM_IN[0]))
-        zout = _ease((cyc - T_ZOOM_OUT[0]) / (T_ZOOM_OUT[1] - T_ZOOM_OUT[0]))
-        k = zin * (1 - zout)
+        k = 0.0   # the whole map stays in view; only the road and the traveller move
         scale = fit * (1 + (ZOOM - 1) * k)
         mid = QPointF(mapart.MW / 2, mapart.MH / 2)
         c = QPointF(mid.x() + (focus.x() - mid.x()) * k, mid.y() + (focus.y() - mid.y()) * k)
@@ -451,10 +449,10 @@ class Journey(QWidget):
         p.fillPath(clip, QColor(40, 28, 18))
         if not self.knight.isNull():
             src = QRectF(self.knight.rect())
-            scale = 2 * r / src.width() * 1.05
+            scale = 2 * r / src.width() * 1.3   # larger than the window, so no edge shows when it tilts
             p.translate(pos)
             p.rotate(math.sin(secs * 9) * 4 if bob else 0)
-            p.drawPixmap(QRectF(-src.width() * scale / 2, -r * 0.95, src.width() * scale, src.height() * scale),
+            p.drawPixmap(QRectF(-src.width() * scale / 2, -r * 1.2, src.width() * scale, src.height() * scale),
                          self.knight, src)
         p.restore()
         ring = QLinearGradient(QPointF(pos.x(), pos.y() - r), QPointF(pos.x(), pos.y() + r))

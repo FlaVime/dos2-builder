@@ -10,9 +10,9 @@ from ..gamedata import SCHOOLS
 from . import icons, theme
 
 COLS = 10
-CELL = 44
-GAP = 7          # room for the knobs between pieces
-KNOB = 5.5       # knob radius
+CELL = 27
+GAP = 5          # room for the knobs between pieces
+KNOB = 3.8       # knob radius
 
 
 def pack(skills: list[dict], total: int) -> list[tuple[int, int, dict | None]]:

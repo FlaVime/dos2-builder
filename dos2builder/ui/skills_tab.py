@@ -44,7 +44,15 @@ class SkillTile(QFrame):
         v.addStretch()
 
     def set_state(self, chosen: bool, missing: str):
-        self.icon.setPixmap(icons.framed(self.pm, ICON, dim=bool(missing) and not chosen, active=chosen))
+        state = (chosen, missing)
+        if getattr(self, "_state", None) == state:   # restyling 400 tiles on every visit made the tab stutter
+            return
+        self._state = state
+        key = (bool(missing) and not chosen, chosen)
+        cache = self.__dict__.setdefault("_pms", {})
+        if key not in cache:
+            cache[key] = icons.framed(self.pm, ICON, dim=key[0], active=key[1])
+        self.icon.setPixmap(cache[key])
         color = theme.GOLD_HI if chosen else (theme.MUTED if missing else theme.TEXT)
         self.name.setStyleSheet(f"font-size: 11pt; color: {color};" + ("font-weight: 700;" if chosen else ""))
         self.req.setStyleSheet(f"font-size: 10pt; color: {theme.BAD if missing else theme.MUTED};")
@@ -92,11 +100,12 @@ class SkillsTab(QWidget):
         # learned strip + memory
         strip = ornate.Panel("Память")
         sv = QVBoxLayout(strip)
+        sv.setSpacing(6)
         sh = QHBoxLayout()
         self.mem_label = QLabel()
         self.mem_bar = QProgressBar()
         self.mem_bar.setTextVisible(False)
-        self.mem_bar.setFixedSize(220, 8)
+        self.mem_bar.setFixedSize(150, 8)
         sh.addWidget(self.mem_label)
         sh.addSpacing(10)
         sh.addWidget(self.mem_bar)
@@ -109,7 +118,6 @@ class SkillsTab(QWidget):
         self.memgrid = MemoryGrid()
         self.memgrid.removed.connect(lambda sid: QTimer.singleShot(0, lambda: self._toggle(sid)))
         sv.addWidget(self.memgrid, 0, Qt.AlignLeft)
-        root.addWidget(strip)
 
         body = QHBoxLayout()
         rail = QVBoxLayout()
@@ -150,6 +158,7 @@ class SkillsTab(QWidget):
         body.addWidget(book, 1)
 
         side = QVBoxLayout()
+        side.addWidget(strip)
         dbox = ornate.Panel("Навык")
         dl = QVBoxLayout(dbox)
         self.details = QTextBrowser(objectName="plain")
@@ -165,7 +174,7 @@ class SkillsTab(QWidget):
         side.addWidget(pbox, 2)
         sw = QWidget()
         sw.setLayout(side)
-        sw.setFixedWidth(380)
+        sw.setFixedWidth(400)
         body.addWidget(sw)
         root.addLayout(body, 1)
 
@@ -219,7 +228,8 @@ class SkillsTab(QWidget):
             if w:
                 w.deleteLater()
         self.tiles.clear()
-        cols = max(1, (self.scroll.viewport().width() - 10) // (TILE_W + 6))
+        cols = self._cols()
+        self._built_cols = cols
         row = col = 0
         last_school = None
         for sk in self._visible_skills():
@@ -247,9 +257,13 @@ class SkillsTab(QWidget):
         self._update_states()
         self.grid_host.setUpdatesEnabled(True)
 
+    def _cols(self) -> int:
+        return max(1, (self.scroll.viewport().width() - 10) // (TILE_W + 6))
+
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        self._rebuild_later()
+        if self._cols() != getattr(self, "_built_cols", None):
+            self._rebuild_later()
 
     # ---------- state ----------------------------------------------------------------------
     def refresh(self):

@@ -132,6 +132,7 @@ class TabBar(QWidget):
         f = self._font()
         p.setFont(f)
         for i, (t, r) in enumerate(zip(self.tabs, self.rects())):
+            p.setFont(f)   # the badge of the previous tab switched the font
             on = i == self.current
             glow = 0.55 if on else (0.25 if i == self.hover else 0.0)
             ornate.frame(p, r, radius=3, glow=glow, corners=False)

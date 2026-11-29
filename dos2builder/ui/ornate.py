@@ -207,80 +207,32 @@ class Panel(QGroupBox):
     """A titled panel: bronze frame with the title on a pointed plate across its top edge."""
 
     TOP = 12
+    glow = 0.0   # 1: lit with Source light, for a panel that needs the player's attention
 
     def paintEvent(self, e):
         from . import theme
         p = QPainter(self)
-        frame(p, QRectF(self.rect()).adjusted(0, self.TOP, 0, 0))
+        body = QRectF(self.rect()).adjusted(0, self.TOP, 0, 0)
+        frame(p, body)
+        if self.glow:
+            p.setRenderHint(QPainter.Antialiasing)
+            c = QColor(SOURCE)
+            for w, a in ((5, 40), (2.5, 90), (1.2, 220)):
+                c.setAlpha(int(a * self.glow))
+                p.setPen(QPen(c, w))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(_chamfered(body.adjusted(1.5, 1.5, -1.5, -1.5), 5))
+            tint = QLinearGradient(body.topLeft(), body.bottomLeft())
+            tint.setColorAt(0, QColor(92, 207, 230, int(26 * self.glow)))
+            tint.setColorAt(1, QColor(92, 207, 230, 0))
+            p.fillPath(_chamfered(body.adjusted(3, 3, -3, -3), 4), tint)
         if self.title():
             banner(p, self.width() / 2, self.TOP + 0.5, self.title(), theme.FONT_FAMILY, self.width())
         p.end()
 
 
-_leather: QPixmap | None = None
-
-
-def leather() -> QPixmap:
-    """Dark tanned leather, made once: mottled at two scales, with fine pores and a few worn, lighter patches."""
-    global _leather
-    if _leather is None:
-        from PIL import Image, ImageChops, ImageFilter
-        size = (1920, 1200)
-
-        def noise(cells, sigma, blur=0):
-            n = Image.effect_noise(cells, sigma).resize(size, Image.BICUBIC)
-            return n.filter(ImageFilter.GaussianBlur(blur)) if blur else n
-
-        mott = Image.blend(noise((16, 10), 70, 8), noise((70, 44), 60, 2), 0.4)
-        base = Image.composite(Image.new("RGB", size, (46, 33, 23)), Image.new("RGB", size, (19, 13, 9)), mott)
-        worn = noise((9, 6), 90, 30).point(lambda v: max(0, v - 150) * 3)
-        base = Image.composite(Image.new("RGB", size, (66, 48, 32)), base, worn.point(lambda v: v // 3))
-        pores = Image.effect_noise(size, 50).filter(ImageFilter.GaussianBlur(0.7))
-        pores = pores.point(lambda v: 255 if v < 92 else 0).filter(ImageFilter.GaussianBlur(0.6))
-        base = Image.composite(Image.new("RGB", size, (10, 7, 5)), base, pores.point(lambda v: v // 3))
-        crease = ImageChops.difference(noise((40, 25), 80, 3), noise((40, 25), 80, 3))
-        crease = crease.point(lambda v: 255 if v < 6 else 0).filter(ImageFilter.GaussianBlur(1.2))
-        base = Image.composite(Image.new("RGB", size, (8, 5, 4)), base, crease.point(lambda v: v // 7))
-        img = QImage(base.convert("RGBA").tobytes("raw", "RGBA"), size[0], size[1], QImage.Format_RGBA8888).copy()
-        _leather = QPixmap.fromImage(img)
-    return _leather
-
-
-def tooled_border(p: QPainter, r: QRectF):
-    """Blind tooling pressed into the leather along the window edge: a pressed groove with a lit lip."""
-    p.save()
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setBrush(Qt.NoBrush)
-    for inset in (10, 17):
-        rr = r.adjusted(inset, inset, -inset, -inset)
-        p.setPen(QPen(QColor(0, 0, 0, 150), 1.6))
-        p.drawRect(rr)
-        p.setPen(QPen(QColor(150, 112, 70, 38), 1))
-        p.drawRect(rr.translated(0.8, 1))
-    s = 34
-    for sx, sy, x, y in ((1, 1, r.left() + 17, r.top() + 17), (-1, 1, r.right() - 17, r.top() + 17),
-                         (1, -1, r.left() + 17, r.bottom() - 17), (-1, -1, r.right() - 17, r.bottom() - 17)):
-        p.save()
-        p.translate(x, y)
-        p.scale(sx, sy)
-        curl = QPainterPath()
-        curl.moveTo(0, s)
-        curl.cubicTo(0, s * 0.35, s * 0.35, 0, s, 0)
-        curl.moveTo(s * 0.18, s * 0.62)
-        curl.cubicTo(s * 0.18, s * 0.3, s * 0.3, s * 0.18, s * 0.62, s * 0.18)
-        p.setPen(QPen(QColor(0, 0, 0, 140), 1.6))
-        p.drawPath(curl)
-        p.setPen(QPen(QColor(150, 112, 70, 40), 1))
-        p.drawPath(curl.translated(0.8, 1))
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(201, 164, 101, 70))
-        p.drawPath(_diamond(QPointF(s * 0.32, s * 0.32), 3.2))
-        p.restore()
-    p.restore()
-
-
 class Vignette(QWidget):
-    """Window background: dark leather with a tooled border, lit warmly from above, near black at the edges."""
+    """Window background: near-black warm stone with fine grain, lit softly from above like a lamp over a table."""
 
     _cache: QPixmap | None = None
 
@@ -292,15 +244,20 @@ class Vignette(QWidget):
         if self._cache is None or self._cache.size() != self.size():
             pm = QPixmap(self.size())
             q = QPainter(pm)
-            q.setRenderHint(QPainter.SmoothPixmapTransform)
             r = QRectF(pm.rect())
-            q.drawPixmap(r, leather(), QRectF(leather().rect()))
-            g = QRadialGradient(QPointF(r.width() * 0.55, r.height() * 0.22), max(r.width(), r.height()) * 0.85)
-            g.setColorAt(0, QColor(255, 196, 130, 22))
-            g.setColorAt(0.5, QColor(0, 0, 0, 40))
-            g.setColorAt(1, QColor(0, 0, 0, 175))
-            q.fillRect(r, g)
-            tooled_border(q, r)
+            q.fillRect(r, QColor(13, 10, 8))
+            lamp = QRadialGradient(QPointF(r.width() * 0.55, -r.height() * 0.1), max(r.width(), r.height()) * 0.9)
+            lamp.setColorAt(0, QColor(58, 42, 28))
+            lamp.setColorAt(0.45, QColor(28, 21, 15))
+            lamp.setColorAt(1, QColor(13, 10, 8, 0))
+            q.fillRect(r, lamp)
+            edge = QLinearGradient(r.topLeft(), r.topRight())   # the sides fall away into shadow
+            edge.setColorAt(0, QColor(0, 0, 0, 90))
+            edge.setColorAt(0.18, QColor(0, 0, 0, 0))
+            edge.setColorAt(0.82, QColor(0, 0, 0, 0))
+            edge.setColorAt(1, QColor(0, 0, 0, 90))
+            q.fillRect(r, edge)
+            q.fillRect(r, QBrush(grain()))
             q.end()
             self._cache = pm
         p = QPainter(self)

@@ -1,7 +1,7 @@
 """Motion helpers. Every animation answers a user action and stays short and soft."""
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QDialog, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QWidget
 
@@ -138,22 +138,15 @@ class Toast(QWidget):
             self.hide()
 
 
-class DialogFade(QObject):
+def fade_in_dialog(dlg: QDialog) -> None:
     """Dialogs open the way game panels do: a quick fade instead of popping in."""
-
-    def eventFilter(self, obj, e):
-        if e.type() == QEvent.Show and isinstance(obj, QDialog) and not getattr(obj, "_faded", False):
-            obj._faded = True
-            obj.setWindowOpacity(0.0)
-            a = QPropertyAnimation(obj, b"windowOpacity", obj)
-            a.setDuration(170)
-            a.setStartValue(0.0)
-            a.setEndValue(1.0)
-            a.setEasingCurve(QEasingCurve.OutCubic)
-            a.start(QPropertyAnimation.DeleteWhenStopped)
-        return False
-
-
-def install_dialog_fade(app) -> None:
-    app._dialog_fade = DialogFade(app)
-    app.installEventFilter(app._dialog_fade)
+    if getattr(dlg, "_faded", False):
+        return
+    dlg._faded = True
+    dlg.setWindowOpacity(0.0)
+    a = QPropertyAnimation(dlg, b"windowOpacity", dlg)
+    a.setDuration(170)
+    a.setStartValue(0.0)
+    a.setEndValue(1.0)
+    a.setEasingCurve(QEasingCurve.OutCubic)
+    a.start(QPropertyAnimation.DeleteWhenStopped)

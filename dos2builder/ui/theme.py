@@ -133,5 +133,3 @@ def apply(app: QApplication) -> None:
     app.setPalette(p)
     app.setFont(QFont(FONT_FAMILY, 12))
     app.setStyleSheet(qss())
-    from . import anim
-    anim.install_dialog_fade(app)
