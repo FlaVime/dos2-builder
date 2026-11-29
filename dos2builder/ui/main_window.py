@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
                                QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
+from .. import bridge
 from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import RACES, Build
@@ -114,6 +115,7 @@ class HeroCard(QFrame):
     copy_requested = Signal(str)
     delete_requested = Signal(str)
     share_requested = Signal(str)
+    link_requested = Signal(str)
 
     def __init__(self, hero: Build, subtitle: str, parent=None):
         super().__init__(parent)
@@ -234,6 +236,8 @@ class HeroCard(QFrame):
         m = QMenu(self)
         m.addAction("Поделиться кодом", lambda: self.share_requested.emit(self.hid))
         m.addAction("Сделать копию", lambda: self.copy_requested.emit(self.hid))
+        m.addAction("Не обновлять из игры" if self.hero.game_link else "Обновлять из игры",
+                    lambda: self.link_requested.emit(self.hid))
         m.addSeparator()
         m.addAction("Удалить", lambda: self.delete_requested.emit(self.hid))
         m.exec(pos)
@@ -305,6 +309,11 @@ class MainWindow(QMainWindow):
         self._updating = False
         self._save_timer = QTimer(self, singleShot=True, interval=400)
         self._save_timer.timeout.connect(self._save_now)
+        # live link with the game: the bridge mod rewrites party.json, linked heroes follow it
+        self._game_mtime = bridge.mtime()
+        self._game_timer = QTimer(self, interval=1500)
+        self._game_timer.timeout.connect(self._poll_game)
+        self._game_timer.start()
         self.setWindowTitle("DOS2 Builder")
         # fit the screen: the window must never reach under the taskbar
         avail = QApplication.primaryScreen().availableGeometry()
@@ -349,6 +358,12 @@ class MainWindow(QMainWindow):
         code.clicked.connect(self.add_by_code)
         side.addWidget(code)
         self.side_extra.append(code)
+        mod = QPushButton("Мод для игры")
+        mod.setStyleSheet(quiet)
+        mod.setToolTip("Установить мод с подсказками в игре и связью с приложением, включить или выключить функции")
+        mod.clicked.connect(self.open_mod_dialog)
+        side.addWidget(mod)
+        self.side_extra.append(mod)
         self.cards_host = QWidget()
         self.cards = QVBoxLayout(self.cards_host)
         self.cards.setContentsMargins(0, 4, 0, 0)
@@ -511,7 +526,71 @@ class MainWindow(QMainWindow):
 
     def _subtitle(self, b: Build) -> str:
         top = sorted(((v, k) for k, v in b.abilities.items() if k in SCHOOLS and v), reverse=True)[:2]
-        return "\n".join([f"{b.level} уровень"] + [self.gd.name(k) for _v, k in top])
+        head = f"{b.level} уровень" + (" · из игры" if b.game_link else "")
+        return "\n".join([head] + [self.gd.name(k) for _v, k in top])
+
+    # ---------- live link with the game -------------------------------------------------------
+    def _game_party(self) -> list:
+        try:
+            return bridge.read_party(skill_ids=set(self.gd.skill_by_id), rules=self.rules)
+        except (OSError, ValueError):  # file being rewritten right now: next tick
+            return []
+
+    def _poll_game(self):
+        m = bridge.mtime()
+        if m == self._game_mtime:
+            return
+        self._game_mtime = m
+        if not any(h.game_link for h in self.heroes):
+            return
+        game = self._game_party()
+        if not game:
+            return
+        changed = bridge.sync(self.heroes, game)
+        if not changed:
+            return
+        for hero, _note in changed:
+            self.store.save(hero)
+            c = self.card_widgets.get(hero.id)
+            if c:
+                c.refresh(hero, self._subtitle(hero))
+        if self.build and any(hero is self.build for hero, _ in changed):
+            self.refresh()
+        self.notify("Из игры: " + "; ".join(f"{hero.name}: {note}" for hero, note in changed))
+
+    def open_mod_dialog(self):
+        from .mod_dialog import ModDialog
+        ModDialog(self).exec()
+
+    def toggle_game_link(self, hid: str):
+        hero = next((h for h in self.heroes if h.id == hid), None)
+        if not hero:
+            return
+        if hero.game_link:
+            hero.game_link = ""
+            self.store.save(hero)
+            self._update_card_for(hero)
+            self.notify(f"«{hero.name}» больше не обновляется из игры")
+            return
+        game = self._game_party()
+        if not game:
+            self.notify("Нет данных из игры: запустите игру с модом DOS2 Builder Bridge")
+            return
+        if not bridge.link_by_name(hero, game):
+            names = ", ".join(g.build.name for g in game)
+            self.notify(f"В игре нет героя «{hero.name}». Есть: {names}")
+            return
+        bridge.sync([hero], game)
+        self.store.save(hero)
+        self._update_card_for(hero)
+        if self.build is hero:
+            self.refresh()
+        self.notify(f"«{hero.name}» теперь обновляется из игры")
+
+    def _update_card_for(self, hero: Build):
+        c = self.card_widgets.get(hero.id)
+        if c:
+            c.refresh(hero, self._subtitle(hero))
 
     def _fill_cards(self):
         for c in self.card_widgets.values():
@@ -523,6 +602,7 @@ class MainWindow(QMainWindow):
             c.copy_requested.connect(self.duplicate)
             c.delete_requested.connect(self.delete)
             c.share_requested.connect(self.share_hero)
+            c.link_requested.connect(self.toggle_game_link)
             self.cards.insertWidget(self.cards.count() - 1, c)
             self.card_widgets[h.id] = c
             c.set_compact(self.side_compact)
@@ -578,7 +658,8 @@ class MainWindow(QMainWindow):
         self.select(chosen[0].build.id)
         self.tabs.setCurrentIndex(0)
         names = ", ".join(h.build.name for h in chosen)
-        self.notify(f"Загружено из сохранения: {names}")
+        where = "из игры (обновляются сами)" if chosen[0].build.game_link else "из сохранения"
+        self.notify(f"Загружено {where}: {names}")
 
     def share_hero(self, hid: str):
         from .share_dialog import ShareDialog

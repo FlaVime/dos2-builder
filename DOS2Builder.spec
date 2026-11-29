@@ -8,6 +8,8 @@ import os
 datas = [
     ("data/game/*.json", "data/game"),
     ("build/app.png", "."),
+    # the in-game mod (tools/build_mod.py), installed by the app's «Мод для игры» window
+    ("dist/DOS2Builder_Bridge.pak", "mod"),
 ]
 # Private build for a friend: set DOS2_BUNDLE_ASSETS=1 to put the game icons and font inside the exe.
 # Do not publish such a build: the icons and the Quadraat font belong to Larian.

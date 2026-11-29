@@ -1,0 +1,504 @@
+-- DOS2 Builder: hints in the character sheet tooltips (client side, read-only).
+-- Attributes, combat abilities and skills get a "DOS2 Builder" block: damage now and with +1 point,
+-- the real damage gain, and the best point to spend for the hero's main damage source.
+-- Numbers come from the game's own Game.Math, so they follow any hero, item and level.
+
+if DOS2B_CLIENT_LOADED then return end
+DOS2B_CLIENT_LOADED = true
+
+local DIR = "DOS2Builder/"
+local save = (Ext.IO and Ext.IO.SaveFile) or Ext.SaveFile
+
+-- Settings written by the DOS2 Builder app ("Мод для игры" window): Osiris Data/DOS2Builder/settings.json
+local DEFAULTS = {hints_attributes = true, hints_abilities = true, hints_skills = true, hints_best = true,
+    bridge_export = true, hints_report = false}
+local SETTINGS = {}
+local settingsAt = -1e9
+local function now()
+    local ok, t = pcall(function() return Ext.Utils.MonotonicTime() end)
+    if ok and type(t) == "number" then return t end
+    return 0  -- no clock: read once
+end
+local function setting(name)
+    if now() - settingsAt > 3000 then
+        settingsAt = now()
+        local load = (Ext.IO and Ext.IO.LoadFile) or Ext.LoadFile
+        local parse = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
+        local ok, text = pcall(load, DIR .. "settings.json")
+        if ok and type(text) == "string" and #text > 0 then
+            local ok2, t = pcall(parse, text)
+            if ok2 and type(t) == "table" then SETTINGS = t end
+        end
+    end
+    local v = SETTINGS[name]
+    if v == nil then return DEFAULTS[name] end
+    return v == true
+end
+
+local logLines = {}
+local function log(msg)
+    logLines[#logLines + 1] = tostring(msg)
+    if #logLines > 300 then table.remove(logLines, 1) end
+    pcall(save, DIR .. "client_log.txt", table.concat(logLines, "\n"))
+end
+
+local function get(obj, key)
+    if obj == nil then return nil end
+    local ok, v = pcall(function() return obj[key] end)
+    if ok then return v end
+    return nil
+end
+
+local function extra(name, default)
+    local v = get(Ext.ExtraData, name)
+    if type(v) == "number" then return v end
+    return default
+end
+
+local ATTR_RU = {Strength = "Сила", Finesse = "Ловкость", Intelligence = "Интеллект",
+    Constitution = "Телосложение", Memory = "Память", Wits = "Восприятие"}
+local GOOD = "#97FBFF"
+local BEST = "#F5D67A"
+
+local function color(text, c) return "<font color='" .. c .. "'>" .. text .. "</font>" end
+local function fmtPct(x) return string.format("%+.1f%%", x * 100) end
+local function round(x) return math.floor(x + 0.5) end
+
+-- The attribute a weapon scales with: its first attribute requirement (as Game.Math does).
+local function weaponAttribute(weapon)
+    local reqs = get(weapon, "Requirements")
+    local found = nil
+    if reqs ~= nil then
+        pcall(function()
+            for _, r in pairs(reqs) do
+                local name = get(r, "Requirement")
+                if name == "Strength" or name == "Finesse" or name == "Intelligence" then
+                    found = name
+                    break
+                end
+            end
+        end)
+    end
+    return found or "Strength"
+end
+
+-- damage type -> combat ability that boosts it (fallback when GetDamageBoostByType is missing)
+local TYPE_SCHOOL = {Physical = "WarriorLore", Fire = "FireSpecialist", Water = "WaterSpecialist",
+    Air = "AirSpecialist", Earth = "EarthSpecialist", Poison = "EarthSpecialist"}
+local loggedHero = {}
+local loggedBoost = {}
+
+-- School bonus for a damage type as a multiplier: the game's own GetDamageBoostByType, else our table.
+local function typeBoost(stats, dtype)
+    local ok, v = pcall(Game.Math.GetDamageBoostByType, stats, dtype)
+    if ok and type(v) == "number" then
+        if not loggedBoost[dtype] then
+            loggedBoost[dtype] = true
+            log("GetDamageBoostByType " .. tostring(dtype) .. " = " .. tostring(v))
+        end
+        -- a fraction (0.6) here; guard against a percent from another extender version
+        if v > 5 then v = v / 100 end
+        return 1 + v
+    end
+    local ability = TYPE_SCHOOL[tostring(dtype)]
+    local perPoint = extra("CombatAbilityDamageBonus", 5) / 100
+    return 1 + (ability and (get(stats, ability) or 0) * perPoint or 0)
+end
+
+-- One weapon: damage summed over damage types (unrounded), optionally "trying on" a point:
+--   mod.ab     extra to the weapon multiplier (attribute or weapon ability: +5% each)
+--   mod.dtype  a damage type whose school bonus goes up by mod.school (Warfare, elemental schools)
+local function oneWeapon(stats, weapon, tag, mod)
+    local M = Game.Math
+    local okB, base = pcall(M.ComputeBaseWeaponDamage, weapon)
+    local okC, cur = pcall(M.CalculateWeaponScaledDamageRanges, stats, weapon)
+    if not okB or type(base) ~= "table" or not okC or type(cur) ~= "table" then
+        log("weapon damage failed: " .. tostring(okB and "" or base) .. " / " .. tostring(okC and "" or cur))
+        return nil
+    end
+    local mn, mx = 0, 0
+    local dbg = {}
+    for dtype, c in pairs(cur) do
+        local cmin, cmax = get(c, "Min") or c[1] or 0, get(c, "Max") or c[2] or 0
+        local b = base[dtype]
+        local bmin = b and (get(b, "Min") or b[1]) or 0
+        local ab = (bmin > 0) and cmin / bmin or 1
+        local up = 1
+        if mod and mod.ab and ab > 0 then up = (ab + mod.ab) / ab end
+        local school = typeBoost(stats, dtype)
+        local t = tostring(dtype)
+        if mod and mod.dtype and (t == mod.dtype or (mod.dtype == "Earth" and t == "Poison")) then
+            school = school + mod.school
+        end
+        mn, mx = mn + cmin * up * school, mx + cmax * up * school
+        dbg[#dbg + 1] = string.format("%s cur %.0f-%.0f x%.3f", t, cmin, cmax, school)
+    end
+    local name = tostring(get(stats, "Name")) .. " " .. tag
+    if not mod and not loggedHero[name] then
+        loggedHero[name] = true
+        log("damage " .. name .. ": " .. table.concat(dbg, "; ") .. string.format(" => %.1f-%.1f", mn, mx))
+    end
+    return mn, mx
+end
+
+local function isOffhandWeapon(off)
+    return off ~= nil and get(off, "ItemType") == "Weapon" and get(off, "WeaponType") ~= "Shield"
+end
+
+-- Weapon damage as the character sheet shows it: main hand plus the off-hand weapon when dual wielding
+-- (the game's DualWieldingDamagePenalty). mod as in oneWeapon; mod.attr limits an attribute point
+-- to the weapons that scale with that attribute.
+local function weaponDamage(stats, mod)
+    local weapon = get(stats, "MainWeapon")
+    if weapon == nil or Game == nil or Game.Math == nil then return nil end
+    local function modFor(w)
+        if mod and mod.attr and weaponAttribute(w) ~= mod.attr then return nil end
+        return mod
+    end
+    local mn, mx = oneWeapon(stats, weapon, "main", modFor(weapon))
+    if mn == nil then return nil end
+    local off = get(stats, "OffHandWeapon")
+    if isOffhandWeapon(off) then
+        local omn, omx = oneWeapon(stats, off, "off", modFor(off))
+        if omn then
+            local pen = extra("DualWieldingDamagePenalty", 0.5)
+            mn, mx = mn + omn * pen, mx + omx * pen
+        end
+    end
+    return mn, mx
+end
+
+-- Real gain of a "tried on" point for the weapon: (damage with it) / (damage now) - 1.
+local function weaponGain(stats, mod)
+    local mn, mx = weaponDamage(stats, nil)
+    if not mn or mn + mx <= 0 then return nil end
+    local nmn, nmx = weaponDamage(stats, mod)
+    return (nmn + nmx) / (mn + mx) - 1, mn, mx, nmn, nmx
+end
+
+-- Spells: damage = base * (1 + (Int - 10) * 5%) * (1 + school bonus); +1 point raises one of the two parts.
+local function spellAttrGain(stats)
+    local int = get(stats, "Intelligence") or 10
+    local step = extra("DamageBoostFromAttribute", 0.05)
+    return step / (1 + (int - extra("AttributeBaseValue", 10)) * step)
+end
+
+local function schoolGain(stats, ability)
+    local perPoint = extra("CombatAbilityDamageBonus", 5) / 100
+    return perPoint / (1 + (get(stats, ability) or 0) * perPoint)
+end
+
+local WEAPON_SCHOOLS = {"WarriorLore", "RangerLore", "RogueLore"}
+local MAGIC_SCHOOLS = {"FireSpecialist", "WaterSpecialist", "AirSpecialist", "EarthSpecialist", "Necromancy"}
+local SCHOOL_TYPE = {WarriorLore = "Physical", FireSpecialist = "Fire", WaterSpecialist = "Water",
+    AirSpecialist = "Air", EarthSpecialist = "Earth"}
+local WEAPON_ABILITIES = {SingleHanded = true, TwoHanded = true, Ranged = true, DualWielding = true}
+local ABILITY_RU = {WarriorLore = "Военное дело", RangerLore = "Мастерство охоты", RogueLore = "Искусство убийства",
+    SingleHanded = "Одноручное", TwoHanded = "Двуручное", Ranged = "Дальний бой", DualWielding = "Два оружия",
+    FireSpecialist = "Пирокинетика", WaterSpecialist = "Гидрософистика", AirSpecialist = "Аэротеургия",
+    EarthSpecialist = "Геомантия", Necromancy = "Некромантия", Summoning = "Призывание",
+    Polymorph = "Превращение", Leadership = "Лидерство", Perseverance = "Стойкость", PainReflection = "Возмездие"}
+
+-- Where does this hero's damage come from? Judged by the highest school; returns source, main magic school.
+local function mainSource(stats)
+    local weapon = get(stats, "MainWeapon")
+    local w, m, best = 0, 0, nil
+    for _, a in ipairs(WEAPON_SCHOOLS) do w = math.max(w, get(stats, a) or 0) end
+    for _, a in ipairs(MAGIC_SCHOOLS) do
+        local v = get(stats, a) or 0
+        if v > m then m, best = v, a end
+    end
+    local summ = get(stats, "Summoning") or 0
+    if summ > w and summ > m then return "summons" end
+    if weapon ~= nil and weaponAttribute(weapon) == "Intelligence" then return "spells", best end
+    if m > w then return "spells", best end
+    return "weapon"
+end
+
+-- The weapon ability the game uses for the equipped weapons (Two-Handed, Ranged, Dual Wielding...).
+local function weaponAbility(stats)
+    local weapon = get(stats, "MainWeapon")
+    if weapon == nil then return nil end
+    local ok, a = pcall(Game.Math.GetWeaponAbility, stats, weapon)
+    if ok and a ~= nil then return tostring(a) end
+    return nil
+end
+
+-- Best single point for damage among attributes and combat abilities: name, gain, kind, source.
+local function bestPoint(stats)
+    local source, mainSchool = mainSource(stats)
+    if source == "summons" then return nil, 0, "summons", source end
+    local best, gain, kind = nil, 0, nil
+    local function try(name, g, k)
+        if g and g > gain then best, gain, kind = name, g, k end
+    end
+    if source == "spells" then
+        try("Intelligence", spellAttrGain(stats), "attr")
+        if mainSchool then try(mainSchool, schoolGain(stats, mainSchool), "ability") end
+        return best, gain, kind, source
+    end
+    local weapon = get(stats, "MainWeapon")
+    if weapon ~= nil then
+        local step = extra("DamageBoostFromAttribute", 0.05)
+        local a = weaponAttribute(weapon)
+        try(a, (weaponGain(stats, {ab = step, attr = a})), "attr")
+        local wa = weaponAbility(stats)
+        if wa and WEAPON_ABILITIES[wa] then try(wa, (weaponGain(stats, {ab = step})), "ability") end
+        local perPoint = extra("CombatAbilityDamageBonus", 5) / 100
+        for school, dtype in pairs(SCHOOL_TYPE) do
+            try(school, (weaponGain(stats, {dtype = dtype, school = perPoint})), "ability")
+        end
+    end
+    return best, gain, kind, source
+end
+
+local function pointName(name)
+    return ATTR_RU[name] or ABILITY_RU[name] or name
+end
+
+local function bestLine(stats, current)
+    if not setting("hints_best") then return nil end
+    local best, gain, kind, source = bestPoint(stats)
+    if source == "summons" then
+        return "Урон призванных существ растёт от " .. color("Призывания", BEST) .. ", а не от атрибутов"
+    end
+    if not best then return nil end
+    local what = source == "spells" and "заклинания" or "оружие"
+    if best == current then
+        return color("Это лучшее вложение для урона сейчас (" .. what .. ")", BEST)
+    end
+    return "Лучшее вложение для урона: " .. color(pointName(best), BEST) .. " (" .. what .. ", " .. fmtPct(gain) .. ")"
+end
+
+local function weaponLines(lines, g, mn, mx, nmn, nmx)
+    if not g then return end
+    lines[#lines + 1] = string.format("+1: урон оружия %d-%d, станет %d-%d", round(mn), round(mx), round(nmn), round(nmx))
+    lines[#lines + 1] = "реальный прирост урона: " .. color(fmtPct(g), BEST)
+end
+
+local function attributeLines(character, attr)
+    local stats = get(character, "Stats")
+    if stats == nil then return {} end
+    local lines = {}
+    local weapon = get(stats, "MainWeapon")
+    local off = get(stats, "OffHandWeapon")
+    local step = extra("DamageBoostFromAttribute", 0.05)
+    if weapon ~= nil and (attr == weaponAttribute(weapon) or (isOffhandWeapon(off) and attr == weaponAttribute(off))) then
+        weaponLines(lines, weaponGain(stats, {ab = step, attr = attr}))
+    end
+    if attr == "Intelligence" then
+        lines[#lines + 1] = "+1: урон заклинаний, реальный прирост: " .. color(fmtPct(spellAttrGain(stats)), BEST)
+    elseif attr == "Constitution" then
+        local maxVit = get(stats, "MaxVitality") or 0
+        local con = get(stats, "Constitution") or 10
+        local per = extra("VitalityBoostFromAttribute", 0.07)
+        local gain = maxVit * per / (1 + (con - extra("AttributeBaseValue", 10)) * per)
+        lines[#lines + 1] = string.format("+1: около +%d здоровья", round(gain))
+    end
+    local b = bestLine(stats, attr)
+    if b then lines[#lines + 1] = b end
+    return lines
+end
+
+local function abilityLines(character, ability)
+    local stats = get(character, "Stats")
+    if stats == nil or ABILITY_RU[ability] == nil then return {} end
+    local lines = {}
+    local step = extra("DamageBoostFromAttribute", 0.05)
+    local perPoint = extra("CombatAbilityDamageBonus", 5) / 100
+    if WEAPON_ABILITIES[ability] then
+        if weaponAbility(stats) == ability then
+            weaponLines(lines, weaponGain(stats, {ab = step}))
+        else
+            lines[#lines + 1] = "Не влияет на урон оружия, которое сейчас в руках"
+        end
+    elseif SCHOOL_TYPE[ability] then
+        local g = weaponGain(stats, {dtype = SCHOOL_TYPE[ability], school = perPoint})
+        if g and g > 0.0005 then
+            lines[#lines + 1] = "+1: урон оружия, реальный прирост: " .. color(fmtPct(g), BEST)
+        end
+        local what = ability == "WarriorLore" and "физические навыки" or "заклинания этой школы"
+        lines[#lines + 1] = "+1: " .. what .. ", реальный прирост: " .. color(fmtPct(schoolGain(stats, ability)), BEST)
+    elseif ability == "Necromancy" then
+        lines[#lines + 1] = "+1: заклинания этой школы, реальный прирост: " .. color(fmtPct(schoolGain(stats, ability)), BEST)
+    end
+    local b = bestLine(stats, ability)
+    if b then lines[#lines + 1] = b end
+    return lines
+end
+
+-- skill stats "Ability" -> the combat ability that boosts it
+local SKILL_SCHOOL = {Fire = "FireSpecialist", Water = "WaterSpecialist", Air = "AirSpecialist",
+    Earth = "EarthSpecialist", Death = "Necromancy", Warrior = "WarriorLore"}
+
+-- Skills: how much +1 Intelligence or +1 in the skill's school adds to its damage.
+local function skillLines(character, skillId)
+    local stats = get(character, "Stats")
+    if stats == nil then return {} end
+    local M = Game.Math
+    local getStat = (Ext.Stats and Ext.Stats.Get) or Ext.GetStat
+    local okS, skill = pcall(getStat, skillId)
+    if not okS or skill == nil then return {} end
+    if get(skill, "UseWeaponDamage") == "Yes" then return {} end
+    local okR, ranges = pcall(M.GetSkillDamageRange, stats, skill)
+    local okA, scale = pcall(M.GetSkillAttributeDamageScale, skill, stats)
+    if not okR or type(ranges) ~= "table" then
+        log("skill " .. tostring(skillId) .. ": GetSkillDamageRange failed " .. tostring(ranges))
+        return {}
+    end
+    -- GetSkillDamageRange already includes the school bonus (checked against Fane's tooltips: within 1%),
+    -- and the game shows the damage itself, so we only add what it does not show: the gain per point.
+    local total = 0
+    for _, r in pairs(ranges) do
+        total = total + (get(r, "Min") or r[1] or 0) + (get(r, "Max") or r[2] or 0)
+    end
+    if total <= 0 then return {} end
+    local lines = {}
+    if okA and type(scale) == "number" and scale > 0 then
+        local attr = "Intelligence"
+        lines[#lines + 1] = "+1 " .. ATTR_RU[attr] .. ": урон " .. color(fmtPct(extra("DamageBoostFromAttribute", 0.05) / scale), BEST)
+    end
+    local school = SKILL_SCHOOL[tostring(get(skill, "Ability"))]
+    if school then
+        lines[#lines + 1] = "+1 " .. ABILITY_RU[school] .. ": урон " .. color(fmtPct(schoolGain(stats, school)), BEST)
+    end
+    return lines
+end
+
+-- Our block: one tooltip element with a gold header, or appended to a description element if that fails.
+local function addBlock(tooltip, lines, descType)
+    if #lines == 0 then return end
+    local text = color("DOS2 Builder", BEST) .. "<br>" .. color(table.concat(lines, "<br>"), GOOD)
+    if descType == nil then
+        local ok = pcall(function() tooltip:AppendElement({Type = "StatsPercentageBoost", Label = text}) end)
+        if ok then return end
+        descType = "StatsDescription"
+    elseif descType == "SkillDescription" then
+        -- a second description element at the end of the skill tooltip, below properties and range
+        local ok = pcall(function() tooltip:AppendElement({Type = "SkillDescription", Label = text}) end)
+        if ok then return end
+    end
+    local okD, err = pcall(function()
+        local desc = tooltip:GetElement(descType)
+        desc.Label = desc.Label .. "<br><br>" .. text
+    end)
+    if not okD then log("could not add to tooltip (" .. tostring(descType) .. "): " .. tostring(err)) end
+end
+
+local seen = {}
+local function logLayout(kind, key, tooltip)
+    local id = kind .. ":" .. key
+    if seen[id] then return end
+    seen[id] = true
+    log(kind .. " tooltip: " .. key)
+    pcall(function()
+        for i, el in pairs(tooltip.Data) do
+            local parts = {}
+            for k, v in pairs(el) do
+                if type(v) ~= "table" then parts[#parts + 1] = tostring(k) .. "=" .. tostring(v):sub(1, 60) end
+            end
+            log("   [" .. tostring(i) .. "] " .. table.concat(parts, " | "))
+        end
+    end)
+end
+
+local function guarded(kind, fn, character, key, tooltip, descType)
+    logLayout(kind, key, tooltip)
+    local ok, lines = pcall(fn, character, key)
+    if not ok then
+        log(kind .. " hint failed for " .. key .. ": " .. tostring(lines))
+        return
+    end
+    addBlock(tooltip, lines, descType)
+end
+
+local function onStatTooltip(character, stat, tooltip)
+    if not setting("hints_attributes") then return end
+    local key = tostring(stat)
+    if ATTR_RU[key] == nil then return end
+    guarded("stat", attributeLines, character, key, tooltip)
+end
+
+local function onAbilityTooltip(character, ability, tooltip)
+    if not setting("hints_abilities") then return end
+    guarded("ability", abilityLines, character, tostring(ability), tooltip)
+end
+
+local function onSkillTooltip(character, skill, tooltip)
+    if not setting("hints_skills") then return end
+    guarded("skill", skillLines, character, tostring(skill), tooltip, "SkillDescription")
+end
+
+local registered = false
+local function register()
+    if registered then return end
+    local ok, err = pcall(function() Game.Tooltip.RegisterListener("Stat", nil, onStatTooltip) end)
+    registered = ok
+    log(ok and "tooltip listener registered" or ("tooltip register failed: " .. tostring(err)))
+    if ok then
+        local okA, errA = pcall(function() Game.Tooltip.RegisterListener("Ability", nil, onAbilityTooltip) end)
+        if not okA then log("ability listener failed: " .. tostring(errA)) end
+        local okS, errS = pcall(function() Game.Tooltip.RegisterListener("Skill", nil, onSkillTooltip) end)
+        if not okS then log("skill listener failed: " .. tostring(errS)) end
+    end
+end
+
+-- The host sends the party; save it here too, so the builder works on every player's PC.
+local REPORT_ABILITIES = {"WarriorLore", "RangerLore", "RogueLore", "SingleHanded", "TwoHanded", "Ranged",
+    "DualWielding", "FireSpecialist", "WaterSpecialist", "AirSpecialist", "EarthSpecialist", "Necromancy",
+    "Summoning"}
+local ATTR_ORDER = {"Strength", "Finesse", "Intelligence", "Constitution", "Memory", "Wits"}
+
+local function strip(s) return (s:gsub("<[^>]+>", "")) end
+
+-- Every hint for every hero, written once per party update: a check without hovering anything.
+local function writeReport(payload)
+    local okJ, data = pcall(Ext.Json.Parse, payload)
+    if not okJ or type(data) ~= "table" then return end
+    local getChar = (Ext.Entity and Ext.Entity.GetCharacter) or Ext.GetCharacter
+    local out = {}
+    for _, h in ipairs(data.heroes or {}) do
+        local okC, ch = pcall(getChar, h.guid)
+        out[#out + 1] = "== " .. tostring(h.name)
+        if okC and ch then
+            for _, a in ipairs(ATTR_ORDER) do
+                local ok, lines = pcall(attributeLines, ch, a)
+                out[#out + 1] = "  " .. ATTR_RU[a] .. ": " .. (ok and strip(table.concat(lines, " | ")) or ("ERROR " .. tostring(lines)))
+            end
+            for _, a in ipairs(REPORT_ABILITIES) do
+                local ok, lines = pcall(abilityLines, ch, a)
+                out[#out + 1] = "  " .. ABILITY_RU[a] .. ": " .. (ok and strip(table.concat(lines, " | ")) or ("ERROR " .. tostring(lines)))
+            end
+        else
+            out[#out + 1] = "  character not found on this client: " .. tostring(ch)
+        end
+    end
+    pcall(save, DIR .. "hints_report.txt", table.concat(out, "\n"))
+end
+
+local lastPayload = nil
+local function onParty(_, payload)
+    if type(payload) == "string" and #payload > 2 and payload ~= lastPayload then
+        lastPayload = payload
+        pcall(save, DIR .. "party.json", payload)
+        if setting("hints_report") then
+            local ok, err = pcall(writeReport, payload)
+            if not ok then log("report failed: " .. tostring(err)) end
+        end
+    end
+end
+local okNet = pcall(Ext.RegisterNetListener, "DOS2B_Party", onParty)
+if not okNet then
+    okNet = pcall(function()
+        Ext.Events.NetMessageReceived:Subscribe(function(e)
+            if e.Channel == "DOS2B_Party" then onParty(e.Channel, e.Payload) end
+        end)
+    end)
+end
+log(okNet and "party listener registered" or "party listener failed")
+
+register()
+if not registered and Ext.Events and Ext.Events.SessionLoaded then
+    Ext.Events.SessionLoaded:Subscribe(register)
+end
+log("DOS2 Builder client loaded")

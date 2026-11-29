@@ -86,7 +86,7 @@ class Pak:
             if self.version == 13:
                 off, disk, unc, part, flags, _crc = struct.unpack("<IIIIII", rec[256:280])
             elif self.version >= 18:
-                off_lo, off_hi, part, flags, _k, disk, unc = struct.unpack("<IHBBBII", rec[256:271] + b"\0")[:7]
+                off_lo, off_hi, part, flags, disk, unc = struct.unpack("<IHBBII", rec[256:272])
                 off = off_lo | (off_hi << 32)
             else:  # 15/16
                 off, disk, unc, part, flags, _crc, _u = struct.unpack("<QQQIIII", rec[256:296])

@@ -1,0 +1,338 @@
+-- DOS2 Builder bridge (server side). Read-only: never changes the game state.
+-- Writes the party to <Documents>/Larian Studios/Divinity Original Sin 2 Definitive Edition/Osiris Data/DOS2Builder/
+
+if DOS2B_LOADED then return end
+DOS2B_LOADED = true
+local print_ = (Ext.Utils and Ext.Utils.Print) or Ext.Print or print
+print_("[DOS2Builder] bootstrap start")
+
+local DIR = "DOS2Builder/"
+local TIMER = "DOS2B_Export"
+local PERIOD = 2000
+
+local save = (Ext.IO and Ext.IO.SaveFile) or Ext.SaveFile
+local json = (Ext.Json and Ext.Json.Stringify) or Ext.JsonStringify
+local getChar = (Ext.Entity and Ext.Entity.GetCharacter) or Ext.GetCharacter
+local getItem = (Ext.Entity and Ext.Entity.GetItem) or Ext.GetItem
+
+-- Settings written by the DOS2 Builder app ("Мод для игры" window): Osiris Data/DOS2Builder/settings.json
+local DEFAULTS = {hints_attributes = true, hints_abilities = true, hints_skills = true, hints_best = true,
+    bridge_export = true, hints_report = false}
+local SETTINGS = {}
+local settingsAt = -1e9
+local function now()
+    local ok, t = pcall(function() return Ext.Utils.MonotonicTime() end)
+    if ok and type(t) == "number" then return t end
+    return 0  -- no clock: read once
+end
+local function setting(name)
+    if now() - settingsAt > 3000 then
+        settingsAt = now()
+        local load = (Ext.IO and Ext.IO.LoadFile) or Ext.LoadFile
+        local parse = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
+        local ok, text = pcall(load, DIR .. "settings.json")
+        if ok and type(text) == "string" and #text > 0 then
+            local ok2, t = pcall(parse, text)
+            if ok2 and type(t) == "table" then SETTINGS = t end
+        end
+    end
+    local v = SETTINGS[name]
+    if v == nil then return DEFAULTS[name] end
+    return v == true
+end
+
+local logLines = {}
+local function log(msg)
+    logLines[#logLines + 1] = tostring(msg)
+    if #logLines > 200 then table.remove(logLines, 1) end
+    pcall(save, DIR .. "log.txt", table.concat(logLines, "\n"))
+end
+
+-- Safe field access: userdata throws on unknown properties.
+local function get(obj, key)
+    if obj == nil then return nil end
+    local ok, v = pcall(function() return obj[key] end)
+    if ok then return v end
+    return nil
+end
+
+local function plain(v)
+    local t = type(v)
+    if t == "number" or t == "string" or t == "boolean" then return v end
+    return nil
+end
+
+local ATTRIBUTES = {"Strength", "Finesse", "Intelligence", "Constitution", "Memory", "Wits"}
+local ABILITIES = {
+    "WarriorLore", "RangerLore", "RogueLore", "SingleHanded", "TwoHanded", "PainReflection", "Ranged", "Shield",
+    "Reflexes", "PhysicalArmorMastery", "MagicArmorMastery", "VitalityMastery", "Sourcery", "FireSpecialist",
+    "WaterSpecialist", "AirSpecialist", "EarthSpecialist", "Necromancy", "Summoning", "Polymorph", "Telekinesis",
+    "Repair", "Sneaking", "Pickpocket", "Thievery", "Loremaster", "Crafting", "Barter", "Charm", "Intimidate",
+    "Reason", "Persuasion", "Leadership", "Luck", "DualWielding", "Wand", "Perseverance"}
+local DERIVED = {
+    "Level", "Experience", "Vitality", "MaxVitality", "CurrentArmor", "MaxArmor", "CurrentMagicArmor",
+    "MaxMagicArmor", "Accuracy", "Dodge", "CriticalChance", "Initiative", "Movement", "MovementSpeedBoost",
+    "Sight", "Hearing", "APMaximum", "APStart", "APRecovery", "DamageBoost", "Weight",
+    "FireResistance", "WaterResistance", "AirResistance", "EarthResistance", "PoisonResistance",
+    "PhysicalResistance", "PiercingResistance", "ShadowResistance", "CustomResistance", "LifeSteal"}
+local SLOTS = {"Helmet", "Breast", "Leggings", "Weapon", "Shield", "Ring", "Belt", "Boots", "Gloves", "Amulet",
+    "Ring2"}
+
+local TALENTS = {
+    "ItemMovement", "ItemCreation", "Flanking", "AttackOfOpportunity", "Backstab", "Trade", "Lockpick",
+    "ChanceToHitRanged", "ChanceToHitMelee", "Damage", "ActionPoints", "ActionPoints2", "Criticals",
+    "IncreasedArmor", "Sight", "ResistFear", "ResistKnockdown", "ResistStun", "ResistPoison", "ResistSilence",
+    "ResistDead", "Carry", "Throwing", "Repair", "ExpGain", "ExtraStatPoints", "ExtraSkillPoints", "Durability",
+    "Awareness", "Vitality", "FireSpells", "WaterSpells", "AirSpells", "EarthSpells", "Charm", "Intimidate",
+    "Reason", "Luck", "Initiative", "InventoryAccess", "AvoidDetection", "AnimalEmpathy", "Escapist",
+    "StandYourGround", "SurpriseAttack", "LightStep", "ResurrectToFullHealth", "Scientist", "Raistlin",
+    "MrKnowItAll", "WhatARush", "FaroutDude", "Leech", "ElementalAffinity", "FiveStarRestaurant", "Bully",
+    "ElementalRanger", "LightningRod", "Politician", "WeatherProof", "LoneWolf", "Zombie", "Demon", "IceKing",
+    "Courageous", "GoldenMage", "WalkItOff", "FolkDancer", "SpillNoBlood", "Stench", "Kickstarter",
+    "WarriorLoreNaturalArmor", "WarriorLoreNaturalHealth", "WarriorLoreNaturalResistance",
+    "RangerLoreArrowRecover", "RangerLoreEvasionBonus", "RangerLoreRangedAPBonus", "RogueLoreDaggerAPBonus",
+    "RogueLoreDaggerBackStab", "RogueLoreMovementBonus", "RogueLoreHoldResistance", "NoAttackOfOpportunity",
+    "WarriorLoreGrenadeRange", "RogueLoreGrenadePrecision", "WandCharge", "DualWieldingDodging",
+    "Human_Inventive", "Human_Civil", "Elf_Lore", "Elf_CorpseEating", "Dwarf_Sturdy", "Dwarf_Sneaking",
+    "Lizard_Resistance", "Lizard_Persuasion", "Perfectionist", "Executioner", "ViolentMagic", "QuickStep",
+    "Quest_SpidersKiss_Str", "Quest_SpidersKiss_Int", "Quest_SpidersKiss_Per", "Quest_SpidersKiss_Null",
+    "Memory", "Quest_TradeSecrets", "Quest_GhostTree", "BeastMaster", "LivingArmor", "Torturer", "Ambidextrous",
+    "Unstable", "ResurrectExtraHealth", "NaturalConductor", "Quest_Rooted", "PainDrinker", "DeathfogResistant",
+    "Sourcerer", "Rager", "Elementalist", "Sadist", "Haymaker", "Gladiator", "Indomitable", "WildMag",
+    "Jitterbug", "Soulcatcher", "MasterThief", "GreedyVessel", "MagicCycles"}
+
+-- Talents the character has right now (own + granted by items): OR over Stats.DynamicStats.
+local function readTalents(stats)
+    local out = {}
+    local dyn = get(stats, "DynamicStats")
+    for _, name in ipairs(TALENTS) do
+        local key = "TALENT_" .. name
+        local has = get(stats, key) == true
+        if not has and dyn ~= nil then
+            pcall(function()
+                for _, ds in pairs(dyn) do
+                    if get(ds, key) == true then has = true break end
+                end
+            end)
+        end
+        if has then out[#out + 1] = name end
+    end
+    return out
+end
+
+local function readStats(stats)
+    local out = {attributes = {}, abilities = {}, derived = {}}
+    for _, k in ipairs(ATTRIBUTES) do out.attributes[k] = plain(get(stats, k)) end
+    for _, k in ipairs(ABILITIES) do out.abilities[k] = plain(get(stats, k)) end
+    for _, k in ipairs(DERIVED) do out.derived[k] = plain(get(stats, k)) end
+    return out
+end
+
+local function readList(v)
+    if v == nil then return nil end
+    local out = {}
+    local ok = pcall(function()
+        for i, x in pairs(v) do out[#out + 1] = plain(x) end
+    end)
+    if ok then return out end
+    return nil
+end
+
+local function readUpgrade(ch)
+    local pu = get(ch, "PlayerUpgrade")
+    if pu == nil then return nil end
+    return {
+        Attributes = readList(get(pu, "Attributes")),
+        Abilities = readList(get(pu, "Abilities")),
+        Talents = readList(get(pu, "Talents")),
+        AttributePoints = plain(get(pu, "AttributePoints")),
+        CombatAbilityPoints = plain(get(pu, "CombatAbilityPoints")),
+        CivilAbilityPoints = plain(get(pu, "CivilAbilityPoints")),
+        TalentPoints = plain(get(pu, "TalentPoints")),
+    }
+end
+
+local function readSkills(ch)
+    local out = {}
+    local mgr = get(ch, "SkillManager")
+    local skills = get(mgr, "Skills")
+    if skills == nil then return out end
+    pcall(function()
+        for id, s in pairs(skills) do
+            out[#out + 1] = {
+                id = tostring(id),
+                learned = plain(get(s, "IsLearned")),
+                activated = plain(get(s, "IsActivated")),
+                zeroMemory = plain(get(s, "ZeroMemory")),
+            }
+        end
+    end)
+    return out
+end
+
+local function readItem(guid)
+    local it = getItem(guid)
+    if it == nil then return nil end
+    local st = get(it, "Stats")
+    local gen = get(it, "Generation")
+    local boosts = readList(get(gen, "Boosts")) or {}
+    -- runes and other named boosts live in the item's dynamic stats
+    local named = {}
+    pcall(function()
+        for i, ds in pairs(get(st, "DynamicStats") or {}) do
+            local bn = plain(get(ds, "BoostName"))
+            if bn and bn ~= "" then named[#named + 1] = bn end
+        end
+    end)
+    return {
+        guid = guid,
+        statsId = plain(get(it, "StatsId")),
+        name = plain(get(it, "DisplayName")) or plain(get(it, "CustomDisplayName")),
+        level = plain(get(st, "Level")),
+        rarity = plain(get(st, "ItemTypeReal")),
+        slot = plain(get(st, "ItemSlot")),
+        twoHanded = plain(get(st, "IsTwoHanded")),
+        generated = gen ~= nil,
+        genBase = plain(get(gen, "Base")),
+        genRarity = plain(get(gen, "ItemType")),
+        boosts = boosts,
+        namedBoosts = named,
+        nameRef = {
+            LevelGroupIndex = plain(get(st, "LevelGroupIndex")),
+            NameGroupIndex = plain(get(st, "NameGroupIndex")),
+            NameIndex = plain(get(st, "NameIndex")),
+            NameCool = plain(get(st, "NameCool")),
+        },
+    }
+end
+
+local function readEquipment(guid)
+    local out = {}
+    for _, slot in ipairs(SLOTS) do
+        local ok, item = pcall(Osi.CharacterGetEquippedItem, guid, slot)
+        if ok and item ~= nil then
+            local ok2, data = pcall(readItem, item)
+            out[slot] = ok2 and data or {guid = item, error = tostring(data)}
+        end
+    end
+    return out
+end
+
+local function displayName(guid, ch)
+    local n = plain(get(ch, "DisplayName"))
+    if n then return n end
+    local ok, _, name = pcall(Osi.CharacterGetDisplayName, guid)
+    if ok and name then return name end
+    return guid
+end
+
+local function players()
+    local out = {}
+    local ok, rows = pcall(function() return Osi.DB_IsPlayer:Get(nil) end)
+    if ok and rows then
+        for _, r in pairs(rows) do out[#out + 1] = r[1] end
+    else
+        log("DB_IsPlayer failed: " .. tostring(rows))
+    end
+    return out
+end
+
+local function readHero(guid)
+    local ch = getChar(guid)
+    if ch == nil then return nil end
+    local hero = {guid = guid, name = displayName(guid, ch)}
+    local stats = get(ch, "Stats")
+    local s = readStats(stats)
+    hero.attributes, hero.abilities, hero.derived = s.attributes, s.abilities, s.derived
+    hero.talents = readTalents(stats)
+    hero.baseAttributes = {}
+    for _, k in ipairs(ATTRIBUTES) do hero.baseAttributes[k] = plain(get(stats, "Base" .. k)) end
+    local cd = get(ch, "PlayerCustomData")
+    hero.race = plain(get(cd, "Race"))
+    hero.origin = plain(get(cd, "OriginName"))
+    hero.icon = plain(get(cd, "Icon"))
+    hero.upgrade = readUpgrade(ch)
+    hero.skills = readSkills(ch)
+    hero.equipment = readEquipment(guid)
+    return hero
+end
+
+local lastText = nil
+local dumped = false
+
+local function dump(guid)
+    local ch = getChar(guid)
+    local opts = {Beautify = true, StringifyInternalTypes = true, IterateUserdata = true,
+        AvoidRecursion = true, LimitDepth = 4, LimitArrayElements = 60}
+    local ok, text = pcall(json, ch, opts)
+    if not ok then text = "character dump failed: " .. tostring(text) end
+    save(DIR .. "dump_character.json", text)
+    local okS, textS = pcall(json, get(ch, "Stats"), opts)
+    save(DIR .. "dump_stats.json", okS and textS or ("stats dump failed: " .. tostring(textS)))
+    local okW, w = pcall(Osi.CharacterGetEquippedItem, guid, "Weapon")
+    if okW and w then
+        local okI, textI = pcall(json, getItem(w), opts)
+        save(DIR .. "dump_weapon.json", okI and textI or ("weapon dump failed: " .. tostring(textI)))
+    end
+    log("dump written for " .. guid)
+end
+
+local function export(reason)
+    local heroes = {}
+    for _, guid in ipairs(players()) do
+        local ok, hero = pcall(readHero, guid)
+        if ok and hero then
+            heroes[#heroes + 1] = hero
+        else
+            log("hero " .. tostring(guid) .. " failed: " .. tostring(hero))
+        end
+    end
+    local text = json({format = 3, heroes = heroes}, {Beautify = true})
+    if text ~= lastText then
+        lastText = text
+        save(DIR .. "party.json", text)
+        log("party.json written (" .. reason .. ", " .. #heroes .. " heroes)")
+        -- send it to the other players too, so their builder sees the party (the client part saves it)
+        local compact = json({format = 3, heroes = heroes})
+        local sent = pcall(function() Ext.Net.BroadcastMessage("DOS2B_Party", compact) end)
+        if not sent then sent = pcall(Ext.BroadcastMessage, "DOS2B_Party", compact) end
+        if not sent then log("broadcast failed") end
+    end
+    if not dumped and heroes[1] then
+        dumped = true
+        local ok, err = pcall(dump, heroes[1].guid)
+        if not ok then log("dump failed: " .. tostring(err)) end
+    end
+end
+
+local function safeExport(reason)
+    if not setting("bridge_export") then return end
+    local ok, err = pcall(export, reason)
+    if not ok then log("export failed: " .. tostring(err)) end
+end
+
+local function startTimer()
+    pcall(Osi.TimerCancel, TIMER)
+    pcall(Osi.TimerLaunch, TIMER, PERIOD)
+end
+
+Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
+    if name == TIMER then
+        safeExport("timer")
+        startTimer()
+    end
+end)
+Ext.Osiris.RegisterListener("GameStarted", 2, "after", function()
+    lastText = nil
+    safeExport("game started")
+    startTimer()
+end)
+Ext.Osiris.RegisterListener("SavegameLoaded", 4, "after", function()
+    lastText = nil
+    startTimer()
+end)
+Ext.Osiris.RegisterListener("CharacterLeveledUp", 1, "after", function() safeExport("level up") end)
+Ext.Osiris.RegisterListener("ItemEquipped", 2, "after", function() safeExport("equip") end)
+Ext.Osiris.RegisterListener("ItemUnEquipped", 2, "after", function() safeExport("unequip") end)
+
+log("DOS2 Builder bridge loaded")
