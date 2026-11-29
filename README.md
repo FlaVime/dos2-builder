@@ -22,6 +22,7 @@ Plan a hero's attributes, abilities, talents, skills and gear, and see the damag
 - 💾 Import from saves. Pick a `.lsv` save and bring your party over with their stats, talents, skills and gear.
 - 🔗 Share builds as a short text code for chat, or as a `.dos2hero` file.
 - 🎮 In-game overlay. `Ctrl+Shift+B` shows or hides the window over the game, with "stay on top" and opacity. The game has to run in windowed or borderless mode.
+- 🧩 In-game mod (DOS2 Builder Bridge). Hints right in the game's tooltips, and a live link that keeps your heroes in the app in sync with the game. See below.
 
 ## 📸 Screenshots
 
@@ -60,6 +61,17 @@ python tools\build_gamedata.py "D:\SteamLibrary\steamapps\common\Divinity Origin
 
 The tools only read from `.pak` archives and never write to the game folder.
 
+## 🧩 The in-game mod
+
+DOS2 Builder Bridge is a small Lua mod for [Norbyte's Script Extender](https://github.com/Norbyte/ositools). It only reads the game, it never changes it.
+
+- **Tooltip hints.** Attributes, combat abilities and skills get a "DOS2 Builder" block: weapon damage now and after one more point, the real damage gain, and the best point to spend for this hero. The numbers come from the game's own `Game.Math` functions, so they match the character sheet (within 1).
+- **Live link.** The mod writes the party to `Osiris Data/DOS2Builder/party.json`. In the app, "Загрузить из сохранения" → "Из игры (мод)" imports it, and linked heroes follow the game: level ups, points, talents, skills and gear. In co-op the host sends the party to every player.
+
+**Install:** in the app, open **Мод для игры** and press **Установить мод**. It downloads the Script Extender from Norbyte's GitHub, copies the mod into `Documents\Larian Studios\...\Mods` and turns it on in your game profiles (the old `modsettings.lsx` is kept as `.dos2builder.bak`). The same window switches features on and off and removes the mod. In co-op every player needs the mod.
+
+The mod sources are in `mod/`; `python tools/build_mod.py` packs them with LSLib (unpack LSLib's ExportTool into `tools/lslib`).
+
 ## 📦 Building the .exe
 
 ```bat
@@ -73,6 +85,7 @@ This runs the tests, draws the app icon and packs everything into `dist\DOS2Buil
 ```
 dos2builder/      app: game rules, model, save reader, .pak/.lsf readers
 dos2builder/ui/   PySide6 interface
+mod/              the in-game mod (Script Extender Lua)
 tools/            data extraction and build helpers
 data/game/        stats, skills, talents and items as JSON
 tests/            pytest suite for the rules
