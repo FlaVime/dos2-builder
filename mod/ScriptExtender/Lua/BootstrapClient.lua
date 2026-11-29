@@ -224,7 +224,67 @@ local function weaponAbility(stats)
     return nil
 end
 
+local loggedCrit = false
+
+-- Crit chance (0..1) and crit damage multiplier (1.5 = +50%) of the weapon hit, as the game has them.
+local function critOf(stats)
+    local chance = math.max(0, math.min(1, (get(stats, "CriticalChance") or 0) / 100))
+    local weapon = get(stats, "MainWeapon")
+    local mult = nil
+    if weapon ~= nil then
+        local ok, m = pcall(Game.Math.GetCriticalHitMultiplier, weapon, stats)
+        if ok and type(m) == "number" and m > 0 then mult = m end
+    end
+    if mult == nil then  -- the builder's formula: weapon 150% + Scoundrel 5%/point
+        mult = 1.5 + (get(stats, "RogueLore") or 0) * extra("SkillAbilityCritMultiplierPerPoint", 5) / 100
+    end
+    if mult > 10 then mult = mult / 100 end
+    if not loggedCrit then
+        loggedCrit = true
+        log(string.format("crit %s: chance %.2f mult %.3f", tostring(get(stats, "Name")), chance, mult))
+    end
+    return chance, mult
+end
+
+-- Expected damage factor of a crit change: dc = extra chance (0.01 = +1%), dm = extra multiplier.
+local function critGain(stats, dc, dm)
+    local c, m = critOf(stats)
+    local nc = math.min(1, c + dc)
+    return (1 + nc * (m + dm - 1)) / (1 + c * (m - 1)) - 1
+end
+
+-- What one more point does to the weapon hit's expected damage (crits included), or nil.
+local function weaponPointGain(stats, name)
+    local weapon = get(stats, "MainWeapon")
+    if weapon == nil then return nil end
+    local step = extra("DamageBoostFromAttribute", 0.05)
+    local perPoint = extra("CombatAbilityDamageBonus", 5) / 100
+    local critPer = extra("SkillAbilityCritMultiplierPerPoint", 5) / 100
+    local wa = weaponAbility(stats)
+    if name == "Wits" then
+        return critGain(stats, extra("CriticalBonusFromWits", 1) / 100, 0)
+    elseif name == "RogueLore" then
+        return critGain(stats, 0, critPer)
+    elseif ATTR_RU[name] then
+        if name ~= weaponAttribute(weapon) then return nil end
+        return (weaponGain(stats, {ab = step, attr = name}))
+    elseif WEAPON_ABILITIES[name] then
+        if name ~= wa then return nil end
+        local g = weaponGain(stats, {ab = step}) or 0
+        if name == "Ranged" then g = (1 + g) * (1 + critGain(stats, extra("CombatAbilityCritBonus", 1) / 100, 0)) - 1 end
+        if name == "TwoHanded" then g = (1 + g) * (1 + critGain(stats, 0, critPer)) - 1 end
+        return g
+    elseif SCHOOL_TYPE[name] then
+        return (weaponGain(stats, {dtype = SCHOOL_TYPE[name], school = perPoint}))
+    end
+    return nil
+end
+
+local CANDIDATES = {"Strength", "Finesse", "Intelligence", "Wits", "WarriorLore", "RogueLore", "SingleHanded",
+    "TwoHanded", "Ranged", "DualWielding", "FireSpecialist", "WaterSpecialist", "AirSpecialist", "EarthSpecialist"}
+
 -- Best single point for damage among attributes and combat abilities: name, gain, kind, source.
+-- Weapon users: expected damage of a weapon hit with crits (as the builder ranks it).
 local function bestPoint(stats)
     local source, mainSchool = mainSource(stats)
     if source == "summons" then return nil, 0, "summons", source end
@@ -237,17 +297,8 @@ local function bestPoint(stats)
         if mainSchool then try(mainSchool, schoolGain(stats, mainSchool), "ability") end
         return best, gain, kind, source
     end
-    local weapon = get(stats, "MainWeapon")
-    if weapon ~= nil then
-        local step = extra("DamageBoostFromAttribute", 0.05)
-        local a = weaponAttribute(weapon)
-        try(a, (weaponGain(stats, {ab = step, attr = a})), "attr")
-        local wa = weaponAbility(stats)
-        if wa and WEAPON_ABILITIES[wa] then try(wa, (weaponGain(stats, {ab = step})), "ability") end
-        local perPoint = extra("CombatAbilityDamageBonus", 5) / 100
-        for school, dtype in pairs(SCHOOL_TYPE) do
-            try(school, (weaponGain(stats, {dtype = dtype, school = perPoint})), "ability")
-        end
+    for _, name in ipairs(CANDIDATES) do
+        try(name, weaponPointGain(stats, name), ATTR_RU[name] and "attr" or "ability")
     end
     return best, gain, kind, source
 end
@@ -288,6 +339,8 @@ local function attributeLines(character, attr)
     end
     if attr == "Intelligence" then
         lines[#lines + 1] = "+1: урон заклинаний, реальный прирост: " .. color(fmtPct(spellAttrGain(stats)), BEST)
+    elseif attr == "Wits" and get(stats, "MainWeapon") ~= nil then
+        lines[#lines + 1] = "+1: ожидаемый урон оружия с учётом критов: " .. color(fmtPct(weaponPointGain(stats, "Wits") or 0), BEST)
     elseif attr == "Constitution" then
         local maxVit = get(stats, "MaxVitality") or 0
         local con = get(stats, "Constitution") or 10
@@ -309,6 +362,9 @@ local function abilityLines(character, ability)
     if WEAPON_ABILITIES[ability] then
         if weaponAbility(stats) == ability then
             weaponLines(lines, weaponGain(stats, {ab = step}))
+            if ability == "Ranged" or ability == "TwoHanded" then
+                lines[#lines + 1] = "с учётом критов: " .. color(fmtPct(weaponPointGain(stats, ability) or 0), BEST)
+            end
         else
             lines[#lines + 1] = "Не влияет на урон оружия, которое сейчас в руках"
         end
@@ -319,6 +375,10 @@ local function abilityLines(character, ability)
         end
         local what = ability == "WarriorLore" and "физические навыки" or "заклинания этой школы"
         lines[#lines + 1] = "+1: " .. what .. ", реальный прирост: " .. color(fmtPct(schoolGain(stats, ability)), BEST)
+    elseif ability == "RogueLore" then
+        if get(stats, "MainWeapon") ~= nil then
+            lines[#lines + 1] = "+1: ожидаемый урон оружия с учётом критов: " .. color(fmtPct(weaponPointGain(stats, "RogueLore") or 0), BEST)
+        end
     elseif ability == "Necromancy" then
         lines[#lines + 1] = "+1: заклинания этой школы, реальный прирост: " .. color(fmtPct(schoolGain(stats, ability)), BEST)
     end

@@ -194,9 +194,15 @@ def save_settings(settings: dict, game: str | None = None) -> None:
         write_extender_settings(game, settings.get("achievements", True), settings.get("debug", False))
 
 
+EXTENDER_SETTINGS = "OsirisExtenderSettings.json"  # the name the extender DLL reads (checked in v60)
+OLD_SETTINGS = "ScriptExtenderSettings.json"        # written by an earlier version of this app; unused
+
+
 def write_extender_settings(game: str, achievements: bool, debug: bool) -> None:
-    """ScriptExtenderSettings.json next to the game exe; keeps keys we do not manage."""
-    path = os.path.join(game_bin(game), "ScriptExtenderSettings.json")
+    """OsirisExtenderSettings.json next to the game exe; keeps keys we do not manage.
+    Logging stays on (files in Documents/.../Extender Logs): with it the extender reports
+    "Modded achievements enabled." and errors can be read without asking the player."""
+    path = os.path.join(game_bin(game), EXTENDER_SETTINGS)
     data = {}
     try:
         with open(path, encoding="utf-8") as f:
@@ -205,10 +211,13 @@ def write_extender_settings(game: str, achievements: bool, debug: bool) -> None:
         pass
     data["EnableAchievements"] = bool(achievements)
     data["CreateConsole"] = bool(debug)
-    data["EnableLogging"] = bool(debug)
+    data["EnableLogging"] = True
     data["LogCompile"] = bool(debug)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4)
+    old = os.path.join(game_bin(game), OLD_SETTINGS)
+    if os.path.isfile(old):
+        os.remove(old)
 
 
 # ---------- install / remove ---------------------------------------------------------------------

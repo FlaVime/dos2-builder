@@ -53,8 +53,10 @@ def test_enable_and_disable_mod_in_profile(tmp_path):
 def test_extender_settings_keep_other_keys(tmp_path):
     bin_dir = tmp_path / "DefEd" / "bin"
     bin_dir.mkdir(parents=True)
-    (bin_dir / "ScriptExtenderSettings.json").write_text(json.dumps({"Other": 1, "CreateConsole": True}))
+    (bin_dir / "OsirisExtenderSettings.json").write_text(json.dumps({"Other": 1, "CreateConsole": True}))
+    (bin_dir / "ScriptExtenderSettings.json").write_text("{}")  # old wrong name: removed
     mi.write_extender_settings(str(tmp_path), achievements=True, debug=False)
-    data = json.loads((bin_dir / "ScriptExtenderSettings.json").read_text())
-    assert data == {"Other": 1, "CreateConsole": False, "EnableAchievements": True, "EnableLogging": False,
+    data = json.loads((bin_dir / "OsirisExtenderSettings.json").read_text())
+    assert data == {"Other": 1, "CreateConsole": False, "EnableAchievements": True, "EnableLogging": True,
                     "LogCompile": False}
+    assert not (bin_dir / "ScriptExtenderSettings.json").exists()
