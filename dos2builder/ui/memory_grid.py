@@ -10,7 +10,7 @@ from ..gamedata import SCHOOLS
 from . import icons, theme
 
 COLS = 10
-CELL = 27
+CELL = 25
 GAP = 5          # room for the knobs between pieces
 KNOB = 3.8       # knob radius
 

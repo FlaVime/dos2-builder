@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import re
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget)
@@ -77,9 +77,9 @@ class SchoolButton(QPushButton):
         self.setText(name)
         if key != "all":
             self.setIcon(icons.qicon(icons.stat(key)))
-            self.setIconSize(icons.stat(key, 26).size())
+            self.setIconSize(QSize(24, 24))   # logical size: the pixmap is drawn at twice the density
         self.setStyleSheet(
-            "QPushButton { text-align: left; padding: 5px 10px; border: 1px solid transparent; background: transparent;"
+            "QPushButton { text-align: left; padding: 3px 8px; border: 1px solid transparent; background: transparent;"
             f" color: {theme.TEXT}; border-radius: 0; }}"
             f"QPushButton:hover {{ background: rgba(201,164,101,0.08); color: {theme.GOLD_HI}; }}"
             "QPushButton:checked { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(92,207,230,0.22),"
@@ -134,7 +134,7 @@ class SkillsTab(QWidget):
         self.school_btns["all"].setChecked(True)
         rw = ornate.Panel("Школы")
         rw.setLayout(rail)
-        rw.setFixedWidth(285)
+        rw.setFixedWidth(245)
         body.addWidget(rw)
 
         book = ornate.Panel("Книга навыков")
@@ -143,6 +143,9 @@ class SkillsTab(QWidget):
         self.search = QLineEdit(placeholderText="Найти навык")
         self.search.setClearButtonEnabled(True)
         self.only_avail = QCheckBox("Только доступные сейчас")
+        self.search.setMinimumWidth(150)
+        self.only_avail.setText("Только доступные")
+        self.only_avail.setToolTip("Показывать только навыки, которые герой может изучить сейчас")
         f.addWidget(self.search, 1)
         f.addWidget(self.only_avail)
         mid.addLayout(f)
@@ -165,10 +168,16 @@ class SkillsTab(QWidget):
         dl = QVBoxLayout(dbox)
         self.details = QLabel(textFormat=Qt.RichText, wordWrap=True, alignment=Qt.AlignTop | Qt.AlignLeft)
         self.details.setOpenExternalLinks(True)   # wiki links open in the browser
-        self.details.setStyleSheet("background: transparent;")
-        dl.addWidget(self.details)
-        dl.addStretch()
-        side.addWidget(dbox, 3)
+        self.details.setStyleSheet("background: transparent; font-size: 11pt;")
+        dsc = QScrollArea(objectName="plain")
+        dsc.setWidget(self.details)
+        dsc.setWidgetResizable(True)
+        dsc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        dsc.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        dsc.viewport().setAutoFillBackground(False)
+        dsc.setMinimumHeight(120)
+        dl.addWidget(dsc)
+        side.addWidget(dbox, 1)
         pbox = ornate.Panel("Требования навыков")
         pl = QVBoxLayout(pbox)
         self.plan = QLabel(textFormat=Qt.RichText, wordWrap=True, alignment=Qt.AlignTop)
@@ -176,10 +185,10 @@ class SkillsTab(QWidget):
         self.apply_btn = QPushButton("Добавить недостающие очки в школы")
         self.apply_btn.clicked.connect(self._apply_plan)
         pl.addWidget(self.apply_btn)
-        side.addWidget(pbox, 2)
+        side.addWidget(pbox, 0)
         sw = QWidget()
         sw.setLayout(side)
-        sw.setFixedWidth(400)
+        sw.setFixedWidth(350)
         body.addWidget(sw)
         root.addLayout(body, 1)
 
@@ -354,8 +363,16 @@ class SkillsTab(QWidget):
             rows.append("<br>Всё это можно взять на текущем уровне.")
         else:
             rows.append(f"<br>Всё сразу станет доступно на {p.earliest_level} уровне.")
-        self.plan.setText("<br>".join(rows))
+        full = "<br>".join(rows)
         self.apply_btn.setEnabled(lacking)
+        self.apply_btn.setVisible(lacking)
+        if lacking or p.earliest_level is None:
+            self.plan.setText(full)
+            self.plan.setToolTip("")
+        else:   # all is well: one line, so the description above keeps the room; details on hover
+            self.plan.setText(f"<span style='color:{theme.OK}'>Очков в школах хватает на все изученные навыки.</span>"
+                              f"<br><span style='color:{theme.MUTED}'>Наведите, чтобы увидеть подробности.</span>")
+            self.plan.setToolTip(full)
 
     def _details_for(self, sid: str | None):
         if not sid:
@@ -365,13 +382,13 @@ class SkillsTab(QWidget):
         sk = self.gd.skill_by_id[sid]
         color = theme.SCHOOL_COLORS.get(sk["school"], theme.TEXT)
         icon_path = os.path.join(icons.assets_dir(), "skills", f"{sk['icon']}.png")
-        img = f"<img src='{icon_path}' width='56' height='56'>" if os.path.exists(icon_path) else ""
+        img = f"<img src='{icon_path}' width='44' height='44'>" if os.path.exists(icon_path) else ""
         sub = self.gd.name(sk["school"]) + (f", {TIERS.get(sk['tier'], '')}" if sk["tier"] else "")
         mt = theme.MUTED
         html = [f"<table><tr><td>{img}</td><td>&nbsp;&nbsp;</td><td valign='middle'>"
-                f"<span style='font-size:15pt; color:{color}'><b>{sk['name_ru']}</b></span><br>"
+                f"<span style='font-size:14pt; color:{color}'><b>{sk['name_ru']}</b></span><br>"
                 f"<span style='color:{mt}'>{sub}</span></td></tr></table>",
-                f"<p style='line-height:130%'>{skill_text.description(self.rules, self._get(), sk)}</p>",
+                f"<p style='line-height:120%'>{skill_text.description(self.rules, self._get(), sk)}</p>",
                 "<table cellspacing='0' cellpadding='2'>",
                 f"<tr><td style='color:{mt}'>Нужно</td><td>{self._req_text(sk)}</td></tr>",
                 f"<tr><td style='color:{mt}'>Память</td><td>{sk['memory']}</td></tr>",
