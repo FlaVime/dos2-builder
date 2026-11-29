@@ -82,7 +82,10 @@ def main() -> int:
     from .ui.main_window import MainWindow
     theme.apply(app)
     w = MainWindow()
-    server.newConnection.connect(lambda: (server.nextPendingConnection(), w.bring_up()))
+    # the window can be replaced by an update in place (ui/hotswap.py): always ask for the current one
+    entry = sys.modules["__main__"]
+    entry.DOS2B_WINDOW = w
+    server.newConnection.connect(lambda: (server.nextPendingConnection(), entry.DOS2B_WINDOW.bring_up()))
     w.show()
     return app.exec()
 

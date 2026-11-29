@@ -167,7 +167,7 @@ def restart() -> None:
     # -EncodedCommand: Cyrillic folder names survive, no .bat codepage trouble
     encoded = base64.b64encode(script.encode("utf-16-le")).decode()
     subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
-                     creationflags=subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS, close_fds=True)
+                     creationflags=subprocess.CREATE_NO_WINDOW, close_fds=True)   # no DETACHED_PROCESS: PowerShell quits without a console
 
 
 def boot_ok() -> None:

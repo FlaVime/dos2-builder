@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QEasingCurve, QEvent, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
+from shiboken6 import isValid
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
                                QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
@@ -298,6 +299,44 @@ class LevelControl(QWidget):
 
 
 # ---------------------------------------------------------------------------------------------
+def _gear_icon():
+    """Monochrome gold gear (Segoe UI Symbol), not the colour emoji Qt would pick for the bare character."""
+    from PySide6.QtGui import QIcon
+    pm = QPixmap(64, 64)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.TextAntialiasing)
+    f = QFont("Segoe UI Symbol")
+    f.setPixelSize(80)
+    p.setFont(f)
+    p.setPen(QColor(theme.GOLD))
+    p.drawText(pm.rect(), Qt.AlignCenter, "⚙")
+    p.end()
+    return QIcon(pm)
+
+
+class _GearButton(QPushButton):
+    dot = None
+
+    def resizeEvent(self, e):   # the "update waiting" dot sits in the top right corner
+        super().resizeEvent(e)
+        if self.dot:
+            self.dot.move(self.width() - 15, 5)
+
+
+class UpdateState(QObject):
+    """What the update button says now; the settings window follows it while open."""
+    changed = Signal(str, str, bool, bool)   # button text, status line, enabled, highlight
+
+    def __init__(self):
+        super().__init__()
+        self.value = ("Проверить обновления", "", True, False)
+
+    def set(self, *value):
+        self.value = value
+        self.changed.emit(*value)
+
+
 class MainWindow(QMainWindow):
     def __init__(self, store: ProfileStore | None = None):
         super().__init__()
@@ -363,21 +402,6 @@ class MainWindow(QMainWindow):
         code.clicked.connect(self.add_by_code)
         side.addWidget(code)
         self.side_extra.append(code)
-        mod = QPushButton("Мод для игры")
-        mod.setStyleSheet(quiet)
-        mod.setToolTip("Установить мод с подсказками в игре и связью с приложением, включить или выключить функции")
-        mod.clicked.connect(self.open_mod_dialog)
-        side.addWidget(mod)
-        self.side_extra.append(mod)
-        # version + update: checks GitHub once at start; turns gold when a newer release exists
-        self._quiet_css = quiet
-        self.update_btn = QPushButton(f"Версия {__version__}")
-        self.update_btn.setStyleSheet(quiet)
-        self.update_btn.setToolTip("Проверить обновления")
-        self.update_btn.clicked.connect(self.open_update)
-        self._release = None
-        side.addWidget(self.update_btn)
-        self.side_extra.append(self.update_btn)
         self.cards_host = QWidget()
         self.cards = QVBoxLayout(self.cards_host)
         self.cards.setContentsMargins(0, 4, 0, 0)
@@ -404,6 +428,24 @@ class MainWindow(QMainWindow):
         self.overlay_bar = OverlayBar(self, self.hotkey.ok)
         side.addWidget(self.overlay_bar)
         self.side_extra.append(self.overlay_bar)
+        # settings live apart from the heroes: updates and the in-game mod behind one gear
+        self.update_state = UpdateState()
+        self._release = None
+        self.gear = _GearButton("Настройки")
+        self.gear.setIcon(_gear_icon())
+        self.gear.setIconSize(QSize(22, 22))
+        self.gear.setCursor(Qt.PointingHandCursor)
+        self.gear.setStyleSheet(f"QPushButton {{ background: transparent; border: 1px solid {theme.BORDER};"
+                                f" border-radius: 4px; color: {theme.GOLD}; text-align: left; padding: 5px 10px; }}"
+                                f" QPushButton:hover {{ border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
+        self.gear.clicked.connect(self.open_settings)
+        self.gear_dot = QLabel(self.gear)   # gold dot: an update is waiting
+        self.gear_dot.setFixedSize(9, 9)
+        self.gear_dot.setStyleSheet(f"background: {theme.GOLD_HI}; border-radius: 4px;")
+        self.gear.dot = self.gear_dot
+        self.gear_dot.hide()
+        side.addWidget(self.gear)
+        self._set_update("Проверить обновления")
         sw = QWidget()
         sw.setLayout(side)
         sw.setFixedWidth(280)
@@ -528,6 +570,7 @@ class MainWindow(QMainWindow):
     def _apply_compact(self, on: bool):
         self.side_title.setVisible(not on)
         self.add_btn.setText("+" if on else "+ Новый герой")
+        self.gear.setText("" if on else "Настройки")
         self.add_btn.setToolTip("Новый герой" if on else "")
         for w in self.side_extra:
             w.setVisible(not on)
@@ -573,32 +616,36 @@ class MainWindow(QMainWindow):
         self.notify("Из игры: " + "; ".join(f"{hero.name}: {note}" for hero, note in changed))
 
     # ---------- app updates --------------------------------------------------------------------
+    def _set_update(self, button: str, status: str = "", enabled: bool = True, highlight: bool = False):
+        if not isValid(self.gear):   # the window was replaced by an update meanwhile
+            return
+        self.update_state.set(button, status, enabled, highlight)
+        self.gear_dot.setVisible(highlight)
+        self.gear.setToolTip(f"Настройки: {button.lower()}" if highlight else "Настройки: обновления и мод для игры")
+
     def check_update(self, silent: bool = False):
         from .update import check_in_background
 
-        def got(rel, err):
-            self.update_btn.setEnabled(True)
+        def answer(rel, err):
+            if not isValid(self.gear):
+                return
             if rel:
                 self._release = rel
-                self.update_btn.setText(f"Обновить до {rel.version}")
-                self.update_btn.setToolTip(rel.notes or "Нажмите: скачается и программа перезапустится")
-                self.update_btn.setStyleSheet(self._quiet_css.replace(f"color: {theme.GOLD};",
-                                                                      f"color: {theme.GOLD_HI}; font-weight: bold;"))
+                self._set_update(f"Обновить до {rel.version}", rel.notes or f"Вышла версия {rel.version}.",
+                                 highlight=True)
                 if silent:
                     self.notify(f"Вышла версия {rel.version}", "Обновить", self.open_update)
-            elif not silent:
+                return
+            self._set_update("Проверить обновления",
+                             f"Не удалось проверить: {err}" if err else "У вас последняя версия.")
+            if not silent:
                 self.notify(f"Не удалось проверить: {err}" if err else f"У вас последняя версия ({__version__})")
         if not silent:
-            self.update_btn.setEnabled(False)
-            self.update_btn.setText("Проверяю…")
-        check_in_background(lambda rel, err: (self._reset_update_btn(), got(rel, err)))
-
-    def _reset_update_btn(self):
-        if not self._release:
-            self.update_btn.setText(f"Версия {__version__}")
+            self._set_update("Проверяю…", enabled=False)
+        check_in_background(answer)
 
     def open_update(self):
-        """One click: download the new code, restart into it."""
+        """One click: download the new code and switch to it without closing (restart if that fails)."""
         rel = self._release
         if not rel:
             self.check_update()
@@ -607,25 +654,44 @@ class MainWindow(QMainWindow):
             self.notify("Запуск из исходников: обновитесь через git pull")
             return
         if rel.needs_new_exe:
+            self._set_update(f"Обновить до {rel.version}",
+                             f"Версии {rel.version} нужен новый exe: попросите его у автора.", False, True)
             self.notify(f"Версии {rel.version} нужен новый exe: попросите его у автора")
             return
         from .update import install_in_background
-        self.update_btn.setEnabled(False)
+        self._set_update("Скачиваю…", enabled=False, highlight=True)
 
         def tick(done, total):
-            self.update_btn.setText(f"Скачиваю… {done * 100 // total}%" if total else "Скачиваю…")
+            if isValid(self.gear):
+                self._set_update(f"Скачиваю… {done * 100 // total}%" if total else "Скачиваю…", enabled=False,
+                                 highlight=True)
 
         def done(folder, err):
+            if not isValid(self.gear):
+                return
             if err:
-                self.update_btn.setEnabled(True)
-                self.update_btn.setText(f"Обновить до {rel.version}")
+                self._set_update(f"Обновить до {rel.version}", f"Не получилось обновить: {err}", highlight=True)
                 self.notify(f"Не получилось обновить: {err}")
                 return
-            self.update_btn.setText("Перезапуск…")
-            self._save_now()
-            updater.restart()
-            QApplication.quit()
+            from . import hotswap
+
+            def restart(_err=""):
+                self._set_update("Перезапуск…", enabled=False)
+                self._save_now()
+                updater.restart()
+                QApplication.quit()
+            if hotswap.available():
+                for w in QApplication.topLevelWidgets():   # settings / mod windows belong to the old window
+                    if isinstance(w, QDialog) and w.isVisible():
+                        w.close()
+                hotswap.swap(self, folder, rel.version, restart)
+            else:
+                restart()
         install_in_background(rel, done, tick)
+
+    def open_settings(self):
+        from .settings_dialog import SettingsDialog
+        SettingsDialog(self).exec()
 
     def open_mod_dialog(self):
         from .mod_dialog import ModDialog
