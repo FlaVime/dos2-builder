@@ -15,6 +15,32 @@ local json = (Ext.Json and Ext.Json.Stringify) or Ext.JsonStringify
 local getChar = (Ext.Entity and Ext.Entity.GetCharacter) or Ext.GetCharacter
 local getItem = (Ext.Entity and Ext.Entity.GetItem) or Ext.GetItem
 
+-- Settings written by the DOS2 Builder app ("Мод для игры" window): Osiris Data/DOS2Builder/settings.json
+local DEFAULTS = {hints_attributes = true, hints_abilities = true, hints_skills = true, hints_best = true,
+    bridge_export = true, hints_report = false}
+local SETTINGS = {}
+local settingsAt = -1e9
+local function now()
+    local ok, t = pcall(function() return Ext.Utils.MonotonicTime() end)
+    if ok and type(t) == "number" then return t end
+    return 0  -- no clock: read once
+end
+local function setting(name)
+    if now() - settingsAt > 3000 then
+        settingsAt = now()
+        local load = (Ext.IO and Ext.IO.LoadFile) or Ext.LoadFile
+        local parse = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
+        local ok, text = pcall(load, DIR .. "settings.json")
+        if ok and type(text) == "string" and #text > 0 then
+            local ok2, t = pcall(parse, text)
+            if ok2 and type(t) == "table" then SETTINGS = t end
+        end
+    end
+    local v = SETTINGS[name]
+    if v == nil then return DEFAULTS[name] end
+    return v == true
+end
+
 local logLines = {}
 local function log(msg)
     logLines[#logLines + 1] = tostring(msg)
@@ -280,6 +306,7 @@ local function export(reason)
 end
 
 local function safeExport(reason)
+    if not setting("bridge_export") then return end
     local ok, err = pcall(export, reason)
     if not ok then log("export failed: " .. tostring(err)) end
 end

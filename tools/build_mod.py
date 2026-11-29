@@ -20,10 +20,7 @@ sys.path.insert(0, ROOT)
 from dos2builder.lspk import Pak  # noqa: E402
 from dos2builder.paths import documents  # noqa: E402
 
-MOD_UUID = "6f3b1c2e-8d4a-4b7e-9a51-2c7d0e9f4b18"
-MOD_NAME = "DOS2 Builder Bridge"
-FOLDER = f"DOS2Builder_{MOD_UUID}"
-VERSION = 268435456  # 1.0.0.0
+from dos2builder.mod_install import MOD_FOLDER as FOLDER, MOD_NAME, MOD_UUID, MOD_VERSION as VERSION  # noqa: E402
 # Engine version the mod was "published" with (3.6.48.2642, as in Larian's DE gift bag mods).
 # Below 3.6 the game shows the mod as an incompatible Classic Edition mod.
 PUBLISH_VERSION = 909118034

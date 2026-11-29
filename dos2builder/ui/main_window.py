@@ -358,6 +358,12 @@ class MainWindow(QMainWindow):
         code.clicked.connect(self.add_by_code)
         side.addWidget(code)
         self.side_extra.append(code)
+        mod = QPushButton("Мод для игры")
+        mod.setStyleSheet(quiet)
+        mod.setToolTip("Установить мод с подсказками в игре и связью с приложением, включить или выключить функции")
+        mod.clicked.connect(self.open_mod_dialog)
+        side.addWidget(mod)
+        self.side_extra.append(mod)
         self.cards_host = QWidget()
         self.cards = QVBoxLayout(self.cards_host)
         self.cards.setContentsMargins(0, 4, 0, 0)
@@ -551,6 +557,10 @@ class MainWindow(QMainWindow):
         if self.build and any(hero is self.build for hero, _ in changed):
             self.refresh()
         self.notify("Из игры: " + "; ".join(f"{hero.name}: {note}" for hero, note in changed))
+
+    def open_mod_dialog(self):
+        from .mod_dialog import ModDialog
+        ModDialog(self).exec()
 
     def toggle_game_link(self, hid: str):
         hero = next((h for h in self.heroes if h.id == hid), None)

@@ -9,6 +9,32 @@ DOS2B_CLIENT_LOADED = true
 local DIR = "DOS2Builder/"
 local save = (Ext.IO and Ext.IO.SaveFile) or Ext.SaveFile
 
+-- Settings written by the DOS2 Builder app ("Мод для игры" window): Osiris Data/DOS2Builder/settings.json
+local DEFAULTS = {hints_attributes = true, hints_abilities = true, hints_skills = true, hints_best = true,
+    bridge_export = true, hints_report = false}
+local SETTINGS = {}
+local settingsAt = -1e9
+local function now()
+    local ok, t = pcall(function() return Ext.Utils.MonotonicTime() end)
+    if ok and type(t) == "number" then return t end
+    return 0  -- no clock: read once
+end
+local function setting(name)
+    if now() - settingsAt > 3000 then
+        settingsAt = now()
+        local load = (Ext.IO and Ext.IO.LoadFile) or Ext.LoadFile
+        local parse = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
+        local ok, text = pcall(load, DIR .. "settings.json")
+        if ok and type(text) == "string" and #text > 0 then
+            local ok2, t = pcall(parse, text)
+            if ok2 and type(t) == "table" then SETTINGS = t end
+        end
+    end
+    local v = SETTINGS[name]
+    if v == nil then return DEFAULTS[name] end
+    return v == true
+end
+
 local logLines = {}
 local function log(msg)
     logLines[#logLines + 1] = tostring(msg)
@@ -231,6 +257,7 @@ local function pointName(name)
 end
 
 local function bestLine(stats, current)
+    if not setting("hints_best") then return nil end
     local best, gain, kind, source = bestPoint(stats)
     if source == "summons" then
         return "Урон призванных существ растёт от " .. color("Призывания", BEST) .. ", а не от атрибутов"
@@ -386,16 +413,19 @@ local function guarded(kind, fn, character, key, tooltip, descType)
 end
 
 local function onStatTooltip(character, stat, tooltip)
+    if not setting("hints_attributes") then return end
     local key = tostring(stat)
     if ATTR_RU[key] == nil then return end
     guarded("stat", attributeLines, character, key, tooltip)
 end
 
 local function onAbilityTooltip(character, ability, tooltip)
+    if not setting("hints_abilities") then return end
     guarded("ability", abilityLines, character, tostring(ability), tooltip)
 end
 
 local function onSkillTooltip(character, skill, tooltip)
+    if not setting("hints_skills") then return end
     guarded("skill", skillLines, character, tostring(skill), tooltip, "SkillDescription")
 end
 
@@ -451,8 +481,10 @@ local function onParty(_, payload)
     if type(payload) == "string" and #payload > 2 and payload ~= lastPayload then
         lastPayload = payload
         pcall(save, DIR .. "party.json", payload)
-        local ok, err = pcall(writeReport, payload)
-        if not ok then log("report failed: " .. tostring(err)) end
+        if setting("hints_report") then
+            local ok, err = pcall(writeReport, payload)
+            if not ok then log("report failed: " .. tostring(err)) end
+        end
     end
 end
 local okNet = pcall(Ext.RegisterNetListener, "DOS2B_Party", onParty)
