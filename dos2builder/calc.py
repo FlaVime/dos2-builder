@@ -376,6 +376,8 @@ class Rules:
             return []
         hints = []
         for a in ATTRIBUTES:
+            if self.attr_base + b.attributes.get(a, 0) >= self.attr_cap:
+                continue
             t = b.copy()
             t.attributes[a] = t.attributes.get(a, 0) + 1
             gain = self.damage(t).expected / base - 1

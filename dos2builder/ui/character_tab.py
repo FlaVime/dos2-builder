@@ -499,7 +499,12 @@ class CharacterTab(QWidget):
 
         lone = "lone_wolf" in b.talents
         hints = r.next_point_hints(b)
-        best = hints[0].key if hints and hints[0].gain_pct > 0 else None
+        # attributes and combat abilities are separate points: the best of each pool, never one against the other
+        best_of = {}
+        for h in hints:
+            if h.gain_pct > 0 and h.kind not in best_of:
+                best_of[h.kind] = h.key
+        best_keys = set(best_of.values())
 
         def extra(g: int, doubled: bool) -> str:
             parts = []
@@ -512,11 +517,11 @@ class CharacterTab(QWidget):
         for a in ATTRIBUTES:
             inv = b.attributes.get(a, 0)
             self.rows[a].set_state(r.attribute(b, a), extra(gear.attributes[a], lone and inv > 0),
-                                   free_attr > 0 and r.attr_base + inv < r.attr_cap, inv > 0, a == best, inv > 0)
+                                   free_attr > 0 and r.attr_base + inv < r.attr_cap, inv > 0, a in best_keys, inv > 0)
         for a in WEAPON_ABILITIES + DEFENCE_ABILITIES + SCHOOLS:
             inv = b.abilities.get(a, 0)
             self.rows[a].set_state(r.ability(b, a), extra(gear.abilities[a], lone and inv > 0 and a != "polymorph"),
-                                   free_combat > 0 and inv < r.combat_cap, inv > 0, a == best, inv > 0)
+                                   free_combat > 0 and inv < r.combat_cap, inv > 0, a in best_keys, inv > 0)
         for a in CIVIL:
             inv = b.civil.get(a, 0)
             self.rows[a].set_state(r.civil(b, a), extra(gear.civil[a], False),
@@ -546,13 +551,23 @@ class CharacterTab(QWidget):
                                     f"<span style='color:{mt}'>, чтобы посчитать урон точнее.</span>")
 
         # hints
-        shown = [h for h in hints if h.gain_pct > 0 or h.extra][:len(self.hint_rows)]
+        # only pools with points to spend; with none left, the same list reads as advice for the next level
+        free_kind = {"attribute": free_attr > 0, "ability": free_combat > 0}
+        useful = [h for h in hints if h.gain_pct > 0 or h.extra]
+        spendable = [h for h in useful if free_kind.get(h.kind)]
+        later = not spendable
+        shown = (spendable or useful)[:len(self.hint_rows)]
         best_gain = max((h.gain_pct for h in shown), default=0)
         self.hints_box.setToolTip(f"На сколько вырастет урон атаки «{d.label}» от одного очка. "
                                   "Кнопка «+» сразу вкладывает его.")
         extra_text = {"memory": "ещё одна ячейка памяти", "constitution": "больше здоровья"}
         # the advice is for the attack picked under "Чем бить": say which, a mage reading weapon advice is lost
-        self.hint_rows[0].cap.setText(f"Лучше всего для атаки «{d.label}»")
+        pool = {"attribute": "очко атрибута", "ability": "очко боевого умения"}
+        top = pool.get(shown[0].kind, "очко") if shown else "очко"
+        if later:
+            self.hint_rows[0].cap.setText(f"Очков нет. На следующем уровне лучшее {top} для «{d.label}»")
+        else:
+            self.hint_rows[0].cap.setText(f"Лучшее {top} для атаки «{d.label}»")
         for i, hr in enumerate(self.hint_rows):
             if i >= len(shown):
                 hr.setVisible(False)

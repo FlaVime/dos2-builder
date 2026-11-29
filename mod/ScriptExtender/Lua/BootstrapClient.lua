@@ -283,42 +283,93 @@ end
 local CANDIDATES = {"Strength", "Finesse", "Intelligence", "Wits", "WarriorLore", "RogueLore", "SingleHanded",
     "TwoHanded", "Ranged", "DualWielding", "FireSpecialist", "WaterSpecialist", "AirSpecialist", "EarthSpecialist"}
 
--- Best single point for damage among attributes and combat abilities: name, gain, kind, source.
+-- Unspent points and invested values per hero, from the host's party message (PlayerUpgrade lives on the server).
+-- Key: the GUID without the template name prefix.
+local UPGRADES = {}
+local ABILITY_INDEX = {}
+for i, a in ipairs({"WarriorLore", "RangerLore", "RogueLore", "SingleHanded", "TwoHanded", "PainReflection",
+    "Ranged", "Shield", "Reflexes", "PhysicalArmorMastery", "MagicArmorMastery", "VitalityMastery", "Sourcery",
+    "FireSpecialist", "WaterSpecialist", "AirSpecialist", "EarthSpecialist", "Necromancy", "Summoning", "Polymorph",
+    "Telekinesis", "Repair", "Sneaking", "Pickpocket", "Thievery", "Loremaster", "Crafting", "Barter", "Charm",
+    "Intimidate", "Reason", "Persuasion", "Leadership", "Luck", "DualWielding", "Wand", "Perseverance"}) do
+    ABILITY_INDEX[a] = i
+end
+local ATTR_INDEX = {Strength = 1, Finesse = 2, Intelligence = 3, Constitution = 4, Memory = 5, Wits = 6}
+
+local function shortGuid(g)
+    g = tostring(g or "")
+    if #g > 36 then return g:sub(-36) end
+    return g
+end
+
+local function upgradeOf(character)
+    return UPGRADES[shortGuid(get(character, "MyGuid"))]
+end
+
+-- Can one more point go here? Attributes stop at AttributeSoftCap, combat abilities at CombatAbilityCap.
+local function hasRoom(up, name)
+    if up == nil then return true end
+    if ATTR_INDEX[name] then
+        local v = (up.Attributes or {})[ATTR_INDEX[name]]
+        return v == nil or v < extra("AttributeSoftCap", 40)
+    end
+    local v = (up.Abilities or {})[ABILITY_INDEX[name] or 0]
+    return v == nil or v < extra("CombatAbilityCap", 10)
+end
+
+-- Best single point for damage in one pool ("attr" or "ability"): name, gain, source.
+-- Attributes and combat abilities are separate points, so they are never compared with each other.
 -- Weapon users: expected damage of a weapon hit with crits (as the builder ranks it).
-local function bestPoint(stats)
+local function bestPoint(stats, pool, up)
     local source, mainSchool = mainSource(stats)
-    if source == "summons" then return nil, 0, "summons", source end
-    local best, gain, kind = nil, 0, nil
-    local function try(name, g, k)
-        if g and g > gain then best, gain, kind = name, g, k end
+    if source == "summons" then return nil, 0, source end
+    local best, gain = nil, 0
+    local function try(name, g)
+        local k = ATTR_RU[name] and "attr" or "ability"
+        if k == pool and g and g > gain and hasRoom(up, name) then best, gain = name, g end
     end
     if source == "spells" then
-        try("Intelligence", spellAttrGain(stats), "attr")
-        if mainSchool then try(mainSchool, schoolGain(stats, mainSchool), "ability") end
-        return best, gain, kind, source
+        try("Intelligence", spellAttrGain(stats))
+        if mainSchool then try(mainSchool, schoolGain(stats, mainSchool)) end
+        return best, gain, source
     end
-    for _, name in ipairs(CANDIDATES) do
-        try(name, weaponPointGain(stats, name), ATTR_RU[name] and "attr" or "ability")
-    end
-    return best, gain, kind, source
+    for _, name in ipairs(CANDIDATES) do try(name, weaponPointGain(stats, name)) end
+    return best, gain, source
 end
 
 local function pointName(name)
     return ATTR_RU[name] or ABILITY_RU[name] or name
 end
 
-local function bestLine(stats, current)
-    if not setting("hints_best") then return nil end
-    local best, gain, kind, source = bestPoint(stats)
-    if source == "summons" then
-        return "Урон призванных существ растёт от " .. color("Призывания", BEST) .. ", а не от атрибутов"
+local POOL_RU = {attr = "очко атрибута", ability = "очко боевого умения"}
+
+-- Hint lines for the pools the hero can spend now; with nothing to spend, what to take on the next level.
+local function bestLines(character, stats, current)
+    if not setting("hints_best") then return {} end
+    if mainSource(stats) == "summons" then
+        return {"Урон призванных существ растёт от " .. color("Призывания", BEST) .. ", а не от атрибутов"}
     end
-    if not best then return nil end
-    local what = source == "spells" and "заклинания" or "оружие"
-    if best == current then
-        return color("Это лучшее вложение для урона сейчас (" .. what .. ")", BEST)
+    local up = upgradeOf(character)
+    local free = {attr = up and up.AttributePoints, ability = up and up.CombatAbilityPoints}
+    local out, later = {}, {}
+    for _, pool in ipairs({"attr", "ability"}) do
+        local best, gain, source = bestPoint(stats, pool, up)
+        if best then
+            local what = source == "spells" and "заклинания" or "оружие"
+            if free[pool] ~= nil and free[pool] <= 0 then
+                later[#later + 1] = color(pointName(best), BEST)
+            elseif best == current then
+                out[#out + 1] = color("Лучшее " .. POOL_RU[pool] .. " для урона сейчас (" .. what .. ")", BEST)
+            else
+                out[#out + 1] = "Лучшее " .. POOL_RU[pool] .. ": " .. color(pointName(best), BEST)
+                    .. " (" .. what .. ", " .. fmtPct(gain) .. ")"
+            end
+        end
     end
-    return "Лучшее вложение для урона: " .. color(pointName(best), BEST) .. " (" .. what .. ", " .. fmtPct(gain) .. ")"
+    if #later > 0 then
+        out[#out + 1] = (#out == 0 and "Свободных очков нет. " or "") .. "На следующем уровне: " .. table.concat(later, ", ")
+    end
+    return out
 end
 
 local function weaponLines(lines, g, mn, mx, nmn, nmx)
@@ -337,6 +388,12 @@ local function attributeLines(character, attr)
     if weapon ~= nil and (attr == weaponAttribute(weapon) or (isOffhandWeapon(off) and attr == weaponAttribute(off))) then
         weaponLines(lines, weaponGain(stats, {ab = step, attr = attr}))
     end
+    local wAttr = weapon ~= nil and weaponAttribute(weapon) or nil
+    if (attr == "Strength" or attr == "Finesse") and wAttr and #lines == 0 then
+        -- e.g. an assassin with daggers looking at Strength: say plainly that it does nothing for damage
+        lines[#lines + 1] = "Урон оружия в руках не растёт: оно бьёт от " .. color(ATTR_RU[wAttr] or wAttr, BEST)
+            .. ". Качать стоит только под требования брони или оружия"
+    end
     if attr == "Intelligence" then
         lines[#lines + 1] = "+1: урон заклинаний, реальный прирост: " .. color(fmtPct(spellAttrGain(stats)), BEST)
     elseif attr == "Wits" and get(stats, "MainWeapon") ~= nil then
@@ -348,8 +405,7 @@ local function attributeLines(character, attr)
         local gain = maxVit * per / (1 + (con - extra("AttributeBaseValue", 10)) * per)
         lines[#lines + 1] = string.format("+1: около +%d здоровья", round(gain))
     end
-    local b = bestLine(stats, attr)
-    if b then lines[#lines + 1] = b end
+    for _, b in ipairs(bestLines(character, stats, attr)) do lines[#lines + 1] = b end
     return lines
 end
 
@@ -382,8 +438,7 @@ local function abilityLines(character, ability)
     elseif ability == "Necromancy" then
         lines[#lines + 1] = "+1: заклинания этой школы, реальный прирост: " .. color(fmtPct(schoolGain(stats, ability)), BEST)
     end
-    local b = bestLine(stats, ability)
-    if b then lines[#lines + 1] = b end
+    for _, b in ipairs(bestLines(character, stats, ability)) do lines[#lines + 1] = b end
     return lines
 end
 
@@ -541,6 +596,13 @@ local function onParty(_, payload)
     if type(payload) == "string" and #payload > 2 and payload ~= lastPayload then
         lastPayload = payload
         pcall(save, DIR .. "party.json", payload)
+        local parse = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
+        local okJ, data = pcall(parse, payload)
+        if okJ and type(data) == "table" then
+            for _, h in ipairs(data.heroes or {}) do
+                if h.guid and h.upgrade then UPGRADES[shortGuid(h.guid)] = h.upgrade end
+            end
+        end
         if setting("hints_report") then
             local ok, err = pcall(writeReport, payload)
             if not ok then log("report failed: " .. tostring(err)) end
