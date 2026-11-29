@@ -1,7 +1,6 @@
 """Skill book: pick a school on the left, click skill tiles to learn or drop them."""
 from __future__ import annotations
 
-import os
 import re
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
