@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QEasingCurve, QEvent, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QEvent, QRectF, QSize, Qt, QTimer, QVariantAnimation, Signal
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea, QStackedWidget,
-                               QTabWidget, QToolButton, QVBoxLayout, QWidget)
+                               QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from ..calc import UNVERIFIED, Rules
 from ..gamedata import SCHOOLS
@@ -15,6 +16,7 @@ from . import anim, icons, ornate, theme
 from .character_tab import CharacterTab
 from .equipment_tab import EquipmentTab
 from .skills_tab import SkillsTab
+from .tabs import GameTabs
 from .talents_tab import TalentsTab
 
 # ---------------------------------------------------------------------------------------------
@@ -82,7 +84,32 @@ class NewHeroDialog(QDialog):
         return b
 
 
+def party_portrait(hero: Build, size: int, active: bool) -> QPixmap:
+    """Framed portrait with the level on a small round plate, like the party portraits in game."""
+    pm = icons.framed(icons.hero(hero, 0), size, active=active)
+    out = QPixmap(pm)
+    p = QPainter(out)
+    p.setRenderHint(QPainter.Antialiasing)
+    d = 20
+    r = QRectF(size - d - 1, size - d - 1, d, d)
+    g = QLinearGradient(r.topLeft(), r.bottomLeft())
+    g.setColorAt(0, QColor("#4a3820"))
+    g.setColorAt(1, QColor("#140f0a"))
+    p.setBrush(g)
+    p.setPen(QPen(QColor(theme.GOLD), 1.2))
+    p.drawEllipse(r)
+    f = QFont(theme.FONT_FAMILY)
+    f.setPointSizeF(8)
+    f.setBold(True)
+    p.setFont(f)
+    p.setPen(QColor(theme.GOLD_HI))
+    p.drawText(r, Qt.AlignCenter, str(hero.level))
+    p.end()
+    return out
+
+
 class HeroCard(QFrame):
+    """A hero in the party column: portrait, name, main schools. Right click (or the dots) for actions."""
     clicked = Signal(str)
     copy_requested = Signal(str)
     delete_requested = Signal(str)
@@ -91,56 +118,113 @@ class HeroCard(QFrame):
     def __init__(self, hero: Build, subtitle: str, parent=None):
         super().__init__(parent)
         self.hid = hero.id
-        self.setObjectName("card")
+        self.hero = hero
+        self.active = False
+        self.compact = False
+        self.glow = 0.0
         self.setCursor(Qt.PointingHandCursor)
-        v = QVBoxLayout(self)
-        v.setContentsMargins(8, 8, 8, 8)
-        top = QHBoxLayout()
+        self.setMinimumHeight(74)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        h = QHBoxLayout(self)
+        h.setContentsMargins(11, 8, 6, 8)
+        h.setSpacing(10)
         self.portrait = QLabel()
-        self.portrait.setPixmap(icons.framed(icons.hero(hero, 0), 52))
         self.portrait.setToolTip(hero.name)
         self.txt = QWidget()
         txt = QVBoxLayout(self.txt)
         txt.setContentsMargins(0, 0, 0, 0)
-        txt.setSpacing(0)
+        txt.setSpacing(1)
         self.name = QLabel(hero.name)
-        self.name.setStyleSheet(f"font-size: 12pt; color: {theme.GOLD_HI}; font-weight: 700;")
+        self.name.setStyleSheet(f"font-size: 12pt; color: {theme.GOLD_HI}; font-weight: 700; background: transparent;")
         self.sub = QLabel(subtitle)
-        self.sub.setObjectName("muted")
+        self.sub.setStyleSheet(f"color: {theme.MUTED}; font-size: 10pt; background: transparent;")
         self.sub.setWordWrap(True)
         txt.addWidget(self.name)
         txt.addWidget(self.sub)
-        top.addWidget(self.portrait)
-        top.addWidget(self.txt, 1)
-        v.addLayout(top)
-        self.actions = QWidget()
-        ah = QHBoxLayout(self.actions)
-        ah.setContentsMargins(0, 4, 0, 0)
-        sh = QPushButton("Поделиться")
-        sh.setToolTip("Получить код героя, чтобы отправить другу")
-        sh.clicked.connect(lambda: self.share_requested.emit(self.hid))
-        cp = QPushButton("Копия")
-        cp.setToolTip("Создать копию, чтобы попробовать другой вариант прокачки")
-        rm = QPushButton("Удалить")
-        cp.clicked.connect(lambda: self.copy_requested.emit(self.hid))
-        rm.clicked.connect(lambda: self.delete_requested.emit(self.hid))
-        ah.setSpacing(4)
-        for btn in (sh, cp, rm):
-            btn.setStyleSheet("padding: 3px 6px; font-size: 10pt;")
-            ah.addWidget(btn)
-        v.addWidget(self.actions)
-        self.set_active(False)
+        txt.addStretch()
+        self.more = QToolButton()
+        self.more.setText("\u22ee")
+        self.more.setToolTip("Поделиться, копия, удалить")
+        self.more.setCursor(Qt.PointingHandCursor)
+        self.more.setStyleSheet(f"QToolButton {{ border: none; background: transparent; color: {theme.MUTED};"
+                                f" font-size: 14pt; padding: 0 4px; }} QToolButton:hover {{ color: {theme.GOLD_HI}; }}")
+        self.more.clicked.connect(lambda: self._menu(self.more.mapToGlobal(self.more.rect().bottomLeft())))
+        h.addWidget(self.portrait, 0, Qt.AlignTop)
+        h.addWidget(self.txt, 1)
+        h.addWidget(self.more, 0, Qt.AlignTop)
+        self.fx = QVariantAnimation(self)
+        self.fx.setDuration(160)
+        self.fx.setEasingCurve(QEasingCurve.OutCubic)
+        self.fx.valueChanged.connect(self._set_glow)
+        self._render()
+
+    def _render(self):
+        self.portrait.setPixmap(party_portrait(self.hero, 56, self.active))
+        self.more.setVisible(not self.compact and (self.active or self.underMouse()))
+
+    def _set_glow(self, v):
+        self.glow = float(v)
+        self.update()
+
+    def _glow_to(self, target: float):
+        self.fx.stop()
+        self.fx.setStartValue(self.glow)
+        self.fx.setEndValue(target)
+        self.fx.start()
 
     def set_compact(self, on: bool):
         self.compact = on
         self.txt.setVisible(not on)
-        self.actions.setVisible(not on and self.property("active") == "true")
+        self.layout().setContentsMargins(8 if on else 11, 8, 8 if on else 6, 8)
+        self._render()
 
     def set_active(self, on: bool):
-        self.setProperty("active", "true" if on else "false")
-        self.style().unpolish(self)
-        self.style().polish(self)
-        self.actions.setVisible(on and not getattr(self, "compact", False))
+        self.active = on
+        self._render()
+        self._glow_to(0.6 if on else 0.0)
+
+    def refresh(self, hero: Build, subtitle: str):
+        self.hero = hero
+        self.name.setText(hero.name)
+        self.sub.setText(subtitle)
+        self.portrait.setToolTip(hero.name)
+        self._render()
+
+    def enterEvent(self, e):
+        self.more.setVisible(not self.compact)
+        if not self.active:
+            self._glow_to(0.3)
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        self.more.setVisible(not self.compact and self.active)
+        if not self.active:
+            self._glow_to(0.0)
+        super().leaveEvent(e)
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        ornate.frame(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), radius=3, glow=self.glow, corners=self.active)
+        if self.active:   # Source-blue lamp on the left edge marks the open hero
+            c = QColor(theme.SOURCE)
+            c.setAlpha(80)
+            p.setPen(Qt.NoPen)
+            p.setBrush(c)
+            p.drawRoundedRect(QRectF(0, 14, 5, self.height() - 28), 2, 2)
+            p.setBrush(QColor("#c8f3fb"))
+            p.drawRoundedRect(QRectF(1, 16, 2.5, self.height() - 32), 1, 1)
+        p.end()
+
+    def _menu(self, pos):
+        m = QMenu(self)
+        m.addAction("Поделиться кодом", lambda: self.share_requested.emit(self.hid))
+        m.addAction("Сделать копию", lambda: self.copy_requested.emit(self.hid))
+        m.addSeparator()
+        m.addAction("Удалить", lambda: self.delete_requested.emit(self.hid))
+        m.exec(pos)
+
+    def contextMenuEvent(self, e):
+        self._menu(e.globalPos())
 
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
@@ -215,7 +299,7 @@ class MainWindow(QMainWindow):
         # ---------- sidebar ----------
         side = QVBoxLayout()
         head_row = QHBoxLayout()
-        self.side_title = QLabel("Герои", objectName="title")
+        self.side_title = QLabel("Отряд", objectName="title")
         self.collapse_btn = QPushButton("‹")
         self.collapse_btn.setToolTip("Свернуть панель героев")
         self.collapse_btn.setFixedSize(28, 28)
@@ -258,7 +342,7 @@ class MainWindow(QMainWindow):
         side.addWidget(sc, 1)
         from .overlay import GlobalHotkey, OverlayBar
         # easter egg: the Konami code anywhere, or five quick clicks on the hero's portrait
-        from .beach import KonamiWatcher
+        from .easter import KonamiWatcher
         self._konami = KonamiWatcher()
         self._portrait_clicks = 0
         self._click_reset = QTimer(self, singleShot=True, interval=1500)
@@ -271,7 +355,7 @@ class MainWindow(QMainWindow):
         self.side_extra.append(self.overlay_bar)
         sw = QWidget()
         sw.setLayout(side)
-        sw.setFixedWidth(270)
+        sw.setFixedWidth(280)
         self.sidebar = sw
         self.side_compact = False
         self.side_anim = QVariantAnimation(self)
@@ -341,19 +425,15 @@ class MainWindow(QMainWindow):
         hl.addWidget(self.summary, 1)
         pv.addWidget(head)
 
-        self.tabs = QTabWidget()
+        self.tabs = GameTabs()
         self.char_tab = CharacterTab(self.rules, lambda: self.build)
         self.talents_tab = TalentsTab(self.rules, lambda: self.build)
         self.skills_tab = SkillsTab(self.rules, lambda: self.build)
         self.equip_tab = EquipmentTab(self.rules, lambda: self.build)
-        self.tabs.addTab(self.char_tab, "Персонаж")
-        self.tabs.addTab(self.talents_tab, "Таланты")
-        self.tabs.addTab(self.skills_tab, "Навыки")
-        self.tabs.addTab(self.equip_tab, "Снаряжение")
-        self.tabs.setIconSize(QSize(22, 22))
-        for i, pm in enumerate((icons.stat("strength", 22), icons.talent("lone_wolf", 22),
-                                icons.stat("pyrokinetic", 22), icons.item("helmet", 22))):
-            self.tabs.setTabIcon(i, icons.qicon(pm))
+        self.tabs.addTab(self.char_tab, "Персонаж", icons.stat("strength", 22))
+        self.tabs.addTab(self.talents_tab, "Таланты", icons.talent("lone_wolf", 22))
+        self.tabs.addTab(self.skills_tab, "Навыки", icons.stat("pyrokinetic", 22))
+        self.tabs.addTab(self.equip_tab, "Снаряжение", icons.item("helmet", 22))
         self.tabs.currentChanged.connect(self._tab_changed)
         pv.addWidget(self.tabs, 1)
         self.stack.addWidget(page)
@@ -388,7 +468,7 @@ class MainWindow(QMainWindow):
         compact = self.side_compact
         self.side_anim.stop()
         self.side_anim.setStartValue(self.sidebar.width())
-        self.side_anim.setEndValue(84 if compact else 270)
+        self.side_anim.setEndValue(92 if compact else 280)
         if compact:   # hide text first, then shrink
             self._apply_compact(True)
         self.side_anim.start()   # expanding: text appears in _after_expand once the width is reached
@@ -439,9 +519,7 @@ class MainWindow(QMainWindow):
     def _update_card(self):
         c = self.card_widgets.get(self.build.id) if self.build else None
         if c:
-            c.name.setText(self.build.name)
-            c.sub.setText(self._subtitle(self.build))
-            c.portrait.setPixmap(icons.framed(icons.hero(self.build, 0), 52))
+            c.refresh(self.build, self._subtitle(self.build))
 
     def select(self, hid: str):
         if self.build and self.build.id == hid:
@@ -451,6 +529,7 @@ class MainWindow(QMainWindow):
         self._mark_active()
         self.char_tab.snap()
         self.refresh()
+        self.tabs.reveal()
 
     def _add_hero(self, b: Build, message: str):
         self.heroes.append(b)
@@ -568,18 +647,23 @@ class MainWindow(QMainWindow):
             self.portrait.setPixmap(icons.framed(icons.hero(b, 0), 64, active=True))
             s = self.rules.summary(b)
 
-            def chip(label, used, total, free_word="свободно"):
+            rows = [("Атрибуты", s.attr_used, s.attr_total, 0), ("Боевые", s.combat_used, s.combat_total, 0),
+                    ("Гражданские", s.civil_used, s.civil_total, 0), ("Таланты", s.talent_used, s.talent_total, 1),
+                    ("Ячейки памяти", s.memory_used, s.memory_total, 2)]
+            parts, free, over, tips = [], [0, 0, 0, 0], [0, 0, 0, 0], [[], [], [], []]
+            for label, used, total, tab in rows:
                 if used > total:
-                    tail = f"<span style='color:{theme.BAD}'>лишних {used - total}</span>"
+                    over[tab] += used - total
+                    parts.append(f"{label}: <span style='color:{theme.BAD}'>лишних {used - total}</span>")
+                    tips[tab].append(f"{label}: лишних {used - total}")
                 elif used < total:
-                    tail = f"<span style='color:{theme.GOLD_HI}'>{free_word} {total - used}</span>"
-                else:
-                    tail = f"<span style='color:{theme.MUTED}'>всё занято</span>"
-                return f"{label}: {tail}"
-
-            parts = [chip("Атрибуты", s.attr_used, s.attr_total), chip("Способности", s.combat_used, s.combat_total),
-                     chip("Таланты", s.talent_used, s.talent_total), chip("Память", s.memory_used, s.memory_total)]
-            self.summary.setText("&nbsp;&nbsp;&nbsp;".join(parts))
+                    free[tab] += total - used
+                    parts.append(f"{label}: <span style='color:{theme.SOURCE}'>свободно {total - used}</span>")
+                    tips[tab].append(f"{label}: свободно {total - used}")
+            for i in range(4):
+                self.tabs.set_badge(i, over[i] or free[i], bool(over[i]), "\n".join(tips[i]))
+            self.summary.setText("&nbsp;&nbsp;&nbsp;".join(parts) if parts else
+                                 f"<span style='color:{theme.MUTED}'>Все очки распределены</span>")
             self.tabs.currentWidget().refresh()
         finally:
             self._updating = False
@@ -642,21 +726,21 @@ class MainWindow(QMainWindow):
             # at the widget that gets it first
             first = QApplication.focusWidget() or self
             if obj is first and self._konami.feed(e.nativeVirtualKey()):
-                self.beach_run()
+                self.open_journey()
         elif obj is getattr(self, "portrait", None) and e.type() == QEvent.MouseButtonPress:
             self._portrait_clicks += 1
             self._click_reset.start()
             if self._portrait_clicks >= 5:
                 self._portrait_clicks = 0
-                self.beach_run()
+                self.open_journey()
         return super().eventFilter(obj, e)
 
-    def beach_run(self):
-        from .beach import BeachRun
-        if getattr(self, "_beach", None) and self._beach.isVisible():
+    def open_journey(self):
+        from .easter import Journey
+        if getattr(self, "_beach", None) and self._journey.isVisible():
             return
-        self._beach = BeachRun(self.centralWidget())
-        self._beach.start()
+        self._journey = Journey(self.centralWidget())
+        self._journey.start()
 
     def closeEvent(self, e):
         QApplication.instance().removeEventFilter(self)

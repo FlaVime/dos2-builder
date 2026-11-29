@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
 from ..calc import Rules
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
-from . import anim, icons, theme
+from . import anim, icons, ornate, theme
 from .damage_view import DAMAGE_COLORS, BudgetBar, DamageCard, DamageChain
 from .widgets import PointRow
 
@@ -150,7 +150,7 @@ class CharacterTab(QWidget):
         lv.setContentsMargins(0, 0, 0, 0)
         lv.setSpacing(6)
         self.rows: dict[str, PointRow] = {}
-        self.attr_box = QGroupBox("Атрибуты")
+        self.attr_box = ornate.Panel("Атрибуты")
         al = QVBoxLayout(self.attr_box)
         al.setSpacing(0)
         self.attr_budget = BudgetBar(theme.GOLD)
@@ -158,7 +158,7 @@ class CharacterTab(QWidget):
         for a in ATTRIBUTES:
             al.addWidget(self._row(a, None, ATTR_TIPS[a], "attributes"))
         lv.addWidget(self.attr_box)
-        self.civil_box = QGroupBox("Гражданские способности")
+        self.civil_box = ornate.Panel("Гражданские способности")
         vl = QVBoxLayout(self.civil_box)
         vl.setSpacing(0)
         self.civil_budget = BudgetBar("#7fb08a")
@@ -166,14 +166,14 @@ class CharacterTab(QWidget):
         for a in CIVIL:
             vl.addWidget(self._row(a, None, ABILITY_TIPS.get(a, ""), "civil"))
         lv.addWidget(self.civil_box)
-        self.hints_box = QGroupBox("Куда вложить следующее очко")
+        self.hints_box = ornate.Panel("Куда вложить следующее очко")
         lv.addWidget(self.hints_box)
         lv.addStretch()
 
         mid = QWidget()
         mv = QVBoxLayout(mid)
         mv.setContentsMargins(0, 0, 0, 0)
-        self.combat_box = QGroupBox("Боевые способности")
+        self.combat_box = ornate.Panel("Боевые способности")
         cl = QVBoxLayout(self.combat_box)
         cl.setSpacing(0)
         self.combat_budget = BudgetBar("#d98c4f")
@@ -192,7 +192,7 @@ class CharacterTab(QWidget):
 
         # ---------- right: damage ----------
         right = QVBoxLayout()
-        abox = QGroupBox("Урон")
+        abox = ornate.Panel("Урон")
         av = QVBoxLayout(abox)
         av.setSpacing(8)
         cap = QLabel("Чем бить")

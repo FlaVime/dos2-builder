@@ -1,88 +1,196 @@
-"""Painted ornaments: a restrained nod to BG3 / Witcher UI on top of the Divinity palette.
+"""Painted ornaments in the manner of the Divinity: Original Sin 2 interface.
 
-One visual language everywhere: thin double gold rule, small diamond-and-curl corners, warm vignette.
+One visual language everywhere: a thin bronze rim with a bevel (lit on top, dark below), clipped corners
+with small bronze caps, a grainy dark body like the game's panels, and a pointed title plate on top.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QRadialGradient
-from PySide6.QtWidgets import QFrame, QWidget
+import random
 
-GOLD = QColor(209, 170, 94)
-GOLD_DIM = QColor(110, 87, 52)
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QImage, QLinearGradient, QPainter, QPainterPath,
+                           QPen, QPixmap, QRadialGradient)
+from PySide6.QtWidgets import QFrame, QGroupBox, QWidget
+
+GOLD = QColor(214, 178, 106)
+GOLD_DIM = QColor(112, 86, 50)
+BRONZE_LIT = QColor(201, 164, 101)
+BRONZE_DARK = QColor(74, 55, 30)
+SOURCE = QColor(92, 207, 230)
+
+_grain: QPixmap | None = None
+
+
+def grain() -> QPixmap:
+    """A tile of soft noise: the stone-and-leather grit of the game's panels."""
+    global _grain
+    if _grain is None:
+        size = 160
+        img = QImage(size, size, QImage.Format_ARGB32_Premultiplied)
+        img.fill(Qt.transparent)
+        rnd = random.Random(11)
+        for _ in range(size * size // 3):
+            x, y = rnd.randrange(size), rnd.randrange(size)
+            if rnd.random() < 0.5:
+                img.setPixelColor(x, y, QColor(255, 236, 200, rnd.randrange(4, 13)))
+            else:
+                img.setPixelColor(x, y, QColor(0, 0, 0, rnd.randrange(12, 34)))
+        _grain = QPixmap.fromImage(img)
+    return _grain
+
+
+def _chamfered(r: QRectF, c: float) -> QPainterPath:
+    path = QPainterPath()
+    path.moveTo(r.left() + c, r.top())
+    path.lineTo(r.right() - c, r.top())
+    path.lineTo(r.right(), r.top() + c)
+    path.lineTo(r.right(), r.bottom() - c)
+    path.lineTo(r.right() - c, r.bottom())
+    path.lineTo(r.left() + c, r.bottom())
+    path.lineTo(r.left(), r.bottom() - c)
+    path.lineTo(r.left(), r.top() + c)
+    path.closeSubpath()
+    return path
+
+
+def _diamond(c: QPointF, d: float) -> QPainterPath:
+    path = QPainterPath()
+    path.moveTo(c.x(), c.y() - d)
+    path.lineTo(c.x() + d, c.y())
+    path.lineTo(c.x(), c.y() + d)
+    path.lineTo(c.x() - d, c.y())
+    path.closeSubpath()
+    return path
 
 
 def corner(p: QPainter, x: float, y: float, sx: int, sy: int, size: float = 14):
-    """Diamond with two curls, mirrored by (sx, sy) for each corner."""
+    """Bronze corner cap: an L bracket with a stud, mirrored by (sx, sy) for each corner."""
     p.save()
+    p.setRenderHint(QPainter.Antialiasing)
     p.translate(x, y)
     p.scale(sx, sy)
-    pen = QPen(GOLD, 1.2)
-    p.setPen(pen)
-    path = QPainterPath()
-    path.moveTo(0, size)
-    path.cubicTo(0, size * 0.4, size * 0.4, 0, size, 0)
-    p.drawPath(path)
-    d = size * 0.28
-    diamond = QPainterPath()
-    diamond.moveTo(d, 0)
-    diamond.lineTo(d * 2, d)
-    diamond.lineTo(d, d * 2)
-    diamond.lineTo(0, d)
-    diamond.closeSubpath()
+    bracket = QPainterPath()
+    bracket.moveTo(0, size)
+    bracket.lineTo(0, 3)
+    bracket.lineTo(3, 0)
+    bracket.lineTo(size, 0)
+    p.setPen(QPen(QColor(0, 0, 0, 160), 3.2))
+    p.drawPath(bracket)
+    p.setPen(QPen(BRONZE_LIT, 1.4))
+    p.drawPath(bracket)
+    p.setPen(QPen(QColor(30, 20, 10), 0.8))
     p.setBrush(GOLD)
-    p.translate(size * 0.18, size * 0.18)
-    p.drawPath(diamond)
+    p.drawPath(_diamond(QPointF(size * 0.32, size * 0.32), size * 0.16))
     p.restore()
 
 
 def frame(p: QPainter, r: QRectF, radius: float = 4, glow: float = 0.0, corners: bool = True):
-    """Dark panel fill, double rule, ornate corners. glow 0..1 brightens the outer rule (hover)."""
+    """Dark grainy body inside a bevelled bronze rim. glow 0..1 lights the rim (hover, selection)."""
+    p.save()
     p.setRenderHint(QPainter.Antialiasing)
-    g = QLinearGradient(r.topLeft(), r.bottomLeft())
-    g.setColorAt(0, QColor(36, 28, 21, 235))
-    g.setColorAt(1, QColor(20, 15, 11, 235))
-    p.setBrush(g)
-    outer = QColor(GOLD_DIM)
+    c = max(3.0, min(7.0, radius + 2))
+    outer = _chamfered(r.adjusted(0.5, 0.5, -0.5, -0.5), c)
+    body = QLinearGradient(r.topLeft(), r.bottomLeft())
+    body.setColorAt(0, QColor(33, 26, 20, 240))
+    body.setColorAt(1, QColor(17, 13, 10, 244))
+    p.fillPath(outer, body)
+    p.fillPath(outer, QBrush(grain()))
+    # rim: lit from above like brushed bronze
+    rim = QLinearGradient(r.topLeft(), r.bottomLeft())
+    lit = QColor(BRONZE_LIT)
     if glow:
-        outer = QColor(int(110 + (209 - 110) * glow), int(87 + (170 - 87) * glow), int(52 + (94 - 52) * glow))
-    p.setPen(QPen(outer, 1.2))
-    p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        lit = QColor(int(201 + 40 * glow), int(164 + 46 * glow), int(101 + 50 * glow))
+    rim.setColorAt(0, lit)
+    rim.setColorAt(0.5, QColor(int(lit.red() * 0.62), int(lit.green() * 0.6), int(lit.blue() * 0.55)))
+    rim.setColorAt(1, BRONZE_DARK)
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor(209, 170, 94, 60), 1))
-    p.drawRoundedRect(r.adjusted(4, 4, -4, -4), max(0, radius - 2), max(0, radius - 2))
+    p.setPen(QPen(QColor(0, 0, 0, 200), 3))
+    p.drawPath(outer)
+    p.setPen(QPen(QBrush(rim), 1.3))
+    p.drawPath(outer)
+    p.setPen(QPen(QColor(214, 178, 106, 34 + int(50 * glow)), 1))
+    p.drawPath(_chamfered(r.adjusted(4, 4, -4, -4), max(1.0, c - 2)))
+    if glow:
+        halo = QColor(232, 200, 130, int(70 * glow))
+        p.setPen(QPen(halo, 3))
+        p.drawPath(_chamfered(r.adjusted(-1, -1, 1, 1), c + 0.5))
     if corners:
-        s = 13
-        corner(p, r.left() + 2, r.top() + 2, 1, 1, s)
-        corner(p, r.right() - 2, r.top() + 2, -1, 1, s)
-        corner(p, r.left() + 2, r.bottom() - 2, 1, -1, s)
-        corner(p, r.right() - 2, r.bottom() - 2, -1, -1, s)
+        s = 12
+        corner(p, r.left() + 1.5, r.top() + 1.5, 1, 1, s)
+        corner(p, r.right() - 1.5, r.top() + 1.5, -1, 1, s)
+        corner(p, r.left() + 1.5, r.bottom() - 1.5, 1, -1, s)
+        corner(p, r.right() - 1.5, r.bottom() - 1.5, -1, -1, s)
+    p.restore()
+
+
+def banner(p: QPainter, cx: float, cy: float, text: str, font_family: str, max_w: float = 10_000) -> QRectF:
+    """Pointed title plate centered at (cx, cy), the way the game titles its panels."""
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    f = QFont(font_family)
+    f.setPointSizeF(10.5)
+    f.setBold(True)
+    f.setLetterSpacing(QFont.AbsoluteSpacing, 1.6)
+    f.setCapitalization(QFont.AllUppercase)
+    fm = QFontMetricsF(f)
+    tw = min(fm.horizontalAdvance(text), max_w - 70)
+    h = 23.0
+    w = tw + 52
+    r = QRectF(cx - w / 2, cy - h / 2, w, h)
+    tip = 11
+    plate = QPainterPath()
+    plate.moveTo(r.left(), cy)
+    plate.lineTo(r.left() + tip, r.top())
+    plate.lineTo(r.right() - tip, r.top())
+    plate.lineTo(r.right(), cy)
+    plate.lineTo(r.right() - tip, r.bottom())
+    plate.lineTo(r.left() + tip, r.bottom())
+    plate.closeSubpath()
+    fill = QLinearGradient(r.topLeft(), r.bottomLeft())
+    fill.setColorAt(0, QColor(52, 40, 27))
+    fill.setColorAt(1, QColor(22, 16, 11))
+    p.fillPath(plate, fill)
+    rim = QLinearGradient(r.topLeft(), r.bottomLeft())
+    rim.setColorAt(0, BRONZE_LIT)
+    rim.setColorAt(1, BRONZE_DARK)
+    p.setPen(QPen(QColor(0, 0, 0, 190), 3))
+    p.drawPath(plate)
+    p.setPen(QPen(QBrush(rim), 1.2))
+    p.drawPath(plate)
+    p.setPen(Qt.NoPen)
+    p.setBrush(GOLD)
+    p.drawPath(_diamond(QPointF(r.left() + 6, cy), 2.6))
+    p.drawPath(_diamond(QPointF(r.right() - 6, cy), 2.6))
+    p.setFont(f)
+    p.setPen(QColor(0, 0, 0, 200))
+    tr = QRectF(r.left() + 24, r.top(), w - 48, h)
+    elided = fm.elidedText(text, Qt.ElideRight, tw + 2)
+    p.drawText(tr.translated(0, 1.2), Qt.AlignCenter, elided)
+    p.setPen(QColor(236, 210, 150))
+    p.drawText(tr, Qt.AlignCenter, elided)
+    p.restore()
+    return r
 
 
 def divider(p: QPainter, x1: float, x2: float, y: float):
-    """—◆— rule used under section titles."""
+    """Fading bronze rule with a stud in the middle, used under section titles."""
+    p.save()
     p.setRenderHint(QPainter.Antialiasing)
     mid = (x1 + x2) / 2
     g = QLinearGradient(QPointF(x1, y), QPointF(x2, y))
-    g.setColorAt(0, QColor(209, 170, 94, 0))
-    g.setColorAt(0.5, QColor(209, 170, 94, 200))
-    g.setColorAt(1, QColor(209, 170, 94, 0))
+    g.setColorAt(0, QColor(201, 164, 101, 0))
+    g.setColorAt(0.5, QColor(201, 164, 101, 200))
+    g.setColorAt(1, QColor(201, 164, 101, 0))
     p.setPen(QPen(g, 1))
     p.drawLine(QPointF(x1, y), QPointF(x2, y))
-    d = 3.5
-    path = QPainterPath()
-    path.moveTo(mid, y - d)
-    path.lineTo(mid + d, y)
-    path.lineTo(mid, y + d)
-    path.lineTo(mid - d, y)
-    path.closeSubpath()
     p.setPen(Qt.NoPen)
     p.setBrush(GOLD)
-    p.drawPath(path)
+    p.drawPath(_diamond(QPointF(mid, y), 3.5))
+    p.restore()
 
 
 class OrnateFrame(QFrame):
-    """QFrame with the painted ornate panel as background."""
+    """QFrame with the painted panel as background."""
 
     def __init__(self, parent=None, corners: bool = True):
         super().__init__(parent)
@@ -95,15 +203,42 @@ class OrnateFrame(QFrame):
         p.end()
 
 
-class Vignette(QWidget):
-    """Window background: warm light in the middle fading to near black at the edges."""
+class Panel(QGroupBox):
+    """A titled panel: bronze frame with the title on a pointed plate across its top edge."""
+
+    TOP = 12
 
     def paintEvent(self, e):
+        from . import theme
         p = QPainter(self)
-        r = self.rect()
-        g = QRadialGradient(QPointF(r.width() * 0.55, r.height() * 0.35), max(r.width(), r.height()) * 0.75)
-        g.setColorAt(0, QColor(34, 26, 20))
-        g.setColorAt(0.6, QColor(20, 15, 11))
-        g.setColorAt(1, QColor(9, 7, 5))
-        p.fillRect(r, g)
+        frame(p, QRectF(self.rect()).adjusted(0, self.TOP, 0, 0))
+        if self.title():
+            banner(p, self.width() / 2, self.TOP + 0.5, self.title(), theme.FONT_FAMILY, self.width())
+        p.end()
+
+
+class Vignette(QWidget):
+    """Window background: dark stone with grain, warm light in the upper middle, near black at the edges."""
+
+    _cache: QPixmap | None = None
+
+    def resizeEvent(self, e):
+        self._cache = None
+        super().resizeEvent(e)
+
+    def paintEvent(self, e):
+        if self._cache is None or self._cache.size() != self.size():
+            pm = QPixmap(self.size())
+            q = QPainter(pm)
+            r = QRectF(pm.rect())
+            g = QRadialGradient(QPointF(r.width() * 0.56, r.height() * 0.28), max(r.width(), r.height()) * 0.8)
+            g.setColorAt(0, QColor(38, 29, 21))
+            g.setColorAt(0.55, QColor(19, 14, 10))
+            g.setColorAt(1, QColor(7, 5, 4))
+            q.fillRect(r, g)
+            q.fillRect(r, QBrush(grain()))
+            q.end()
+            self._cache = pm
+        p = QPainter(self)
+        p.drawPixmap(0, 0, self._cache)
         p.end()

@@ -4,7 +4,7 @@ from __future__ import annotations
 from PySide6.QtCore import (QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, Qt, QTimer,
                             QVariantAnimation, Signal)
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QGroupBox,
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QSpinBox, QVBoxLayout,
                                QWidget)
 
@@ -337,7 +337,7 @@ class ItemDialog(QDialog):
         top.addLayout(form, 1)
         v.addLayout(top)
 
-        self.wbox = QGroupBox("Оружие")
+        self.wbox = ornate.Panel("Оружие")
         wf = QFormLayout(self.wbox)
         self.wmin, self.wmax, self.wcrit = QSpinBox(), QSpinBox(), QSpinBox()
         for sp in (self.wmin, self.wmax):
@@ -360,7 +360,7 @@ class ItemDialog(QDialog):
         wf.addRow("Шанс крита", self.wcrit)
         v.addWidget(self.wbox)
 
-        self.abox = QGroupBox("Броня")
+        self.abox = ornate.Panel("Броня")
         af = QFormLayout(self.abox)
         self.phys, self.magic = QSpinBox(), QSpinBox()
         for sp in (self.phys, self.magic):
@@ -371,7 +371,7 @@ class ItemDialog(QDialog):
         af.addRow("Магическая", self.magic)
         v.addWidget(self.abox)
 
-        bbox = QGroupBox("Бонусы, как написано на предмете")
+        bbox = ornate.Panel("Бонусы, как написано на предмете")
         bl = QVBoxLayout(bbox)
         cap = QLabel("Быстро добавить:")
         cap.setObjectName("muted")

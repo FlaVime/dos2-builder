@@ -344,7 +344,7 @@ def test_effect_lines():
 
 
 def test_konami_watcher():
-    from dos2builder.ui.beach import KONAMI, VK_A, VK_UP, KonamiWatcher
+    from dos2builder.ui.easter import KONAMI, VK_A, VK_UP, KonamiWatcher
     k = KonamiWatcher()
     assert not any(k.feed(x) for x in KONAMI[:-1]) and k.feed(KONAMI[-1])
     assert not k.feed(VK_A)

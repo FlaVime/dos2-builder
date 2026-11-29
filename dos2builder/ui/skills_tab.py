@@ -5,13 +5,13 @@ import os
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget)
 
 from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import Build
-from . import icons, theme
+from . import icons, ornate, theme
 from .memory_grid import MemoryGrid
 
 TIERS = {"Starter": "начальный", "Novice": "новичок", "Adept": "адепт", "Master": "мастер"}
@@ -147,7 +147,7 @@ class SkillsTab(QWidget):
         side = QVBoxLayout()
         self.details = QTextBrowser()
         side.addWidget(self.details, 3)
-        pbox = QGroupBox("Что нужно для изученных навыков")
+        pbox = ornate.Panel("Требования навыков")
         pl = QVBoxLayout(pbox)
         self.plan = QLabel(textFormat=Qt.RichText, wordWrap=True, alignment=Qt.AlignTop)
         pl.addWidget(self.plan, 1)
