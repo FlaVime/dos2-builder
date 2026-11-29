@@ -5,7 +5,16 @@
 
 import os
 
+# the version of the code inside the exe: run_app.py runs an installed update only if it is newer
+import re
+os.makedirs("build", exist_ok=True)
+with open("dos2builder/__init__.py", encoding="utf-8") as f:
+    _version = re.search(r'__version__ = "([^"]+)"', f.read()).group(1)
+with open("build/version.txt", "w", encoding="utf-8") as f:
+    f.write(_version)
+
 datas = [
+    ("build/version.txt", "."),
     ("data/game/*.json", "data/game"),
     ("build/app.png", "."),
     # the in-game mod (tools/build_mod.py), installed by the app's «Мод для игры» window
@@ -39,7 +48,8 @@ a = Analysis(
     ["run_app.py"],
     pathex=["."],
     datas=datas,
-    hiddenimports=[],
+    hiddenimports=["zipfile", "hashlib", "shutil", "tempfile", "urllib.request", "urllib.error",
+                   "concurrent.futures", "importlib.abc", "importlib.machinery", "csv", "difflib"],
     excludes=unused_qt + ["tkinter", "pytest", "unittest", "numpy"],
 )
 # Qt plugins and Pillow drag in libraries the app never touches: software OpenGL, Qt Quick/QML, Qt PDF, AVIF.

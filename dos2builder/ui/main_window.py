@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
                                QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
-from .. import bridge
+from .. import __version__, bridge, updater
 from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import RACES, Build
@@ -314,6 +314,11 @@ class MainWindow(QMainWindow):
         self._game_timer = QTimer(self, interval=1500)
         self._game_timer.timeout.connect(self._poll_game)
         self._game_timer.start()
+        updater.cleanup()
+        # came up fine: run_app.py keeps using this code; then look for a newer release
+        QTimer.singleShot(4000, updater.boot_ok)
+        QApplication.instance().aboutToQuit.connect(updater.boot_ok)
+        QTimer.singleShot(4000, lambda: self.check_update(silent=True))
         self.setWindowTitle("DOS2 Builder")
         # fit the screen: the window must never reach under the taskbar
         avail = QApplication.primaryScreen().availableGeometry()
@@ -364,6 +369,15 @@ class MainWindow(QMainWindow):
         mod.clicked.connect(self.open_mod_dialog)
         side.addWidget(mod)
         self.side_extra.append(mod)
+        # version + update: checks GitHub once at start; turns gold when a newer release exists
+        self._quiet_css = quiet
+        self.update_btn = QPushButton(f"Версия {__version__}")
+        self.update_btn.setStyleSheet(quiet)
+        self.update_btn.setToolTip("Проверить обновления")
+        self.update_btn.clicked.connect(self.open_update)
+        self._release = None
+        side.addWidget(self.update_btn)
+        self.side_extra.append(self.update_btn)
         self.cards_host = QWidget()
         self.cards = QVBoxLayout(self.cards_host)
         self.cards.setContentsMargins(0, 4, 0, 0)
@@ -557,6 +571,61 @@ class MainWindow(QMainWindow):
         if self.build and any(hero is self.build for hero, _ in changed):
             self.refresh()
         self.notify("Из игры: " + "; ".join(f"{hero.name}: {note}" for hero, note in changed))
+
+    # ---------- app updates --------------------------------------------------------------------
+    def check_update(self, silent: bool = False):
+        from .update import check_in_background
+
+        def got(rel, err):
+            self.update_btn.setEnabled(True)
+            if rel:
+                self._release = rel
+                self.update_btn.setText(f"Обновить до {rel.version}")
+                self.update_btn.setToolTip(rel.notes or "Нажмите: скачается и программа перезапустится")
+                self.update_btn.setStyleSheet(self._quiet_css.replace(f"color: {theme.GOLD};",
+                                                                      f"color: {theme.GOLD_HI}; font-weight: bold;"))
+                if silent:
+                    self.notify(f"Вышла версия {rel.version}", "Обновить", self.open_update)
+            elif not silent:
+                self.notify(f"Не удалось проверить: {err}" if err else f"У вас последняя версия ({__version__})")
+        if not silent:
+            self.update_btn.setEnabled(False)
+            self.update_btn.setText("Проверяю…")
+        check_in_background(lambda rel, err: (self._reset_update_btn(), got(rel, err)))
+
+    def _reset_update_btn(self):
+        if not self._release:
+            self.update_btn.setText(f"Версия {__version__}")
+
+    def open_update(self):
+        """One click: download the new code, restart into it."""
+        rel = self._release
+        if not rel:
+            self.check_update()
+            return
+        if not updater.can_self_update():
+            self.notify("Запуск из исходников: обновитесь через git pull")
+            return
+        if rel.needs_new_exe:
+            self.notify(f"Версии {rel.version} нужен новый exe: попросите его у автора")
+            return
+        from .update import install_in_background
+        self.update_btn.setEnabled(False)
+
+        def tick(done, total):
+            self.update_btn.setText(f"Скачиваю… {done * 100 // total}%" if total else "Скачиваю…")
+
+        def done(folder, err):
+            if err:
+                self.update_btn.setEnabled(True)
+                self.update_btn.setText(f"Обновить до {rel.version}")
+                self.notify(f"Не получилось обновить: {err}")
+                return
+            self.update_btn.setText("Перезапуск…")
+            self._save_now()
+            updater.restart()
+            QApplication.quit()
+        install_in_background(rel, done, tick)
 
     def open_mod_dialog(self):
         from .mod_dialog import ModDialog

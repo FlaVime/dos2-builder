@@ -9,8 +9,11 @@ from functools import lru_cache
 
 
 def data_dir() -> str:
-    base = getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(__file__), ".."))
-    return os.path.join(base, "data", "game")
+    # next to the code first: sources, or an installed update (updater.py); then the copy in the exe
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "game")
+    if os.path.isdir(here):
+        return here
+    return os.path.join(getattr(sys, "_MEIPASS", ""), "data", "game")
 
 
 def _load(name: str):

@@ -19,6 +19,15 @@ def encode(b: Build) -> str:
     return PREFIX + base64.urlsafe_b64encode(zlib.compress(raw, 9)).decode("ascii").rstrip("=")
 
 
+def _inflate(raw: bytes) -> bytes:
+    """zlib with a size cap: a code from chat can't blow up into gigabytes."""
+    z = zlib.decompressobj()
+    out = z.decompress(raw, 1 << 20)
+    if z.unconsumed_tail:
+        raise ValueError("код героя слишком большой")
+    return out
+
+
 def decode(text: str) -> Build:
     """Accepts a code (spaces and line breaks are ignored) or the JSON of a .dos2hero file."""
     text = text.strip()
@@ -31,7 +40,7 @@ def decode(text: str) -> Build:
         body = "".join(text[start + len(PREFIX):].split())
         body += "=" * (-len(body) % 4)
         try:
-            d = json.loads(zlib.decompress(base64.urlsafe_b64decode(body)).decode("utf-8"))
+            d = json.loads(_inflate(base64.urlsafe_b64decode(body)).decode("utf-8"))
         except Exception as e:  # noqa: BLE001
             raise ValueError("Код повреждён: возможно, он скопирован не целиком") from e
     b = Build.from_dict(d)

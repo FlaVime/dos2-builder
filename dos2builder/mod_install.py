@@ -35,8 +35,8 @@ PROFILES_DIR = os.path.join(GAME_DOCS, "PlayerProfiles")
 MOD_DATA_DIR = os.path.join(GAME_DOCS, "Osiris Data", "DOS2Builder")
 SETTINGS_PATH = os.path.join(MOD_DATA_DIR, "settings.json")
 
-UPDATER_RELEASES = "https://api.github.com/repos/Norbyte/ositools/releases?per_page=20"
-UPDATER_FALLBACK = "https://github.com/Norbyte/ositools/releases/download/updater_v5/ScriptExtender-Updater-v5.zip"
+UPDATER_URL = "https://github.com/Norbyte/ositools/releases/download/updater_v5/ScriptExtender-Updater-v5.zip"
+UPDATER_DLL_SHA256 = "a7602ea8a5b3e8a0c7e1d14179b0e32fd7dfc50da440440d0b2bed8e7f1e176b"
 
 # What the mod does; the app's "Мод для игры" window edits these (the mod reads them on load).
 DEFAULT_SETTINGS = {
@@ -56,7 +56,10 @@ class InstallError(Exception):
 
 # ---------- where things are ---------------------------------------------------------------------
 def bundled_pak() -> str:
-    """The mod .pak shipped with the app (inside the exe), or the one tools/build_mod.py built."""
+    """The mod .pak shipped with the app (an installed update, the exe), or the one tools/build_mod.py built."""
+    patched = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mod", PAK_NAME)
+    if getattr(sys, "frozen", False) and os.path.isfile(patched):
+        return patched
     base = getattr(sys, "_MEIPASS", None)
     if base:
         return os.path.join(base, "mod", PAK_NAME)
@@ -228,24 +231,18 @@ def _download(url: str) -> bytes:
 
 
 def download_extender(game: str, log=print) -> None:
-    url = UPDATER_FALLBACK
-    try:
-        releases = json.loads(_download(UPDATER_RELEASES))
-        for rel in releases:
-            if str(rel.get("tag_name", "")).startswith("updater_"):
-                asset = next((a for a in rel.get("assets", []) if a.get("name", "").endswith(".zip")), None)
-                if asset:
-                    url = asset["browser_download_url"]
-                    break
-    except (OSError, ValueError):
-        pass
-    log(f"Скачиваю Script Extender: {url.rsplit('/', 1)[-1]}")
-    data = _download(url)
+    # A pinned release with a known DXGI.dll: the game loads this DLL, so a changed file is never installed.
+    # Moving to a newer Norbyte updater = new URL + hash here, shipped as an app update.
+    log(f"Скачиваю Script Extender: {UPDATER_URL.rsplit('/', 1)[-1]}")
+    data = _download(UPDATER_URL)
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         name = next((n for n in z.namelist() if n.lower().endswith("dxgi.dll")), None)
         if not name:
             raise InstallError("В архиве Script Extender нет DXGI.dll")
         dll = z.read(name)
+    if hashlib.sha256(dll).hexdigest() != UPDATER_DLL_SHA256:
+        raise InstallError("Скачанный Script Extender не совпадает с проверенной версией, не ставлю. "
+                           "Возможно, автор выпустил новую: дождитесь обновления приложения.")
     with open(os.path.join(game_bin(game), "DXGI.dll"), "wb") as f:
         f.write(dll)
 

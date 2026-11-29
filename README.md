@@ -80,6 +80,12 @@ build.bat
 
 This runs the tests, draws the app icon and packs everything into `dist\DOS2Builder.exe` with PyInstaller. `build_full.bat` also puts the game icons inside the exe. Only give that build to friends who own the game.
 
+## 🔄 Updates
+
+The exe is sent once. After that the app updates itself: it checks GitHub Releases at start, and the sidebar button «Обновить до X» downloads the new code and restarts. An update carries only the Python code, `data/game` and the mod `.pak` (a few hundred KB), never the game art, so the exe keeps its icons.
+
+To publish one: bump `__version__` in `dos2builder/__init__.py`, commit, then run `python tools/release.py notes.md` with `GITHUB_TOKEN` set. If the new code needs a library or Qt module the exe does not have, bump `NEEDS_RUNTIME` too and build a new exe; older exes then tell the user to get it. A broken update is skipped and the app falls back to the code inside the exe.
+
 ## 🗂️ Project layout
 
 ```
