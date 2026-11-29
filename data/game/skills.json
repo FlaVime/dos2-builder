@@ -26,7 +26,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_CorrosiveSpray"
+  "icon": "Skill_Skillcrafting_Earth_CorrosiveSpray",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Cone_CorrosiveSpray"
+   }
+  ]
  },
  {
   "id": "Cone_GroundSmash",
@@ -51,7 +57,21 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warrior_GroundSmash"
+  "icon": "Skill_Warrior_GroundSmash",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Cone_GroundSmash"
+   },
+   {
+    "k": "text",
+    "v": "25°"
+   },
+   {
+    "k": "text",
+    "v": "10 м"
+   }
+  ]
  },
  {
   "id": "Cone_Shatter",
@@ -76,7 +96,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Water_Shatter"
+  "icon": "Skill_Water_Shatter",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Cone_Shatter"
+   }
+  ]
  },
  {
   "id": "Cone_SilencingStare",
@@ -101,7 +127,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_SilencingStare"
+  "icon": "Skill_Decay_SilencingStare",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Cone_SilencingStare"
+   }
+  ]
  },
  {
   "id": "Cone_SteamLance",
@@ -126,7 +158,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_SteamLance"
+  "icon": "Skill_Water_SteamLance",
+  "params": []
  },
  {
   "id": "Jump_CloakAndDagger",
@@ -151,7 +184,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Rogue_CloakAndDagger"
+  "icon": "Skill_Rogue_CloakAndDagger",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Jump_PhoenixDive",
@@ -176,7 +215,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Warrior_PhoenixDive"
+  "icon": "Skill_Warrior_PhoenixDive",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Jump_TacticalRetreat",
@@ -201,7 +246,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Ranger_TacticalRetreat"
+  "icon": "Skill_Ranger_TacticalRetreat",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "MultiStrike_BlinkStrike",
@@ -226,7 +277,21 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warrior_BlinkStrike"
+  "icon": "Skill_Warrior_BlinkStrike",
+  "params": [
+   {
+    "k": "text",
+    "v": "2"
+   },
+   {
+    "k": "damage",
+    "skill": "MultiStrike_BlinkStrike"
+   },
+   {
+    "k": "text",
+    "v": "10 м"
+   }
+  ]
  },
  {
   "id": "MultiStrike_Vault",
@@ -251,7 +316,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_Vault"
+  "icon": "Skill_Rogue_Vault",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "MultiStrike_Vault"
+   }
+  ]
  },
  {
   "id": "ProjectileStrike_DazingBolt",
@@ -276,7 +347,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_DazingBolt"
+  "icon": "Skill_Air_DazingBolt",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_DazingBolt"
+   }
+  ]
  },
  {
   "id": "ProjectileStrike_HailAttack",
@@ -301,7 +378,25 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 5,
   "weapon_requirement": "",
-  "icon": "Skill_Water_HailStorm"
+  "icon": "Skill_Water_HailStorm",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_HailAttack"
+   },
+   {
+    "k": "text",
+    "v": "3 м"
+   },
+   {
+    "k": "text",
+    "v": "20"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "ProjectileStrike_HailStrike",
@@ -326,7 +421,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Water_HailStrike"
+  "icon": "Skill_Water_HailStrike",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_HailStrike"
+   }
+  ]
  },
  {
   "id": "ProjectileStrike_MeteorShower",
@@ -351,7 +452,25 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 5,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_MeteorShower"
+  "icon": "Skill_Fire_MeteorShower",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_MeteorShower"
+   },
+   {
+    "k": "text",
+    "v": "3 м"
+   },
+   {
+    "k": "text",
+    "v": "25"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "ProjectileStrike_RainOfArrows",
@@ -376,7 +495,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_ArrowStorm"
+  "icon": "Skill_Ranger_ArrowStorm",
+  "params": [
+   {
+    "k": "text",
+    "v": "15"
+   },
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_RainOfArrows"
+   }
+  ]
  },
  {
   "id": "Projectile_AcidSpores",
@@ -401,7 +530,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_DeadlySpores"
+  "icon": "Skill_Earth_DeadlySpores",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_AcidSpores"
+   }
+  ]
  },
  {
   "id": "Projectile_ArrowSpray",
@@ -426,7 +561,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_ArrowSpray"
+  "icon": "Skill_Ranger_ArrowSpray",
+  "params": [
+   {
+    "k": "text",
+    "v": "60°"
+   },
+   {
+    "k": "damage",
+    "skill": "Projectile_ArrowSpray"
+   }
+  ]
  },
  {
   "id": "Projectile_BallisticShot",
@@ -451,7 +596,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_BallisticShot"
+  "icon": "Skill_Ranger_BallisticShot",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_BallisticShot"
+   },
+   {
+    "k": "text",
+    "v": "5"
+   }
+  ]
  },
  {
   "id": "Projectile_BouncingShield",
@@ -476,7 +631,17 @@
   "damage_source": "SourceShieldPhysicalArmor",
   "damage_range": 10,
   "weapon_requirement": "ShieldWeapon",
-  "icon": "Skill_Warrior_BouncingShield"
+  "icon": "Skill_Warrior_BouncingShield",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_BouncingShield"
+   },
+   {
+    "k": "text",
+    "v": "5 м"
+   }
+  ]
  },
  {
   "id": "Projectile_ChainHeal",
@@ -501,7 +666,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_ChainHeal"
+  "icon": "Skill_Water_ChainHeal",
+  "params": []
  },
  {
   "id": "Projectile_ChainLightning",
@@ -526,7 +692,25 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_ChainLightning"
+  "icon": "Skill_Air_ChainLightning",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_ChainLightning"
+   },
+   {
+    "k": "text",
+    "v": "8"
+   },
+   {
+    "k": "text",
+    "v": "8 м"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Projectile_Chloroform",
@@ -551,7 +735,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Rogue_Chloroform"
+  "icon": "Skill_Rogue_Chloroform",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_Chloroform"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Projectile_DeployMassTraps",
@@ -580,7 +774,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_DeployMassTraps"
+  "icon": "Skill_Skillcrafting_Fire_DeployMassTraps",
+  "params": [
+   {
+    "k": "text",
+    "v": "4"
+   }
+  ]
  },
  {
   "id": "Projectile_DimensionalBolt",
@@ -605,7 +805,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_DimensionalBolt"
+  "icon": "Skill_Summoning_DimensionalBolt",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_DimensionalBolt"
+   }
+  ]
  },
  {
   "id": "Projectile_DustBlast",
@@ -634,7 +840,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_DustBlast"
+  "icon": "Skill_Skillcrafting_Earth_DustBlast",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_DustBlast"
+   }
+  ]
  },
  {
   "id": "Projectile_FanOfKnives",
@@ -659,7 +871,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_FanOfKnives"
+  "icon": "Skill_Rogue_FanOfKnives",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_FanOfKnives"
+   }
+  ]
  },
  {
   "id": "Projectile_Fireball",
@@ -684,7 +902,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_Fireball"
+  "icon": "Skill_Fire_Fireball",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_Fireball"
+   }
+  ]
  },
  {
   "id": "Projectile_FlamingDaggers",
@@ -709,7 +933,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FlamingDaggers"
+  "icon": "Skill_Fire_FlamingDaggers",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_FlamingDaggers"
+   }
+  ]
  },
  {
   "id": "Projectile_IceFan",
@@ -734,7 +964,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Water_IceFan"
+  "icon": "Skill_Water_IceFan",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_IceFan"
+   }
+  ]
  },
  {
   "id": "Projectile_InfectiousFlame",
@@ -759,7 +995,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 15,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_EpidemicOfFire"
+  "icon": "Skill_Fire_EpidemicOfFire",
+  "params": [
+   {
+    "k": "text",
+    "v": "5"
+   },
+   {
+    "k": "damage",
+    "skill": "Projectile_InfectiousFlame"
+   }
+  ]
  },
  {
   "id": "Projectile_LaunchBomber",
@@ -784,7 +1030,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Rogue_WindUpToy"
+  "icon": "Skill_Rogue_WindUpToy",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Projectile_LaunchExplosiveTrap",
@@ -813,7 +1065,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_ExplosiveTrap"
+  "icon": "Skill_Skillcrafting_Fire_ExplosiveTrap",
+  "params": []
  },
  {
   "id": "Projectile_LaunchOilBlob",
@@ -838,7 +1091,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_SummonOilBlob"
+  "icon": "Skill_Polymorph_SummonOilBlob",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_LaunchOilBlob"
+   }
+  ]
  },
  {
   "id": "Projectile_LightningBolt",
@@ -863,7 +1122,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_LightningBolt"
+  "icon": "Skill_Air_LightningBolt",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_LightningBolt"
+   }
+  ]
  },
  {
   "id": "Projectile_Mark",
@@ -888,7 +1153,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Ranger_Mark"
+  "icon": "Skill_Ranger_Mark",
+  "params": []
  },
  {
   "id": "Projectile_Multishot",
@@ -913,7 +1179,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_Multishot"
+  "icon": "Skill_Ranger_Multishot",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_Multishot"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Projectile_PiercingShot",
@@ -938,7 +1214,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_PiercingShot"
+  "icon": "Skill_Ranger_PiercingShot",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_PiercingShot"
+   }
+  ]
  },
  {
   "id": "Projectile_PinDown",
@@ -963,7 +1245,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_PinDown"
+  "icon": "Skill_Ranger_PinDown",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_PinDown"
+   }
+  ]
  },
  {
   "id": "Projectile_PoisonDartStart",
@@ -988,7 +1276,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_PoisonDart"
+  "icon": "Skill_Earth_PoisonDart",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_PoisonDartStart"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Projectile_PyroclasticEruption",
@@ -1013,7 +1311,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_PyroclasticEruption"
+  "icon": "Skill_Earth_PyroclasticEruption",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_PyroclasticEruption"
+   }
+  ]
  },
  {
   "id": "Projectile_PyroclasticRock",
@@ -1038,7 +1342,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_PyroclasticRock"
+  "icon": "Skill_Earth_PyroclasticRock",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_PyroclasticRock"
+   }
+  ]
  },
  {
   "id": "Projectile_Ricochet",
@@ -1063,7 +1373,25 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_Ricochet"
+  "icon": "Skill_Ranger_Ricochet",
+  "params": [
+   {
+    "k": "text",
+    "v": "2"
+   },
+   {
+    "k": "text",
+    "v": "5 м"
+   },
+   {
+    "k": "damage",
+    "skill": "Projectile_Ricochet"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Projectile_SkyShot",
@@ -1088,7 +1416,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_SkyShot"
+  "icon": "Skill_Ranger_SkyShot",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_SkyShot"
+   }
+  ]
  },
  {
   "id": "Projectile_Snipe",
@@ -1113,7 +1447,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_Snipe"
+  "icon": "Skill_Ranger_Snipe",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_Snipe"
+   }
+  ]
  },
  {
   "id": "Projectile_Superconductor",
@@ -1138,7 +1478,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Superconductor"
+  "icon": "Skill_Air_Superconductor",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_Superconductor"
+   }
+  ]
  },
  {
   "id": "Projectile_ThrowDust",
@@ -1167,7 +1513,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_ThrowDust"
+  "icon": "Skill_Skillcrafting_Earth_ThrowDust",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_ThrowDust"
+   }
+  ]
  },
  {
   "id": "Projectile_ThrowingKnife",
@@ -1192,7 +1544,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_ThrowingKnife"
+  "icon": "Skill_Rogue_ThrowingKnife",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Projectile_ThrowingKnife"
+   }
+  ]
  },
  {
   "id": "Quake_Earthquake",
@@ -1217,7 +1575,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_Earthquake"
+  "icon": "Skill_Earth_Earthquake",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Quake_Earthquake"
+   },
+   {
+    "k": "text",
+    "v": "8"
+   }
+  ]
  },
  {
   "id": "Rain_Blood",
@@ -1246,7 +1614,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_BloodRain"
+  "icon": "Skill_Decay_BloodRain",
+  "params": [
+   {
+    "k": "text",
+    "v": "10 м"
+   },
+   {
+    "k": "text",
+    "v": "1"
+   }
+  ]
  },
  {
   "id": "Rain_Water",
@@ -1271,7 +1649,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_Rain"
+  "icon": "Skill_Water_Rain",
+  "params": [
+   {
+    "k": "text",
+    "v": "10 м"
+   },
+   {
+    "k": "text",
+    "v": "1"
+   }
+  ]
  },
  {
   "id": "Rush_BatteringRam",
@@ -1296,7 +1684,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warrior_BatteringRam"
+  "icon": "Skill_Warrior_BatteringRam",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Rush_BatteringRam"
+   },
+   {
+    "k": "text",
+    "v": "12 м"
+   }
+  ]
  },
  {
   "id": "Shout_Adrenaline",
@@ -1321,7 +1719,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Rogue_Adrenaline"
+  "icon": "Skill_Rogue_Adrenaline",
+  "params": []
  },
  {
   "id": "Shout_Apotheosis",
@@ -1346,7 +1745,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_Apotheosis"
+  "icon": "Skill_Polymorph_Apotheosis",
+  "params": [
+   {
+    "k": "text",
+    "v": "-3"
+   },
+   {
+    "k": "text",
+    "v": "3"
+   }
+  ]
  },
  {
   "id": "Shout_BlindingRadiance",
@@ -1371,7 +1780,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_BlindingRadiance"
+  "icon": "Skill_Air_BlindingRadiance",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_BlindingRadiance"
+   },
+   {
+    "k": "text",
+    "v": "?"
+   }
+  ]
  },
  {
   "id": "Shout_BoneCage",
@@ -1396,7 +1815,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_BoneCage"
+  "icon": "Skill_Decay_BoneCage",
+  "params": [
+   {
+    "k": "text",
+    "v": "физическую броню",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Shout_BreathingBubble",
@@ -1425,7 +1851,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Air_BreathingBubble"
+  "icon": "Skill_Skillcrafting_Air_BreathingBubble",
+  "params": []
  },
  {
   "id": "Shout_BullHorns",
@@ -1450,7 +1877,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_BullHorns"
+  "icon": "Skill_Polymorph_BullHorns",
+  "params": []
  },
  {
   "id": "Shout_ChameleonSkin",
@@ -1475,7 +1903,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_ChameleonSkin"
+  "icon": "Skill_Polymorph_ChameleonSkin",
+  "params": []
  },
  {
   "id": "Shout_CloseTheDoor",
@@ -1500,7 +1929,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_CloseTheDoor"
+  "icon": "Skill_Summoning_CloseTheDoor",
+  "params": []
  },
  {
   "id": "Shout_Contamination",
@@ -1525,7 +1955,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_Contamination"
+  "icon": "Skill_Earth_Contamination",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_Contamination"
+   }
+  ]
  },
  {
   "id": "Shout_Cryotherapy",
@@ -1554,7 +1990,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_Cryotherapy"
+  "icon": "Skill_Skillcrafting_Water_Cryotherapy",
+  "params": []
  },
  {
   "id": "Shout_DeflectiveBarrier",
@@ -1579,7 +2016,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "ShieldWeapon",
-  "icon": "Skill_Warrior_DeflectiveBarrier"
+  "icon": "Skill_Warrior_DeflectiveBarrier",
+  "params": [
+   {
+    "k": "text",
+    "v": "физическую броню",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Shout_ElectricFence",
@@ -1604,7 +2048,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_ElectricFence"
+  "icon": "Skill_Air_ElectricFence",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_ElectricFence"
+   }
+  ]
  },
  {
   "id": "Shout_EvasiveAura",
@@ -1633,7 +2083,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_EvasiveAura"
+  "icon": "Skill_Air_EvasiveAura",
+  "params": []
  },
  {
   "id": "Shout_FavourableWind",
@@ -1658,7 +2109,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_FavourableWind"
+  "icon": "Skill_Air_FavourableWind",
+  "params": []
  },
  {
   "id": "Shout_FireBrand",
@@ -1683,7 +2135,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FireBrand"
+  "icon": "Skill_Fire_FireBrand",
+  "params": [
+   {
+    "k": "text",
+    "v": "урон оружия"
+   }
+  ]
  },
  {
   "id": "Shout_FlamingSkin",
@@ -1712,7 +2170,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_FlamingSkin"
+  "icon": "Skill_Skillcrafting_Fire_FlamingSkin",
+  "params": []
  },
  {
   "id": "Shout_FlamingTongues",
@@ -1737,7 +2196,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FlamingTongues"
+  "icon": "Skill_Fire_FlamingTongues",
+  "params": []
  },
  {
   "id": "Shout_FrostAura",
@@ -1762,7 +2222,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_SoothingCold"
+  "icon": "Skill_Water_SoothingCold",
+  "params": []
  },
  {
   "id": "Shout_GlobalCooling",
@@ -1787,7 +2248,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Water_GlobalCooling"
+  "icon": "Skill_Water_GlobalCooling",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_GlobalCooling"
+   }
+  ]
  },
  {
   "id": "Shout_GuardianAngel",
@@ -1812,7 +2279,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Warrior_GuardianAngel"
+  "icon": "Skill_Warrior_GuardianAngel",
+  "params": [
+   {
+    "k": "text",
+    "v": "50"
+   }
+  ]
  },
  {
   "id": "Shout_HealingTears",
@@ -1841,7 +2314,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_HealingTears"
+  "icon": "Skill_Skillcrafting_Water_HealingTears",
+  "params": []
  },
  {
   "id": "Shout_IceBreaker",
@@ -1866,7 +2340,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_IceBreaker"
+  "icon": "Skill_Water_IceBreaker",
+  "params": []
  },
  {
   "id": "Shout_IceSkin",
@@ -1895,7 +2370,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_IceSkin"
+  "icon": "Skill_Skillcrafting_Water_IceSkin",
+  "params": []
  },
  {
   "id": "Shout_Ignition",
@@ -1920,7 +2396,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_Ignition"
+  "icon": "Skill_Fire_Ignition",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_Ignition"
+   }
+  ]
  },
  {
   "id": "Shout_InnerDemon",
@@ -1940,7 +2422,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Familiar_InnerDemon"
+  "icon": "Skill_Familiar_InnerDemon",
+  "params": [
+   {
+    "k": "text",
+    "v": "магическую броню",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Shout_InvisibilitySelf",
@@ -1965,7 +2454,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_InvisibleSelf"
+  "icon": "Skill_Air_InvisibleSelf",
+  "params": []
  },
  {
   "id": "Shout_InvisibilitySelfRogue",
@@ -1990,7 +2480,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Rogue_WalkInShadows"
+  "icon": "Skill_Rogue_WalkInShadows",
+  "params": []
  },
  {
   "id": "Shout_JellyfishSkin",
@@ -2019,7 +2510,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Air_JellyfishSkin"
+  "icon": "Skill_Skillcrafting_Air_JellyfishSkin",
+  "params": []
  },
  {
   "id": "Shout_MassBreathingBubbles",
@@ -2048,7 +2540,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Air_MassBreathingBubble"
+  "icon": "Skill_Skillcrafting_Air_MassBreathingBubble",
+  "params": []
  },
  {
   "id": "Shout_MassCleanseWounds",
@@ -2077,7 +2570,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_MassCleanseWounds"
+  "icon": "Skill_Skillcrafting_Water_MassCleanseWounds",
+  "params": []
  },
  {
   "id": "Shout_MassCorpseExplosion",
@@ -2106,7 +2600,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_MassCorpseExplosion"
+  "icon": "Skill_Skillcrafting_Fire_MassCorpseExplosion",
+  "params": []
  },
  {
   "id": "Shout_MassCryotherapy",
@@ -2135,7 +2630,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_MassCryotherapy"
+  "icon": "Skill_Skillcrafting_Water_MassCryotherapy",
+  "params": []
  },
  {
   "id": "Shout_MassOilyCarapace",
@@ -2164,7 +2660,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_MassOilyCarapace"
+  "icon": "Skill_Skillcrafting_Earth_MassOilyCarapace",
+  "params": []
  },
  {
   "id": "Shout_MedusaHead",
@@ -2189,7 +2686,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_MedusaHead"
+  "icon": "Skill_Polymorph_MedusaHead",
+  "params": []
  },
  {
   "id": "Shout_MendMetal",
@@ -2214,7 +2712,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_MendMetal"
+  "icon": "Skill_Earth_MendMetal",
+  "params": []
  },
  {
   "id": "Shout_NecromancerTotems",
@@ -2239,7 +2738,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_NecromancerTotems"
+  "icon": "Skill_Decay_NecromancerTotems",
+  "params": [
+   {
+    "k": "text",
+    "v": "урон оружия"
+   }
+  ]
  },
  {
   "id": "Shout_OilyCarapace",
@@ -2268,7 +2773,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_OilyCarapace"
+  "icon": "Skill_Skillcrafting_Earth_OilyCarapace",
+  "params": []
  },
  {
   "id": "Shout_PoisonWave",
@@ -2293,7 +2799,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_PoisonWave"
+  "icon": "Skill_Earth_PoisonWave",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_PoisonWave"
+   }
+  ]
  },
  {
   "id": "Shout_PoisonousSkin",
@@ -2322,7 +2834,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_PoisonousSkin"
+  "icon": "Skill_Skillcrafting_Earth_PoisonousSkin",
+  "params": []
  },
  {
   "id": "Shout_ReactiveArmor",
@@ -2347,7 +2860,13 @@
   "damage_source": "SourceCurrentPhysicalArmor",
   "damage_range": 5,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_ReactiveArmor"
+  "icon": "Skill_Earth_ReactiveArmor",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_ReactiveArmor"
+   }
+  ]
  },
  {
   "id": "Shout_ShedSkin",
@@ -2372,7 +2891,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_ShedSkin"
+  "icon": "Skill_Polymorph_ShedSkin",
+  "params": []
  },
  {
   "id": "Shout_SiphonPoison",
@@ -2397,7 +2917,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_SiphonPoison"
+  "icon": "Skill_Earth_SiphonPoison",
+  "params": []
  },
  {
   "id": "Shout_SmokeCover",
@@ -2426,7 +2947,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Skillcrafting_SmokeCover"
+  "icon": "Skill_Air_Skillcrafting_SmokeCover",
+  "params": []
  },
  {
   "id": "Shout_SparkingSwings",
@@ -2455,7 +2977,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_SparkingSwings"
+  "icon": "Skill_Skillcrafting_Fire_SparkingSwings",
+  "params": []
  },
  {
   "id": "Shout_SpiderLegs",
@@ -2480,7 +3003,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_SpiderLegs"
+  "icon": "Skill_Polymorph_SpiderLegs",
+  "params": []
  },
  {
   "id": "Shout_SteelSkin",
@@ -2505,7 +3029,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_SteelSkin"
+  "icon": "Skill_Polymorph_SteelSkin",
+  "params": [
+   {
+    "k": "text",
+    "v": "физическую броню",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Shout_Supernova",
@@ -2530,7 +3061,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_Supernova"
+  "icon": "Skill_Fire_Supernova",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_Supernova"
+   }
+  ]
  },
  {
   "id": "Shout_Taunt",
@@ -2555,7 +3092,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Warrior_Taunt"
+  "icon": "Skill_Warrior_Taunt",
+  "params": []
  },
  {
   "id": "Shout_ThickOfTheFight",
@@ -2580,7 +3118,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Warrior_ThickOfTheFight"
+  "icon": "Skill_Warrior_ThickOfTheFight",
+  "params": [
+   {
+    "k": "text",
+    "v": "10"
+   }
+  ]
  },
  {
   "id": "Shout_VacuumAura",
@@ -2609,7 +3153,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Air_VacuumAura"
+  "icon": "Skill_Skillcrafting_Air_VacuumAura",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_VacuumAura"
+   }
+  ]
  },
  {
   "id": "Shout_VampiricHungerAura",
@@ -2638,7 +3188,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_VampiricHungerAura"
+  "icon": "Skill_Skillcrafting_Water_VampiricHungerAura",
+  "params": [
+   {
+    "k": "text",
+    "v": "50"
+   }
+  ]
  },
  {
   "id": "Shout_VenomCoating",
@@ -2667,7 +3223,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_VenomCoating"
+  "icon": "Skill_Skillcrafting_Earth_VenomCoating",
+  "params": [
+   {
+    "k": "text",
+    "v": "урон оружия"
+   }
+  ]
  },
  {
   "id": "Shout_VenomousAura",
@@ -2696,7 +3258,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_VenomCoatingAura"
+  "icon": "Skill_Skillcrafting_Earth_VenomCoatingAura",
+  "params": [
+   {
+    "k": "text",
+    "v": "урон оружия"
+   }
+  ]
  },
  {
   "id": "Shout_Whirlwind",
@@ -2721,7 +3289,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warior_WhirlWind"
+  "icon": "Skill_Warior_WhirlWind",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Shout_Whirlwind"
+   }
+  ]
  },
  {
   "id": "Shout_Wings",
@@ -2746,7 +3320,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_Wings"
+  "icon": "Skill_Polymorph_Wings",
+  "params": []
  },
  {
   "id": "Storm_Blood",
@@ -2775,7 +3350,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_BloodStorm"
+  "icon": "Skill_Skillcrafting_Water_BloodStorm",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_Stormbolt_Blood"
+   }
+  ]
  },
  {
   "id": "Storm_Ethereal",
@@ -2800,7 +3381,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_EtherealStorm"
+  "icon": "Skill_Summoning_EtherealStorm",
+  "params": []
  },
  {
   "id": "Storm_Lightning",
@@ -2825,7 +3407,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_ThunderStorm"
+  "icon": "Skill_Air_ThunderStorm",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "ProjectileStrike_Stormbolt_Lightning"
+   }
+  ]
  },
  {
   "id": "Summon_BonePile",
@@ -2850,7 +3438,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_RaiseBonePile"
+  "icon": "Skill_Decay_RaiseBonePile",
+  "params": []
  },
  {
   "id": "Summon_Cat",
@@ -2870,7 +3459,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_SummonCat"
+  "icon": "Skill_Summoning_SummonCat",
+  "params": []
  },
  {
   "id": "Summon_Condor",
@@ -2890,7 +3480,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_SummonCondor"
+  "icon": "Skill_Summoning_SummonCondor",
+  "params": []
  },
  {
   "id": "Summon_Incarnate",
@@ -2915,7 +3506,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_SummonIncarnate"
+  "icon": "Skill_Summoning_SummonIncarnate",
+  "params": []
  },
  {
   "id": "Summon_PlanarGateway",
@@ -2940,7 +3532,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_PlanarGateway"
+  "icon": "Skill_Summoning_PlanarGateway",
+  "params": []
  },
  {
   "id": "Summon_TotemFromSurface",
@@ -2965,7 +3558,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_TotemFromSurface"
+  "icon": "Skill_Summoning_TotemFromSurface",
+  "params": []
  },
  {
   "id": "Target_AcidInfusion",
@@ -2994,7 +3588,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_AcidInfusion"
+  "icon": "Skill_Skillcrafting_Earth_AcidInfusion",
+  "params": []
  },
  {
   "id": "Target_Apportation",
@@ -3019,7 +3614,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Apportation"
+  "icon": "Skill_Air_Apportation",
+  "params": []
  },
  {
   "id": "Target_ArcaneStitch",
@@ -3044,7 +3640,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_ArcaneStitch"
+  "icon": "Skill_Water_ArcaneStitch",
+  "params": []
  },
  {
   "id": "Target_BlackShroud",
@@ -3069,7 +3666,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_BlackShroud"
+  "icon": "Skill_Decay_BlackShroud",
+  "params": []
  },
  {
   "id": "Target_Bless",
@@ -3089,7 +3687,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Source_Bless"
+  "icon": "Skill_Source_Bless",
+  "params": []
  },
  {
   "id": "Target_BlessedSmokeCloud",
@@ -3118,7 +3717,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Skillcrafting_BlessedSmokeCloud"
+  "icon": "Skill_Air_Skillcrafting_BlessedSmokeCloud",
+  "params": []
  },
  {
   "id": "Target_BloatedCorpse",
@@ -3143,7 +3743,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_RaiseBloatedCorpse"
+  "icon": "Skill_Decay_RaiseBloatedCorpse",
+  "params": []
  },
  {
   "id": "Target_BloodBubble",
@@ -3168,7 +3769,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_BloodBubble"
+  "icon": "Skill_Decay_BloodBubble",
+  "params": []
  },
  {
   "id": "Target_BurnMyEyes",
@@ -3193,7 +3795,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_BurnMyEyes"
+  "icon": "Skill_Fire_BurnMyEyes",
+  "params": [
+   {
+    "k": "text",
+    "v": "3"
+   },
+   {
+    "k": "text",
+    "v": "7"
+   }
+  ]
  },
  {
   "id": "Target_Cannibalize",
@@ -3218,7 +3830,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_Cannibalize"
+  "icon": "Skill_Summoning_Cannibalize",
+  "params": []
  },
  {
   "id": "Target_Challenge",
@@ -3243,7 +3856,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Warrior_Challenge"
+  "icon": "Skill_Warrior_Challenge",
+  "params": []
  },
  {
   "id": "Target_Charm",
@@ -3268,7 +3882,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_DominateMind"
+  "icon": "Skill_Summoning_DominateMind",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Target_ChickenTouch",
@@ -3293,7 +3913,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_ChickenTouch"
+  "icon": "Skill_Polymorph_ChickenTouch",
+  "params": []
  },
  {
   "id": "Target_CleanseWounds",
@@ -3322,7 +3943,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_CleanseWounds"
+  "icon": "Skill_Skillcrafting_Water_CleanseWounds",
+  "params": []
  },
  {
   "id": "Target_Condense",
@@ -3351,7 +3973,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_OilSpring"
+  "icon": "Skill_Earth_OilSpring",
+  "params": []
  },
  {
   "id": "Target_CorpseExplosion",
@@ -3380,7 +4003,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_CorpseExplosion"
+  "icon": "Skill_Skillcrafting_Fire_CorpseExplosion",
+  "params": []
  },
  {
   "id": "Target_CorrosiveTouch",
@@ -3409,7 +4033,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Earth_CorrosiveTouch"
+  "icon": "Skill_Skillcrafting_Earth_CorrosiveTouch",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_CorrosiveTouch"
+   }
+  ]
  },
  {
   "id": "Target_CorruptedBlade",
@@ -3434,7 +4064,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_CorruptedBlade"
+  "icon": "Skill_Rogue_CorruptedBlade",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_CorruptedBlade"
+   }
+  ]
  },
  {
   "id": "Target_CripplingBlow",
@@ -3459,7 +4095,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warrior_CripplingBlow"
+  "icon": "Skill_Warrior_CripplingBlow",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_CripplingBlow"
+   }
+  ]
  },
  {
   "id": "Target_CryogenicStasis",
@@ -3484,7 +4126,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_CryogenicStasis"
+  "icon": "Skill_Water_CryogenicStasis",
+  "params": []
  },
  {
   "id": "Target_Curse",
@@ -3504,7 +4147,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Source_Curse"
+  "icon": "Skill_Source_Curse",
+  "params": []
  },
  {
   "id": "Target_CursedElectricInfusion",
@@ -3533,7 +4177,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Air_CursedElectricInfusion"
+  "icon": "Skill_Skillcrafting_Air_CursedElectricInfusion",
+  "params": []
  },
  {
   "id": "Target_DaggersDrawn",
@@ -3558,7 +4203,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_DaggersDrawn"
+  "icon": "Skill_Rogue_DaggersDrawn",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_DaggersDrawn"
+   }
+  ]
  },
  {
   "id": "Target_DeathWish",
@@ -3583,7 +4234,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_DeathWish"
+  "icon": "Skill_Decay_DeathWish",
+  "params": []
  },
  {
   "id": "Target_DeathsDoor",
@@ -3608,7 +4260,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_LivingOnTheEdge"
+  "icon": "Skill_Decay_LivingOnTheEdge",
+  "params": []
  },
  {
   "id": "Target_DecayingTouch",
@@ -3633,7 +4286,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_DecayingTouch"
+  "icon": "Skill_Decay_DecayingTouch",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_DecayingTouch"
+   },
+   {
+    "k": "text",
+    "v": "2 м"
+   }
+  ]
  },
  {
   "id": "Target_DemonicBargain",
@@ -3658,7 +4321,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_DemonicBargain"
+  "icon": "Skill_Polymorph_DemonicBargain",
+  "params": []
  },
  {
   "id": "Target_ElectricInfusion",
@@ -3687,7 +4351,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_ElectricInfusion"
+  "icon": "Skill_Air_ElectricInfusion",
+  "params": []
  },
  {
   "id": "Target_ElementalArrowheads",
@@ -3712,7 +4377,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Ranger_ElementalArrowheads"
+  "icon": "Skill_Ranger_ElementalArrowheads",
+  "params": []
  },
  {
   "id": "Target_Enrage",
@@ -3737,7 +4403,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Warrior_Enrage"
+  "icon": "Skill_Warrior_Enrage",
+  "params": []
  },
  {
   "id": "Target_Equalize",
@@ -3762,7 +4429,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_Equalize"
+  "icon": "Skill_Polymorph_Equalize",
+  "params": []
  },
  {
   "id": "Target_EvasiveManeuver",
@@ -3787,7 +4455,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_UncannyEvasion"
+  "icon": "Skill_Air_UncannyEvasion",
+  "params": []
  },
  {
   "id": "Target_Farsight",
@@ -3812,7 +4481,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Ranger_Farsight"
+  "icon": "Skill_Ranger_Farsight",
+  "params": []
  },
  {
   "id": "Target_Fatality",
@@ -3837,7 +4507,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_MortalBlow"
+  "icon": "Skill_Rogue_MortalBlow",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_Fatality"
+   }
+  ]
  },
  {
   "id": "Target_FireInfusion",
@@ -3866,7 +4542,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FireInfusion"
+  "icon": "Skill_Fire_FireInfusion",
+  "params": []
  },
  {
   "id": "Target_FireWhip",
@@ -3891,7 +4568,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FlireWhip"
+  "icon": "Skill_Fire_FlireWhip",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_FireWhip"
+   }
+  ]
  },
  {
   "id": "Target_Fireblood",
@@ -3920,7 +4603,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FireBlood"
+  "icon": "Skill_Fire_FireBlood",
+  "params": [
+   {
+    "k": "text",
+    "v": "-20"
+   }
+  ]
  },
  {
   "id": "Target_FirstAid",
@@ -3945,7 +4634,18 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Ranger_FirstAid"
+  "icon": "Skill_Ranger_FirstAid",
+  "params": [
+   {
+    "k": "text",
+    "v": "8 м"
+   },
+   {
+    "k": "text",
+    "v": "часть здоровья",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Target_FlamingCrescendo",
@@ -3970,7 +4670,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_FlamingCrescendo"
+  "icon": "Skill_Fire_FlamingCrescendo",
+  "params": [
+   {
+    "k": "text",
+    "v": "урон оружия"
+   }
+  ]
  },
  {
   "id": "Target_Flurry",
@@ -3995,7 +4701,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warrior_Onslaught"
+  "icon": "Skill_Warrior_Onslaught",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_Flurry"
+   }
+  ]
  },
  {
   "id": "Target_Fortify",
@@ -4020,7 +4732,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_BelovedByNature"
+  "icon": "Skill_Earth_BelovedByNature",
+  "params": [
+   {
+    "k": "text",
+    "v": "физическую броню",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Target_FrostyShell",
@@ -4045,7 +4764,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_FrostyShell"
+  "icon": "Skill_Water_FrostyShell",
+  "params": [
+   {
+    "k": "text",
+    "v": "магическую броню",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Target_GagOrder",
@@ -4070,7 +4796,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_GagOrder"
+  "icon": "Skill_Rogue_GagOrder",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_GagOrder"
+   }
+  ]
  },
  {
   "id": "Target_GraspOfTheStarved",
@@ -4095,7 +4827,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_GraspOfTheStarved"
+  "icon": "Skill_Decay_GraspOfTheStarved",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_GraspOfTheStarved"
+   }
+  ]
  },
  {
   "id": "Target_Harmony",
@@ -4120,7 +4858,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_Harmony"
+  "icon": "Skill_Summoning_Harmony",
+  "params": []
  },
  {
   "id": "Target_Haste",
@@ -4145,7 +4884,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_Haste"
+  "icon": "Skill_Fire_Haste",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   },
+   {
+    "k": "text",
+    "v": "1"
+   }
+  ]
  },
  {
   "id": "Target_IceInfusion",
@@ -4174,7 +4923,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_BlessedIceInfusion"
+  "icon": "Skill_Skillcrafting_Water_BlessedIceInfusion",
+  "params": []
  },
  {
   "id": "Target_Infect",
@@ -4199,7 +4949,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_Infect"
+  "icon": "Skill_Decay_Infect",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_Infect"
+   }
+  ]
  },
  {
   "id": "Target_KneeBreaker",
@@ -4224,7 +4980,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_KneeBreaker"
+  "icon": "Skill_Rogue_KneeBreaker",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_KneeBreaker"
+   }
+  ]
  },
  {
   "id": "Target_MassSabotage",
@@ -4253,7 +5015,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_MassSabotage"
+  "icon": "Skill_Skillcrafting_Fire_MassSabotage",
+  "params": []
  },
  {
   "id": "Target_MasterOfSparks",
@@ -4282,7 +5045,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_MasterOfSparks"
+  "icon": "Skill_Skillcrafting_Fire_MasterOfSparks",
+  "params": []
  },
  {
   "id": "Target_MosquitoSwarm",
@@ -4307,7 +5071,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_MosquitoSwarm"
+  "icon": "Skill_Decay_MosquitoSwarm",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_MosquitoSwarm"
+   }
+  ]
  },
  {
   "id": "Target_NecrofireInfusion",
@@ -4336,7 +5106,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_NecroFireinfusion"
+  "icon": "Skill_Skillcrafting_Fire_NecroFireinfusion",
+  "params": []
  },
  {
   "id": "Target_Overpower",
@@ -4361,7 +5132,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "MeleeWeapon",
-  "icon": "Skill_Warrior_Overpower"
+  "icon": "Skill_Warrior_Overpower",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_Overpower"
+   }
+  ]
  },
  {
   "id": "Target_PoisonInfusion",
@@ -4390,7 +5167,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_PoisonInfusion"
+  "icon": "Skill_Earth_PoisonInfusion",
+  "params": []
  },
  {
   "id": "Target_PowerInfusion",
@@ -4415,7 +5193,18 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_PowerInfusion"
+  "icon": "Skill_Summoning_PowerInfusion",
+  "params": [
+   {
+    "k": "text",
+    "v": "физическую броню",
+    "scaled": true
+   },
+   {
+    "k": "text",
+    "v": "25"
+   }
+  ]
  },
  {
   "id": "Target_PressureSpike",
@@ -4440,7 +5229,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_PressureSpike"
+  "icon": "Skill_Air_PressureSpike",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_PressureSpike"
+   }
+  ]
  },
  {
   "id": "Target_RangedInfusion",
@@ -4465,7 +5260,18 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_RangedInfusion"
+  "icon": "Skill_Summoning_RangedInfusion",
+  "params": [
+   {
+    "k": "text",
+    "v": "магическую броню",
+    "scaled": true
+   },
+   {
+    "k": "text",
+    "v": "25"
+   }
+  ]
  },
  {
   "id": "Target_ReactionShot",
@@ -4490,7 +5296,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "RangedWeapon",
-  "icon": "Skill_Ranger_ReactionShot"
+  "icon": "Skill_Ranger_ReactionShot",
+  "params": [
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Target_Restoration",
@@ -4515,7 +5327,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_Restoration"
+  "icon": "Skill_Water_Restoration",
+  "params": []
  },
  {
   "id": "Target_RockSpikes",
@@ -4540,7 +5353,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_RockSpikes"
+  "icon": "Skill_Earth_RockSpikes",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_RockSpikes"
+   }
+  ]
  },
  {
   "id": "Target_Sabotage",
@@ -4569,7 +5388,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Fire_Sabotage"
+  "icon": "Skill_Skillcrafting_Fire_Sabotage",
+  "params": []
  },
  {
   "id": "Target_SerratedEdge",
@@ -4594,7 +5414,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_SerratedEdge"
+  "icon": "Skill_Rogue_SerratedEdge",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_SerratedEdge"
+   }
+  ]
  },
  {
   "id": "Target_ShacklesOfPain",
@@ -4619,7 +5445,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_ShacklesOfPain"
+  "icon": "Skill_Decay_ShacklesOfPain",
+  "params": []
  },
  {
   "id": "Target_ShadowInfusion",
@@ -4644,7 +5471,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_ShadowInfusion"
+  "icon": "Skill_Summoning_ShadowInfusion",
+  "params": [
+   {
+    "k": "text",
+    "v": "25"
+   }
+  ]
  },
  {
   "id": "Target_ShockingTouch",
@@ -4669,7 +5502,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_ShockingTouch"
+  "icon": "Skill_Air_ShockingTouch",
+  "params": [
+   {
+    "k": "text",
+    "v": "2 м"
+   },
+   {
+    "k": "damage",
+    "skill": "Target_ShockingTouch"
+   }
+  ]
  },
  {
   "id": "Target_SleepingArms",
@@ -4694,7 +5537,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_SleepingArms"
+  "icon": "Skill_Rogue_SleepingArms",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_SleepingArms"
+   }
+  ]
  },
  {
   "id": "Target_SoulMate",
@@ -4719,7 +5568,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_SoulMate"
+  "icon": "Skill_Summoning_SoulMate",
+  "params": []
  },
  {
   "id": "Target_SpontaneousCombustion",
@@ -4744,7 +5594,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 20,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_SpontaneousCombustion"
+  "icon": "Skill_Fire_SpontaneousCombustion",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_SpontaneousCombustion"
+   }
+  ]
  },
  {
   "id": "Target_StripResistance",
@@ -4769,7 +5625,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_StripResistance"
+  "icon": "Skill_Polymorph_StripResistance",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_StripResistance"
+   }
+  ]
  },
  {
   "id": "Target_Supercharge",
@@ -4794,7 +5656,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_Supercharge"
+  "icon": "Skill_Summoning_Supercharge",
+  "params": [
+   {
+    "k": "text",
+    "v": "100"
+   }
+  ]
  },
  {
   "id": "Target_TentacleLash",
@@ -4819,7 +5687,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_TentacleLash"
+  "icon": "Skill_Polymorph_TentacleLash",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_TentacleLash"
+   }
+  ]
  },
  {
   "id": "Target_TerrifyingCruelty",
@@ -4844,7 +5718,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "DaggerWeapon",
-  "icon": "Skill_Rogue_TerrifyingCruelty"
+  "icon": "Skill_Rogue_TerrifyingCruelty",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_TerrifyingCruelty"
+   }
+  ]
  },
  {
   "id": "Target_VacuumTouch",
@@ -4873,7 +5753,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Air_VacuumTouch"
+  "icon": "Skill_Skillcrafting_Air_VacuumTouch",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_VacuumTouch"
+   }
+  ]
  },
  {
   "id": "Target_VampiricHunger",
@@ -4902,7 +5788,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Skillcrafting_Water_VampiricHunger"
+  "icon": "Skill_Skillcrafting_Water_VampiricHunger",
+  "params": [
+   {
+    "k": "text",
+    "v": "50"
+   }
+  ]
  },
  {
   "id": "Target_Vaporize",
@@ -4931,7 +5823,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Vaporize"
+  "icon": "Skill_Air_Vaporize",
+  "params": []
  },
  {
   "id": "Target_WarpInfusion",
@@ -4956,7 +5849,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Summoning_WarpInfusion"
+  "icon": "Skill_Summoning_WarpInfusion",
+  "params": [
+   {
+    "k": "text",
+    "v": "25"
+   }
+  ]
  },
  {
   "id": "Target_WaterInfusion",
@@ -4985,7 +5884,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Water_WaterInfusion"
+  "icon": "Skill_Water_WaterInfusion",
+  "params": []
  },
  {
   "id": "Target_Windwalker",
@@ -5014,7 +5914,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_WindWalker"
+  "icon": "Skill_Air_WindWalker",
+  "params": [
+   {
+    "k": "text",
+    "v": "40"
+   }
+  ]
  },
  {
   "id": "Target_WinterBlast",
@@ -5039,7 +5945,17 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Water_WinterBlast"
+  "icon": "Skill_Water_WinterBlast",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_WinterBlast"
+   },
+   {
+    "k": "text",
+    "v": "3 м"
+   }
+  ]
  },
  {
   "id": "Target_WormTremor",
@@ -5064,7 +5980,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_WormTremor"
+  "icon": "Skill_Earth_WormTremor",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Target_WormTremor"
+   }
+  ]
  },
  {
   "id": "Teleportation_FreeFall",
@@ -5089,7 +6011,21 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Teleport"
+  "icon": "Skill_Air_Teleport",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Teleportation_FreeFall"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   },
+   {
+    "k": "text",
+    "v": "13 м"
+   }
+  ]
  },
  {
   "id": "Teleportation_LastRites",
@@ -5114,7 +6050,14 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Decay_LastRites"
+  "icon": "Skill_Decay_LastRites",
+  "params": [
+   {
+    "k": "text",
+    "v": "урон",
+    "scaled": true
+   }
+  ]
  },
  {
   "id": "Teleportation_Netherswap",
@@ -5139,7 +6082,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_NetherSwap"
+  "icon": "Skill_Air_NetherSwap",
+  "params": []
  },
  {
   "id": "Teleportation_SwapGround",
@@ -5164,7 +6108,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Polymorph_SwapGround"
+  "icon": "Skill_Polymorph_SwapGround",
+  "params": []
  },
  {
   "id": "Tornado_Air",
@@ -5189,7 +6134,13 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Air_Tornado"
+  "icon": "Skill_Air_Tornado",
+  "params": [
+   {
+    "k": "text",
+    "v": "2 м"
+   }
+  ]
  },
  {
   "id": "Wall_LivingWall",
@@ -5214,7 +6165,8 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 0,
   "weapon_requirement": "",
-  "icon": "Skill_Earth_LivingWall"
+  "icon": "Skill_Earth_LivingWall",
+  "params": []
  },
  {
   "id": "Zone_LaserRay",
@@ -5239,6 +6191,12 @@
   "damage_source": "BaseLevelDamage",
   "damage_range": 10,
   "weapon_requirement": "",
-  "icon": "Skill_Fire_LaserRay"
+  "icon": "Skill_Fire_LaserRay",
+  "params": [
+   {
+    "k": "damage",
+    "skill": "Zone_LaserRay"
+   }
+  ]
  }
 ]

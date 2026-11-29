@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
@@ -354,7 +355,7 @@ class SkillsTab(QWidget):
         html = [f"<table><tr><td>{img}</td><td>&nbsp;&nbsp;</td><td valign='middle'>"
                 f"<span style='font-size:15pt; color:{color}'><b>{sk['name_ru']}</b></span><br>"
                 f"<span style='color:{mt}'>{sub}</span></td></tr></table>",
-                f"<p style='line-height:130%'>{sk['desc_ru'].replace(chr(10), '<br>')}</p>",
+                f"<p style='line-height:130%'>{self._desc(sk).replace(chr(10), '<br>')}</p>",
                 "<table cellspacing='0' cellpadding='2'>",
                 f"<tr><td style='color:{mt}'>Нужно</td><td>{self._req_text(sk)}</td></tr>",
                 f"<tr><td style='color:{mt}'>Память</td><td>{sk['memory']}</td></tr>",
@@ -370,9 +371,41 @@ class SkillsTab(QWidget):
             html.append(f"<tr><td style='color:{mt}'>Оружие</td>"
                         f"<td>{WEAPON_REQ.get(sk['weapon_requirement'], sk['weapon_requirement'])}</td></tr>")
         html.append("</table>")
-        if "[1]" in sk["desc_ru"]:
-            html.append(f"<p style='color:{mt}'>Числа вместо [1] игра подставляет сама, они зависят от уровня.</p>")
+        if any(p.get("scaled") for p in sk.get("params", [])):
+            html.append(f"<p style='color:{mt}'>Сколько именно брони или лечения, игра считает от уровня героя.</p>")
         self.details.setHtml("".join(html))
+
+    def _desc(self, sk: dict) -> str:
+        """The description with [1], [2] ... filled in as the game does: damage for this hero, the rest from
+        the stats."""
+        params = sk.get("params", [])
+
+        def value(m: re.Match) -> str:
+            i = int(m.group(1)) - 1
+            if i >= len(params):
+                return m.group(0)
+            p = params[i]
+            text = p.get("v", "")
+            if p["k"] == "damage":
+                text = self._skill_damage(p["skill"])
+            elif text.endswith(" м") and sk["desc_ru"][m.end():m.end() + 2] == " м":
+                text = text[:-2]   # the description already says "м"
+            return f"<span style='color:{theme.GOLD_HI}'>{text}</span>"
+        return re.sub(r"\[(\d)\]", value, sk["desc_ru"])
+
+    def _skill_damage(self, sid: str) -> str:
+        b = self._get()
+        sk = self.gd.skill_by_id.get(sid)
+        if not b or not sk:
+            return "урон"
+        try:
+            b2 = b.copy()
+            b2.attack, b2.high_ground, b2.backstab = sid, False, False
+            d = self.rules.damage(b2)
+        except Exception:   # a skill the damage model does not cover still reads fine
+            return "урон"
+        kind = f" ({self.gd.damage_name(sk['damage_type']).lower()})" if sk["damage_type"] else ""
+        return f"{d.lo:.0f}–{d.hi:.0f} урона{kind}"
 
     def _apply_plan(self):
         b = self._get()

@@ -13,6 +13,7 @@ import re
 import sys
 
 import items_data
+import desc_params
 import stats_txt
 from localization import Translator
 
@@ -142,6 +143,7 @@ def num(v: str | None, default=0):
 
 def build_skills(tr: Translator) -> list[dict]:
     raw = stats_txt.load(RAW, r"^Skill_.*\.txt$")
+    params = desc_params.Resolver(RAW)
     skills = []
     missing_ru = []
     for sid, f in sorted(raw.items()):
@@ -180,6 +182,7 @@ def build_skills(tr: Translator) -> list[dict]:
             "damage_range": num(f.get("Damage Range")),
             "weapon_requirement": f.get("Requirement", "") if f.get("Requirement") not in (None, "None") else "",
             "icon": f.get("Icon", ""),
+            "params": params.params(sid),   # values for [1], [2] ... in the description
         })
     if missing_ru:
         print(f"  no Russian name for {len(missing_ru)}: {missing_ru[:10]}")

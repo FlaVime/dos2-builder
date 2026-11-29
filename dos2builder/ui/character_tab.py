@@ -8,7 +8,7 @@ from ..calc import Rules
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
 from . import anim, icons, ornate, theme
-from .damage_view import DAMAGE_COLORS, BudgetBar, DamageCard, DamageChain
+from .damage_view import DAMAGE_COLORS, BudgetBar, DamageCard
 from .widgets import PointRow
 
 ATTR_TIPS = {
@@ -93,7 +93,7 @@ class HintRow(QWidget):
         bh.addStretch()
         self.val = QLabel()
         self.val.setMinimumWidth(84)
-        self.btn = QPushButton("Вложить", objectName="primary") if big else QPushButton("+", objectName="step")
+        self.btn = QPushButton("+", objectName="step")
         self.btn.clicked.connect(lambda: self.invest.emit(self.key, self.kind))
         h.addWidget(self.icon)
         if big:   # the best choice reads as a sentence: what, how much, one button
@@ -105,8 +105,8 @@ class HintRow(QWidget):
             col.addWidget(self.name)
             col.addWidget(self.val)
             h.addLayout(col, 1)
-            h.addWidget(self.btn, 0, Qt.AlignVCenter)
             self.bar_host.hide()
+            self.btn.hide()   # the + buttons on the rows above do the investing
         else:
             h.addWidget(self.name, 1)
             h.addWidget(self.bar_host)
@@ -123,8 +123,6 @@ class HintRow(QWidget):
             self.name.setStyleSheet(f"color: {theme.GOLD_HI}; font-size: 15pt; font-weight: 700; background: transparent;")
             self.val.setText(text)
             self.val.setStyleSheet(f"color: {theme.SOURCE}; font-size: 12pt; background: transparent;")
-            self.btn.setEnabled(can)
-            self.btn.setToolTip("Вложить очко сюда" if can else "Свободных очков нет: совет на следующий уровень")
             return
         self.name.setStyleSheet(f"color: {color};" + ("font-weight: 700;" if best else ""))
         w = int(38 * gain / best_gain) if best_gain > 0 and gain > 0 else 0
@@ -187,7 +185,7 @@ class CharacterTab(QWidget):
             vl.addWidget(self._row(a, None, ABILITY_TIPS.get(a, ""), "civil"))
         lv.addWidget(self.civil_box)
         self.hints_box = ornate.Panel("Куда вложить следующее очко")
-        lv.addWidget(self.hints_box)
+        lv.insertWidget(0, self.hints_box)
         lv.addStretch()
 
         mid = QWidget()
@@ -247,8 +245,9 @@ class CharacterTab(QWidget):
         cap2.setObjectName("muted")
         av.addSpacing(4)
         av.addWidget(cap2)
-        self.chain = DamageChain()
-        av.addWidget(self.chain)
+        self.formula = QLabel(textFormat=Qt.RichText, wordWrap=True)
+        self.formula.setStyleSheet("background: transparent;")
+        av.addWidget(self.formula)
         self.notes = QLabel(wordWrap=True)
         self.notes.setObjectName("muted")
         av.addWidget(self.notes)
@@ -324,8 +323,8 @@ class CharacterTab(QWidget):
             self._updating = False
             self._animate = False
 
-    def _chain_steps(self, b: Build, d) -> list:
-        """Base -> additive bonuses -> school -> height -> normal hit -> average with crits."""
+    def _formula(self, b: Build, d) -> str:
+        """Damage as one line of arithmetic, base times each multiplier, with a short key under it."""
         accent = DAMAGE_COLORS.get(d.damage_type, theme.GOLD_HI)
         mult = (1 + d.add_total) * (1 + (d.school_part[1] if d.school_part else 0)) * (1 + d.high_ground)
         base = d.hit / mult if mult else d.hit
@@ -337,26 +336,32 @@ class CharacterTab(QWidget):
             detail = f"базовый урон заклинаний на {b.level} уровне"
         if d.skill_mult != 1:
             detail += f", сила навыка ×{d.skill_mult:.2f}"
-        steps = [("Основа", detail, base, theme.MUTED)]
-        v = base
+        mt = theme.MUTED
+        terms = [(f"{base:.0f}", theme.TEXT, detail)]
         adds = [(n, x) for n, x in d.add_parts if x]
         if adds:
-            v *= 1 + d.add_total
-            steps.append((f"Прибавки {pct(d.add_total)}", ", ".join(f"{n} {pct(x)}" for n, x in adds), v, theme.GOLD))
+            terms.append((f"×{1 + d.add_total:.2f}", theme.GOLD,
+                          f"прибавки {pct(d.add_total)}: " + ", ".join(f"{n} {pct(x)}" for n, x in adds)))
         if d.school_part:
-            v *= 1 + d.school_part[1]
             key = next((k for k in SCHOOLS if self.gd.name(k) == d.school_part[0]), "")
-            steps.append((f"Школа ×{1 + d.school_part[1]:.2f}", f"{d.school_part[0]}: умножает всё выше", v,
-                          theme.SCHOOL_COLORS.get(key, theme.GOLD_HI)))
+            terms.append((f"×{1 + d.school_part[1]:.2f}", theme.SCHOOL_COLORS.get(key, theme.GOLD_HI),
+                          f"школа: {d.school_part[0]}"))
         if d.high_ground:
-            v *= 1 + d.high_ground
-            steps.append((f"Высота +{d.high_ground * 100:.0f}%", "цель ниже героя", v, "#9cc25f"))
-        if len(steps) > 1:
-            steps.append(("Обычный удар", f"разброс {d.lo:.0f}–{d.hi:.0f}", d.hit, accent))
+            terms.append((f"×{1 + d.high_ground:.2f}", "#9cc25f", "высота: цель ниже героя"))
+        line = " ".join(f"<span style='color:{c}'>{t}</span>" for t, c, _x in terms)
+        html = [f"<div style='font-size:17pt'>{line} <span style='color:{mt}'>=</span> "
+                f"<b style='color:{accent}'>{d.hit:.0f}</b></div>"]
         if d.crit_multiplier:
-            steps.append(("С критами", f"крит {d.crit_multiplier:.0f}% урона, шанс {d.crit_chance:.0f}%",
-                          d.expected, theme.GOLD_HI))
-        return steps
+            html.append(f"<div style='font-size:12pt; margin-top:2px'>с критами в среднем "
+                        f"<b style='color:{theme.GOLD_HI}'>{d.expected:.0f}</b>"
+                        f"<span style='color:{mt}'>: крит {d.crit_multiplier:.0f}% урона, шанс {d.crit_chance:.0f}%</span>"
+                        "</div>")
+        key_rows = "".join(f"<tr><td style='color:{c}; padding-right:10px' align='right'>{t}</td>"
+                           f"<td style='color:{mt}'>{x}</td></tr>" for t, c, x in terms)
+        html.append(f"<table style='margin-top:6px; font-size:10.5pt' cellspacing='0' cellpadding='1'>{key_rows}</table>")
+        html.append(f"<div style='color:{mt}; font-size:10.5pt; margin-top:4px'>разброс одного удара "
+                    f"{d.lo:.0f}–{d.hi:.0f}</div>")
+        return "".join(html)
 
     def _rebuild_attacks(self, b: Build):
         damaging = [self.gd.skill_by_id[s] for s in b.skills if s in self.gd.skill_by_id]
@@ -441,7 +446,7 @@ class CharacterTab(QWidget):
         d = r.damage(b)
         self.attack_name.setText(d.label)
         self.card.set_damage(d, animate)
-        self.chain.set_steps(self._chain_steps(b, d), animate)
+        self.formula.setText(self._formula(b, d))
         self.notes.setText(" ".join(d.notes))
         self.notes.setVisible(bool(d.notes))
         mt = theme.MUTED
