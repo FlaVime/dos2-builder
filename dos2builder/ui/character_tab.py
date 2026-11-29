@@ -7,9 +7,9 @@ from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLab
 from ..calc import Rules
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
-from . import anim, icons, ornate, theme
+from . import anim, icons, ornate, skill_text, theme
 from .damage_view import DAMAGE_COLORS, BudgetBar, DamageCard
-from .widgets import PointRow
+from .widgets import InfoDot, PointRow
 
 ATTR_TIPS = {
     "strength": "Каждое очко выше 10 даёт +5% урона мечами, топорами, булавами и молотами, "
@@ -134,20 +134,74 @@ class HintRow(QWidget):
         self.btn.setToolTip("Вложить очко сюда" if can else "Свободных очков нет")
 
 
-class AttackButton(QToolButton):
-    def __init__(self, sid: str, pm, tip: str, parent=None):
+class AttackRow(QFrame):
+    """One way to hit: icon, name, a "?" with what it does, average damage and damage per action point."""
+    picked = Signal(str)
+
+    def __init__(self, sid: str, pm, name: str, parent=None):
         super().__init__(parent)
         self.sid = sid
-        self.pm = pm
-        self.setToolTip(tip)
-        self.setCheckable(True)
-        self.setIconSize(QSize(40, 40))
-        self.setFixedSize(46, 46)
+        self.selected = False
+        self.hover = False
         self.setCursor(Qt.PointingHandCursor)
-        self.setStyleSheet("QToolButton { border: none; background: transparent; }")
+        h = QHBoxLayout(self)
+        h.setContentsMargins(8, 2, 8, 2)
+        h.setSpacing(8)
+        ic = QLabel()
+        ic.setPixmap(icons.framed(pm, 28))
+        ic.setFixedSize(28, 28)
+        self.name = QLabel(name)
+        self.name.setStyleSheet("background: transparent;")
+        self.info = InfoDot("")
+        self.avg = QLabel(alignment=Qt.AlignRight | Qt.AlignVCenter)
+        self.avg.setFixedWidth(64)
+        self.per_ap = QLabel(alignment=Qt.AlignRight | Qt.AlignVCenter)
+        self.per_ap.setFixedWidth(60)
+        h.addWidget(ic)
+        h.addWidget(self.name)
+        h.addWidget(self.info)
+        h.addStretch(1)
+        h.addWidget(self.avg)
+        h.addWidget(self.per_ap)
 
-    def refresh_icon(self):
-        self.setIcon(icons.qicon(icons.framed(self.pm, 40, active=self.isChecked())))
+    def set_values(self, avg: float, per_ap: float, top: bool, tip: str):
+        self.avg.setText(f"{avg:.0f}")
+        self.per_ap.setText(f"{per_ap:.0f}")
+        color = theme.GOLD_HI if top else theme.TEXT
+        self.avg.setStyleSheet(f"color: {color}; font-weight: {700 if top else 400}; background: transparent;")
+        self.per_ap.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
+        self.info.set_text(tip)
+
+    def set_selected(self, on: bool):
+        if on != self.selected:
+            self.selected = on
+            self.name.setStyleSheet(f"color: {theme.GOLD_HI if on else theme.TEXT}; background: transparent;"
+                                    + ("font-weight: 700;" if on else ""))
+            self.update()
+
+    def enterEvent(self, e):
+        self.hover = True
+        self.update()
+
+    def leaveEvent(self, e):
+        self.hover = False
+        self.update()
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.picked.emit(self.sid)
+
+    def paintEvent(self, e):
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QColor, QPainter
+        p = QPainter(self)
+        r = QRectF(self.rect())
+        if self.selected:
+            p.fillRect(r, QColor(92, 207, 230, 26))
+            p.fillRect(QRectF(0, 3, 3, r.height() - 6), QColor(theme.SOURCE))
+        elif self.hover:
+            p.fillRect(r, QColor(201, 164, 101, 18))
+        p.end()
 
 
 class CharacterTab(QWidget):
@@ -213,18 +267,30 @@ class CharacterTab(QWidget):
         abox = ornate.Panel("Урон")
         av = QVBoxLayout(abox)
         av.setSpacing(8)
+        head = QHBoxLayout()
+        head.setContentsMargins(8, 0, 8, 0)
         cap = QLabel("Чем бить")
+        cap.setToolTip("Нажмите на строку, чтобы разобрать её урон ниже")
         cap.setObjectName("muted")
-        av.addWidget(cap)
-        self.attacks_row = QGridLayout()
-        self.attacks_row.setSpacing(2)
-        self.attacks_row.setAlignment(Qt.AlignLeft)
-        av.addLayout(self.attacks_row)
-        self.attack_name = QLabel()
-        self.attack_name.setStyleSheet(f"color: {theme.GOLD_HI}; font-size: 12pt;")
-        av.addWidget(self.attack_name)
+        head.addWidget(cap, 1)
+        for text, w in (("в среднем", 64), ("за 1 ОД", 60)):
+            lab = QLabel(text, alignment=Qt.AlignRight)
+            lab.setStyleSheet(f"color: {theme.MUTED}; font-size: 10pt;")
+            lab.setFixedWidth(w)
+            head.addWidget(lab)
+        av.addLayout(head)
+        self.attacks_box = QVBoxLayout()
+        self.attacks_box.setSpacing(1)
+        av.addLayout(self.attacks_box)
+        self.more_attacks = QPushButton()
+        self.more_attacks.setCursor(Qt.PointingHandCursor)
+        self.more_attacks.setStyleSheet(f"QPushButton {{ border: none; background: transparent; color: {theme.GOLD};"
+                                        " text-decoration: underline; text-align: left; padding: 2px 8px; }}")
+        self.more_attacks.clicked.connect(self._toggle_attacks)
+        av.addWidget(self.more_attacks)
+        self._all_attacks = False
         self._attack_ids: list[str] = []
-        self.attack_btns: list[AttackButton] = []
+        self.attack_rows: list[AttackRow] = []
 
         toggles = QHBoxLayout()
         self.high = QCheckBox("Цель ниже героя")
@@ -371,26 +437,51 @@ class CharacterTab(QWidget):
         if ids == self._attack_ids:
             return
         self._attack_ids = ids
-        while self.attacks_row.count():
-            item = self.attacks_row.takeAt(0)
-            if item.widget():
-                item.widget().hide()
-                item.widget().deleteLater()
-        self.attack_btns = []
-        basic = AttackButton("", icons.item(w.kind) if w else icons.item("sword_1h"), "Обычная атака оружием")
-        self.attack_btns.append(basic)
+        for row in self.attack_rows:
+            row.hide()
+            row.deleteLater()
+        self.attack_rows = []
+        basic = AttackRow("", icons.item(w.kind) if w else icons.item("sword_1h"), "Обычная атака")
+        self.attack_rows.append(basic)
         for s in damaging:
-            self.attack_btns.append(AttackButton(s["id"], icons.skill(s["icon"]), s["name_ru"]))
-        per_row = 8
-        for i, btn in enumerate(self.attack_btns):
-            btn.clicked.connect(lambda _c=False, sid=btn.sid: self._pick_attack(sid))
-            self.attacks_row.addWidget(btn, i // per_row, i % per_row)
-        for row in range((len(self.attack_btns) + per_row - 1) // per_row):
-            self.attacks_row.setRowMinimumHeight(row, 48)   # a second row must push the text below down
-        if len(self.attack_btns) == 1:
-            hint = QLabel("Изучите навыки с уроном, и они появятся здесь.")
-            hint.setObjectName("muted")
-            self.attacks_row.addWidget(hint, 0, 1, 1, per_row - 1)
+            self.attack_rows.append(AttackRow(s["id"], icons.skill(s["icon"]), s["name_ru"]))
+        for row in self.attack_rows:
+            row.picked.connect(self._pick_attack)
+            self.attacks_box.addWidget(row)
+
+    SHOWN = 6
+
+    def _fill_attacks(self, b: Build):
+        """Every attack's average damage for this hero, strongest first, so the choice is a glance."""
+        values = []
+        for row in self.attack_rows:
+            t = b.copy()
+            t.attack = row.sid
+            d = self.rules.damage(t)
+            sk = self.gd.skill_by_id.get(row.sid)
+            ap = max(1, sk["ap"]) if sk else 2   # a basic attack costs 2 AP
+            if sk:
+                tip = (f"<b>{sk['name_ru']}</b><br>{skill_text.description(self.rules, b, sk)}"
+                       f"<br><span style='color:{theme.MUTED}'>ОД {sk['ap']}, перезарядка {sk['cooldown']} х.</span>")
+            else:
+                tip = "<b>Обычная атака</b><br>Удар оружием в руках. Стоит 2 ОД, перезарядки нет."
+            values.append((d.expected, d.expected / ap, row, tip))
+        values.sort(key=lambda v: -v[0])
+        top = values[0][0] if values else 0
+        for i, (avg, per_ap, row, tip) in enumerate(values):
+            row.set_values(avg, per_ap, avg == top and avg > 0, tip)
+            if self.attacks_box.indexOf(row) != i:
+                self.attacks_box.insertWidget(i, row)
+            row.set_selected(row.sid == b.attack)
+            # the six strongest and the chosen one; the rest wait behind "show all"
+            row.setVisible(self._all_attacks or i < self.SHOWN or row.sid == b.attack)
+        hidden = sum(1 for r in self.attack_rows if not r.isVisibleTo(self))
+        self.more_attacks.setVisible(len(self.attack_rows) > self.SHOWN)
+        self.more_attacks.setText("Свернуть" if self._all_attacks else f"Показать все ({hidden} ещё)")
+
+    def _toggle_attacks(self):
+        self._all_attacks = not self._all_attacks
+        self._fill_attacks(self._get())
 
     def _refresh(self):
         b: Build = self._get()
@@ -435,16 +526,13 @@ class CharacterTab(QWidget):
         self._rebuild_attacks(b)
         if b.attack and b.attack not in self._attack_ids:
             b.attack = ""
-        for btn in self.attack_btns:
-            btn.setChecked(btn.sid == b.attack)
-            btn.refresh_icon()
+        self._fill_attacks(b)
         w = b.main_weapon()
         self.back.setVisible(bool(w) and w.kind == "dagger")
         self.high.setChecked(b.high_ground)
         self.back.setChecked(b.backstab)
 
         d = r.damage(b)
-        self.attack_name.setText(d.label)
         self.card.set_damage(d, animate)
         self.formula.setText(self._formula(b, d))
         self.notes.setText(" ".join(d.notes))
@@ -463,6 +551,8 @@ class CharacterTab(QWidget):
         self.hints_box.setToolTip(f"На сколько вырастет урон атаки «{d.label}» от одного очка. "
                                   "Кнопка «+» сразу вкладывает его.")
         extra_text = {"memory": "ещё одна ячейка памяти", "constitution": "больше здоровья"}
+        # the advice is for the attack picked under "Чем бить": say which, a mage reading weapon advice is lost
+        self.hint_rows[0].cap.setText(f"Лучше всего для атаки «{d.label}»")
         for i, hr in enumerate(self.hint_rows):
             if i >= len(shown):
                 hr.setVisible(False)

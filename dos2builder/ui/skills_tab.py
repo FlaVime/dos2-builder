@@ -13,7 +13,7 @@ from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import Build
 from .. import wiki
-from . import icons, ornate, theme
+from . import icons, ornate, skill_text, theme
 from .memory_grid import MemoryGrid
 
 TIERS = {"Starter": "начальный", "Novice": "новичок", "Adept": "адепт", "Master": "мастер"}
@@ -163,9 +163,11 @@ class SkillsTab(QWidget):
         side.addWidget(strip)
         dbox = ornate.Panel("Навык")
         dl = QVBoxLayout(dbox)
-        self.details = QTextBrowser(objectName="plain")
+        self.details = QLabel(textFormat=Qt.RichText, wordWrap=True, alignment=Qt.AlignTop | Qt.AlignLeft)
         self.details.setOpenExternalLinks(True)   # wiki links open in the browser
+        self.details.setStyleSheet("background: transparent;")
         dl.addWidget(self.details)
+        dl.addStretch()
         side.addWidget(dbox, 3)
         pbox = ornate.Panel("Требования навыков")
         pl = QVBoxLayout(pbox)
@@ -183,7 +185,16 @@ class SkillsTab(QWidget):
 
         self.search.textChanged.connect(lambda _t: self._rebuild_later())
         self.only_avail.toggled.connect(lambda _t: self._rebuild_later())
+        # the description follows the pointer only once it rests on a tile, so crossing other tiles on the
+        # way to read it does not replace it
+        self._hover_sid = None
+        self._hover_timer = QTimer(self, singleShot=True, interval=260)
+        self._hover_timer.timeout.connect(lambda: self._details_for(self._hover_sid))
         self._details_for(None)
+
+    def _hovered(self, sid: str):
+        self._hover_sid = sid
+        self._hover_timer.start()
 
     # ---------- grid -----------------------------------------------------------------------
     def _req_text(self, sk) -> str:
@@ -247,7 +258,7 @@ class SkillsTab(QWidget):
                 last_school = sk["school"]
             t = SkillTile(sk, self._req_text(sk))
             t.clicked.connect(self._toggle)
-            t.hovered.connect(self._details_for)
+            t.hovered.connect(self._hovered)
             self.grid.addWidget(t, row, col)
             self.tiles[sk["id"]] = t
             col += 1
@@ -302,6 +313,8 @@ class SkillsTab(QWidget):
         self._refresh_plan()
 
     def _toggle(self, sid: str):
+        self._hover_timer.stop()
+        self._details_for(sid)
         b = self._get()
         sk = self.gd.skill_by_id[sid]
         if sid in b.skills:
@@ -346,7 +359,8 @@ class SkillsTab(QWidget):
 
     def _details_for(self, sid: str | None):
         if not sid:
-            self.details.setHtml(f"<p style='color:{theme.MUTED}'>Наведите на навык, чтобы прочитать описание.</p>")
+            self.details.setText(f"<p style='color:{theme.MUTED}'>Задержите указатель на навыке, чтобы прочитать "
+                                 "описание. Оно останется, пока вы не остановитесь на другом.</p>")
             return
         sk = self.gd.skill_by_id[sid]
         color = theme.SCHOOL_COLORS.get(sk["school"], theme.TEXT)
@@ -357,7 +371,7 @@ class SkillsTab(QWidget):
         html = [f"<table><tr><td>{img}</td><td>&nbsp;&nbsp;</td><td valign='middle'>"
                 f"<span style='font-size:15pt; color:{color}'><b>{sk['name_ru']}</b></span><br>"
                 f"<span style='color:{mt}'>{sub}</span></td></tr></table>",
-                f"<p style='line-height:130%'>{self._desc(sk).replace(chr(10), '<br>')}</p>",
+                f"<p style='line-height:130%'>{skill_text.description(self.rules, self._get(), sk)}</p>",
                 "<table cellspacing='0' cellpadding='2'>",
                 f"<tr><td style='color:{mt}'>Нужно</td><td>{self._req_text(sk)}</td></tr>",
                 f"<tr><td style='color:{mt}'>Память</td><td>{sk['memory']}</td></tr>",
@@ -378,39 +392,7 @@ class SkillsTab(QWidget):
             html.append(f"<p style='margin-top:8px'>{links}</p>")
         if any(p.get("scaled") for p in sk.get("params", [])):
             html.append(f"<p style='color:{mt}'>Сколько именно брони или лечения, игра считает от уровня героя.</p>")
-        self.details.setHtml("".join(html))
-
-    def _desc(self, sk: dict) -> str:
-        """The description with [1], [2] ... filled in as the game does: damage for this hero, the rest from
-        the stats."""
-        params = sk.get("params", [])
-
-        def value(m: re.Match) -> str:
-            i = int(m.group(1)) - 1
-            if i >= len(params):
-                return m.group(0)
-            p = params[i]
-            text = p.get("v", "")
-            if p["k"] == "damage":
-                text = self._skill_damage(p["skill"])
-            elif text.endswith(" м") and sk["desc_ru"][m.end():m.end() + 2] == " м":
-                text = text[:-2]   # the description already says "м"
-            return f"<span style='color:{theme.GOLD_HI}'>{text}</span>"
-        return re.sub(r"\[(\d)\]", value, sk["desc_ru"])
-
-    def _skill_damage(self, sid: str) -> str:
-        b = self._get()
-        sk = self.gd.skill_by_id.get(sid)
-        if not b or not sk:
-            return "урон"
-        try:
-            b2 = b.copy()
-            b2.attack, b2.high_ground, b2.backstab = sid, False, False
-            d = self.rules.damage(b2)
-        except Exception:   # a skill the damage model does not cover still reads fine
-            return "урон"
-        kind = f" ({self.gd.damage_name(sk['damage_type']).lower()})" if sk["damage_type"] else ""
-        return f"{d.lo:.0f}–{d.hi:.0f} урона{kind}"
+        self.details.setText("".join(html))
 
     def _apply_plan(self):
         b = self._get()

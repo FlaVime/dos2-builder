@@ -6,6 +6,28 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLayout, QPushButton, QWidget
 from . import anim, icons, theme
 
 
+class InfoDot(QLabel):
+    """A small "?" that shows its text the moment the pointer touches it, no waiting for a tooltip."""
+
+    def __init__(self, text: str, parent=None):
+        super().__init__("?", parent)
+        self.text_ = text
+        self.setFixedSize(16, 16)
+        self.setAlignment(Qt.AlignCenter)
+        self.setCursor(Qt.WhatsThisCursor)
+        self.setStyleSheet(f"QLabel {{ color: {theme.MUTED}; border: 1px solid #4a3820; border-radius: 8px;"
+                           f" font-size: 9pt; font-weight: 700; background: transparent; }}"
+                           f" QLabel:hover {{ color: {theme.SOURCE}; border-color: {theme.SOURCE}; }}")
+
+    def set_text(self, text: str):
+        self.text_ = text
+
+    def enterEvent(self, e):
+        from PySide6.QtWidgets import QToolTip
+        QToolTip.showText(self.mapToGlobal(self.rect().bottomRight()), self.text_, self)
+        super().enterEvent(e)
+
+
 class PointRow(QWidget):
     """[icon] name   [-] value [+]   (+N от вещей)"""
 
@@ -25,8 +47,7 @@ class PointRow(QWidget):
         self.label.setMinimumWidth(130)
         if color:
             self.label.setStyleSheet(f"color: {color};")
-        if tooltip:
-            self.setToolTip(tooltip)
+        self.info = InfoDot(tooltip) if tooltip else None
         self.minus = QPushButton("−", objectName="step")
         self.plus = QPushButton("+", objectName="step")
         self.value = QLabel("0")
@@ -37,7 +58,10 @@ class PointRow(QWidget):
         self.extra.setObjectName("muted")
         self.extra.setToolTip("+N: бонус от надетых предметов. ×2: удвоено Одиноким волком")
         lay.addWidget(ic)
-        lay.addWidget(self.label, 1)
+        lay.addWidget(self.label)
+        if self.info:
+            lay.addWidget(self.info)
+        lay.addStretch(1)
         lay.addWidget(self.minus)
         lay.addWidget(self.value)
         lay.addWidget(self.plus)

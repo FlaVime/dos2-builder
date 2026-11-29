@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
                                QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
-from ..calc import UNVERIFIED, Rules
+from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import RACES, Build
 from ..profiles import ProfileStore
@@ -463,11 +463,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
         self.toast = anim.Toast(central)
 
-        warn = QLabel("Какие правила стоит сверить с игрой")
-        warn.setStyleSheet(f"color: {theme.GOLD}; text-decoration: underline;")
-        warn.setCursor(Qt.PointingHandCursor)
-        warn.mousePressEvent = lambda _e: self.show_unverified()
-        self.statusBar().addPermanentWidget(warn)
+        self.statusBar().hide()
 
         for tab in (self.char_tab, self.talents_tab, self.skills_tab, self.equip_tab):
             tab.changed.connect(self.on_changed)
@@ -788,9 +784,3 @@ class MainWindow(QMainWindow):
         self.hotkey.stop()
         self._save_now()
         super().closeEvent(e)
-
-    def show_unverified(self):
-        text = ("Эти правила зашиты в саму игру, в файлах данных их нет. Я взял их с dos2.wiki. "
-                "Если в игре увидите другие цифры, напишите, поправлю.\n\n"
-                + "\n".join(f"• {v}" for v in UNVERIFIED.values()))
-        QMessageBox.information(self, "Что сверить с игрой", text)
