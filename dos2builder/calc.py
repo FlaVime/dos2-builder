@@ -212,12 +212,14 @@ class Rules:
     def item_armor(self, level: int, parts: list[tuple[str, float]], boost_pct: float = 0) -> int:
         """parts: (stats Slot, Armor Defense Value or Magic Armor Value) of the item and of each boost/rune.
         Each part takes its own slot's share of a full set; boosts have no Slot, which the engine reads as
-        slot 0 (helmet, 15%). Each part is rounded up, the ArmorBoost% multiplier is rounded down: this
-        matches 69 of 70 armor numbers read off in-game tooltips (the last one by 1)."""
+        slot 0 (helmet, 15%). Each part is rounded up, then multiplied by ArmorBoost% and rounded down on its
+        own: this matches all 70 armor numbers read off in-game tooltips (flooring the sum instead was 1 off
+        on a chest with a Masterwork rune) and the totals the game reports through the bridge mod."""
         scale = self.armor_scaling(level)
-        total = sum(math.ceil(scale * float(self.c.get(ARMOR_SLOT_SHARE.get(slot or "Helmet", ""), 0) or 0) * v / 100)
-                    for slot, v in parts if v)
-        return math.floor(total * (1 + boost_pct / 100))
+        mult = 1 + boost_pct / 100
+        return sum(math.floor(math.ceil(scale * float(self.c.get(ARMOR_SLOT_SHARE.get(slot or "Helmet", ""), 0) or 0)
+                                        * v / 100) * mult)
+                   for slot, v in parts if v)
 
     def level_damage(self, level: int) -> float:
         c = self.c

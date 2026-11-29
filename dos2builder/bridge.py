@@ -63,14 +63,19 @@ def mtime(path: str = PARTY_PATH) -> float:
 
 
 def _item(rules, slot: str, d: dict):
+    # named dynamic stats of an item are its runes (the rune's stats id, e.g. LOOT_Rune_Masterwork_Large)
+    rune_db = si.items_db()["runes"]
     boosts = list(d.get("boosts") or [])
-    boosts += [b for b in d.get("namedBoosts") or [] if b not in boosts]
+    named = d.get("namedBoosts") or []
+    runes = [b for b in named if b in rune_db]
+    boosts += [b for b in named if b not in rune_db and b not in boosts]
     name_ref = d.get("nameRef") if d.get("generated") else None
     if name_ref and not any(name_ref.values()):
         name_ref = None
     it = si.build_item(rules, slot, d.get("statsId") or "", int(d.get("level") or 1),
-                       d.get("rarity") or d.get("genRarity") or "Common", boosts, [], name_ref)
-    if it and d.get("name") and it.rarity == "unique":
+                       d.get("rarity") or d.get("genRarity") or "Common", boosts, runes, name_ref)
+    # the game's own name is English; keep the planner's Russian one unless it has none
+    if it and d.get("name") and (not it.name or it.name == d.get("statsId")):
         it.name = d["name"]
     return it
 
