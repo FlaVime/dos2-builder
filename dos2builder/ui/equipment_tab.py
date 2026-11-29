@@ -13,6 +13,7 @@ from ..gamedata import ATTRIBUTES, CIVIL, COMBAT_ABILITIES
 from ..model import (KIND_NAMES, RACES, RARITIES, SLOTS, SPECIAL_STATS, WEAPONS, Build, Item, special_label,
                      special_value)
 from .item_card import ItemCard
+from .. import wiki
 from . import icons, ornate, theme
 
 DAMAGE_TYPES = ["Physical", "Fire", "Water", "Air", "Earth", "Poison", "Piercing"]
@@ -178,6 +179,11 @@ class Slot(QWidget):
             m = QMenu(self)
             m.addAction("Изменить", lambda: self.edit.emit(self.slot))
             m.addAction("Снять", lambda: self.clear.emit(self.slot))
+            en = wiki.item_english(self.item.name)
+            if en:   # crafted and generic names rarely have a page, the search still finds mentions
+                m.addSeparator()
+                m.addAction("Страница в вики", lambda: wiki.open_page(en))
+                m.addAction("Найти в вики", lambda: wiki.open_search(en))
             m.exec(e.globalPosition().toPoint())
 
 

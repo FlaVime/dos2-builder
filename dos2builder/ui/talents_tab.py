@@ -2,10 +2,11 @@ from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QToolButton, QVBoxLayout, QWidget
 
 from ..calc import Rules
 from ..model import Build
+from .. import wiki
 from . import icons, ornate, theme
 
 
@@ -34,7 +35,18 @@ class TalentCard(QFrame):
         self.status = QLabel(req_text)
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
-        text.addWidget(self.name)
+        top = QHBoxLayout()
+        top.addWidget(self.name, 1)
+        self.wiki = QToolButton()
+        self.wiki.setText("вики")
+        self.wiki.setToolTip("Открыть страницу таланта в вики")
+        self.wiki.setCursor(Qt.PointingHandCursor)
+        self.wiki.setStyleSheet(f"QToolButton {{ border: none; background: transparent; color: {theme.MUTED};"
+                                f" font-size: 10pt; text-decoration: underline; }}"
+                                f" QToolButton:hover {{ color: {theme.GOLD_HI}; }}")
+        self.wiki.clicked.connect(lambda: wiki.open_page(talent["en"]))
+        top.addWidget(self.wiki, 0, Qt.AlignTop)
+        text.addLayout(top)
         text.addWidget(self.desc)
         text.addWidget(self.status)
         lay.addLayout(text, 1)

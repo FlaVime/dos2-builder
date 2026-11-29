@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLab
 from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..model import Build
+from .. import wiki
 from . import icons, ornate, theme
 from .memory_grid import MemoryGrid
 
@@ -163,6 +164,7 @@ class SkillsTab(QWidget):
         dbox = ornate.Panel("Навык")
         dl = QVBoxLayout(dbox)
         self.details = QTextBrowser(objectName="plain")
+        self.details.setOpenExternalLinks(True)   # wiki links open in the browser
         dl.addWidget(self.details)
         side.addWidget(dbox, 3)
         pbox = ornate.Panel("Требования навыков")
@@ -371,6 +373,9 @@ class SkillsTab(QWidget):
             html.append(f"<tr><td style='color:{mt}'>Оружие</td>"
                         f"<td>{WEAPON_REQ.get(sk['weapon_requirement'], sk['weapon_requirement'])}</td></tr>")
         html.append("</table>")
+        links = wiki.links_html(sk.get("name_en", ""), theme.GOLD)
+        if links:
+            html.append(f"<p style='margin-top:8px'>{links}</p>")
         if any(p.get("scaled") for p in sk.get("params", [])):
             html.append(f"<p style='color:{mt}'>Сколько именно брони или лечения, игра считает от уровня героя.</p>")
         self.details.setHtml("".join(html))
