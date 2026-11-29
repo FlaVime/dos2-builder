@@ -217,8 +217,70 @@ class Panel(QGroupBox):
         p.end()
 
 
+_leather: QPixmap | None = None
+
+
+def leather() -> QPixmap:
+    """Dark tanned leather, made once: mottled at two scales, with fine pores and a few worn, lighter patches."""
+    global _leather
+    if _leather is None:
+        from PIL import Image, ImageChops, ImageFilter
+        size = (1920, 1200)
+
+        def noise(cells, sigma, blur=0):
+            n = Image.effect_noise(cells, sigma).resize(size, Image.BICUBIC)
+            return n.filter(ImageFilter.GaussianBlur(blur)) if blur else n
+
+        mott = Image.blend(noise((16, 10), 70, 8), noise((70, 44), 60, 2), 0.4)
+        base = Image.composite(Image.new("RGB", size, (46, 33, 23)), Image.new("RGB", size, (19, 13, 9)), mott)
+        worn = noise((9, 6), 90, 30).point(lambda v: max(0, v - 150) * 3)
+        base = Image.composite(Image.new("RGB", size, (66, 48, 32)), base, worn.point(lambda v: v // 3))
+        pores = Image.effect_noise(size, 50).filter(ImageFilter.GaussianBlur(0.7))
+        pores = pores.point(lambda v: 255 if v < 92 else 0).filter(ImageFilter.GaussianBlur(0.6))
+        base = Image.composite(Image.new("RGB", size, (10, 7, 5)), base, pores.point(lambda v: v // 3))
+        crease = ImageChops.difference(noise((40, 25), 80, 3), noise((40, 25), 80, 3))
+        crease = crease.point(lambda v: 255 if v < 6 else 0).filter(ImageFilter.GaussianBlur(1.2))
+        base = Image.composite(Image.new("RGB", size, (8, 5, 4)), base, crease.point(lambda v: v // 7))
+        img = QImage(base.convert("RGBA").tobytes("raw", "RGBA"), size[0], size[1], QImage.Format_RGBA8888).copy()
+        _leather = QPixmap.fromImage(img)
+    return _leather
+
+
+def tooled_border(p: QPainter, r: QRectF):
+    """Blind tooling pressed into the leather along the window edge: a pressed groove with a lit lip."""
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setBrush(Qt.NoBrush)
+    for inset in (10, 17):
+        rr = r.adjusted(inset, inset, -inset, -inset)
+        p.setPen(QPen(QColor(0, 0, 0, 150), 1.6))
+        p.drawRect(rr)
+        p.setPen(QPen(QColor(150, 112, 70, 38), 1))
+        p.drawRect(rr.translated(0.8, 1))
+    s = 34
+    for sx, sy, x, y in ((1, 1, r.left() + 17, r.top() + 17), (-1, 1, r.right() - 17, r.top() + 17),
+                         (1, -1, r.left() + 17, r.bottom() - 17), (-1, -1, r.right() - 17, r.bottom() - 17)):
+        p.save()
+        p.translate(x, y)
+        p.scale(sx, sy)
+        curl = QPainterPath()
+        curl.moveTo(0, s)
+        curl.cubicTo(0, s * 0.35, s * 0.35, 0, s, 0)
+        curl.moveTo(s * 0.18, s * 0.62)
+        curl.cubicTo(s * 0.18, s * 0.3, s * 0.3, s * 0.18, s * 0.62, s * 0.18)
+        p.setPen(QPen(QColor(0, 0, 0, 140), 1.6))
+        p.drawPath(curl)
+        p.setPen(QPen(QColor(150, 112, 70, 40), 1))
+        p.drawPath(curl.translated(0.8, 1))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(201, 164, 101, 70))
+        p.drawPath(_diamond(QPointF(s * 0.32, s * 0.32), 3.2))
+        p.restore()
+    p.restore()
+
+
 class Vignette(QWidget):
-    """Window background: dark stone with grain, warm light in the upper middle, near black at the edges."""
+    """Window background: dark leather with a tooled border, lit warmly from above, near black at the edges."""
 
     _cache: QPixmap | None = None
 
@@ -230,13 +292,15 @@ class Vignette(QWidget):
         if self._cache is None or self._cache.size() != self.size():
             pm = QPixmap(self.size())
             q = QPainter(pm)
+            q.setRenderHint(QPainter.SmoothPixmapTransform)
             r = QRectF(pm.rect())
-            g = QRadialGradient(QPointF(r.width() * 0.56, r.height() * 0.28), max(r.width(), r.height()) * 0.8)
-            g.setColorAt(0, QColor(38, 29, 21))
-            g.setColorAt(0.55, QColor(19, 14, 10))
-            g.setColorAt(1, QColor(7, 5, 4))
+            q.drawPixmap(r, leather(), QRectF(leather().rect()))
+            g = QRadialGradient(QPointF(r.width() * 0.55, r.height() * 0.22), max(r.width(), r.height()) * 0.85)
+            g.setColorAt(0, QColor(255, 196, 130, 22))
+            g.setColorAt(0.5, QColor(0, 0, 0, 40))
+            g.setColorAt(1, QColor(0, 0, 0, 175))
             q.fillRect(r, g)
-            q.fillRect(r, QBrush(grain()))
+            tooled_border(q, r)
             q.end()
             self._cache = pm
         p = QPainter(self)

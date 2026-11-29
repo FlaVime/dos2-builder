@@ -124,7 +124,7 @@ class SkillsTab(QWidget):
         self.school_btns["all"].setChecked(True)
         rw = ornate.Panel("Школы")
         rw.setLayout(rail)
-        rw.setFixedWidth(262)
+        rw.setFixedWidth(285)
         body.addWidget(rw)
 
         book = ornate.Panel("Книга навыков")

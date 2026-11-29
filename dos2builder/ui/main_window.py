@@ -344,6 +344,8 @@ class MainWindow(QMainWindow):
         sc.setWidgetResizable(True)
         sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sc.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        sc.viewport().setAutoFillBackground(False)
+        self.cards_host.setStyleSheet("background: transparent;")
         side.addWidget(sc, 1)
         from .overlay import GlobalHotkey, OverlayBar
         # easter egg: the Konami code anywhere, or five quick clicks on the hero's portrait
@@ -704,10 +706,8 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, e):
         super().showEvent(e)
-        if not getattr(self, "_cover_done", False):   # the book opens once, on the first show
-            self._cover_done = True
-            from .pageturn import BookCover
-            self._cover = BookCover(self.centralWidget())
+        if not getattr(self, "_warmed", False):
+            self._warmed = True
             from . import mapart
             QTimer.singleShot(4000, mapart.prewarm)
         if getattr(self, "_on_top", False) and sys.platform == "win32":

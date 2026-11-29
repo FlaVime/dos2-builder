@@ -1,7 +1,7 @@
 """Tab bar in the manner of the game's character sheet.
 
 Each tab is a bronze plate with an icon. A Source-blue lamp slides under the open tab, unspent points sit on
-the tab as a small badge, and switching tabs turns the page like a leaf of an old book.
+the tab as a small badge, and the new page dissolves in over the old one.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetricsF, QLinearGradient, QPainte
 from PySide6.QtWidgets import QFrame, QScrollArea, QStackedWidget, QToolTip, QVBoxLayout, QWidget
 
 from . import ornate, theme
-from .pageturn import Crossfade, PageTurn
+from .fade import Crossfade
 
 ICON = 22
 PAD = 22
@@ -254,13 +254,12 @@ class GameTabs(QWidget):
     def setCurrentIndex(self, i: int):
         if i < 0 or i == self.stack.currentIndex():
             return
-        forward = i > self.stack.currentIndex()
         old = self.snapshot() if self.isVisible() else None
         self.stack.setCurrentIndex(i)
         self.bar.set_current(i)
         self.currentChanged.emit(i)   # the page refreshes here, so the snapshot below shows it filled in
         if old is not None:
-            self._overlay = PageTurn(self.stack, old, forward)
+            self._overlay = Crossfade(self.stack, old, 200)
             self._overlay.done.connect(lambda: setattr(self, "_overlay", None))
 
     def set_badge(self, i: int, n: int, bad: bool = False, tip: str = ""):
