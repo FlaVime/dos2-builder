@@ -26,7 +26,7 @@ class ShareDialog(QDialog):
         self.code = QPlainTextEdit(share.encode(build))
         self.code.setReadOnly(True)
         self.code.setFixedHeight(120)
-        self.code.setStyleSheet("font-family: Consolas, monospace; font-size: 9pt;")
+        self.code.setStyleSheet("font-family: Consolas, monospace; font-size: 10pt;")
         v.addWidget(self.code)
         size = QLabel(f"Длина кода: {len(self.code.toPlainText())} символов")
         size.setObjectName("muted")
@@ -74,7 +74,7 @@ class AddByCodeDialog(QDialog):
         self.code = QPlainTextEdit()
         self.code.setPlaceholderText("DOS2B1:…")
         self.code.setFixedHeight(120)
-        self.code.setStyleSheet("font-family: Consolas, monospace; font-size: 9pt;")
+        self.code.setStyleSheet("font-family: Consolas, monospace; font-size: 10pt;")
         clip = QApplication.clipboard().text().strip()
         if clip.startswith(share.PREFIX):
             self.code.setPlainText(clip)

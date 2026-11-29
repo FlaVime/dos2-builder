@@ -1,15 +1,16 @@
 """Tab bar in the manner of the game's character sheet.
 
 Each tab is a bronze plate with an icon. A Source-blue lamp slides under the open tab, unspent points sit on
-the tab as a small badge, and the page that opens fades in with a short slide, like a panel opening in game.
+the tab as a small badge, and switching tabs turns the page like a leaf of an old book.
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QLinearGradient, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QGraphicsOpacityEffect, QStackedWidget, QToolTip, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QScrollArea, QStackedWidget, QToolTip, QVBoxLayout, QWidget
 
 from . import ornate, theme
+from .pageturn import Crossfade, PageTurn
 
 ICON = 22
 PAD = 22
@@ -194,7 +195,11 @@ class TabBar(QWidget):
 
 
 class GameTabs(QWidget):
-    """Tab bar + pages. Offers the bits of the QTabWidget API the window uses."""
+    """Tab bar + pages. Offers the bits of the QTabWidget API the window uses.
+
+    Each page sits in a scroll area, so a page taller than the screen scrolls instead of pushing the window
+    past the taskbar.
+    """
 
     currentChanged = Signal(int)
 
@@ -208,66 +213,62 @@ class GameTabs(QWidget):
         v.addWidget(self.bar)
         v.addWidget(self.stack, 1)
         self.bar.clicked.connect(self.setCurrentIndex)
-        self._fade = None
-        self._slide = None
+        self.pages: list[QWidget] = []
+        self._overlay = None
 
     def addTab(self, w: QWidget, text: str, pm: QPixmap):
-        self.stack.addWidget(w)
+        sc = QScrollArea()
+        sc.setWidget(w)
+        sc.setWidgetResizable(True)
+        sc.setFrameShape(QFrame.NoFrame)
+        sc.setObjectName("plain")
+        sc.viewport().setAutoFillBackground(False)
+        w.setAutoFillBackground(False)
+        self.pages.append(w)
+        self.stack.addWidget(sc)
         self.bar.add(text, pm)
         if self.stack.count() == 1:
             self.bar.set_current(0, animate=False)
 
     def count(self) -> int:
-        return self.stack.count()
+        return len(self.pages)
 
     def currentIndex(self) -> int:
         return self.stack.currentIndex()
 
     def currentWidget(self) -> QWidget:
-        return self.stack.currentWidget()
+        return self.pages[self.stack.currentIndex()]
 
     def setCurrentWidget(self, w: QWidget):
-        self.setCurrentIndex(self.stack.indexOf(w))
+        self.setCurrentIndex(self.pages.index(w))
+
+    def _clear_overlay(self):
+        if self._overlay is not None:
+            self._overlay.finish()
+            self._overlay = None
+
+    def snapshot(self) -> QPixmap:
+        self._clear_overlay()
+        return self.stack.grab()
 
     def setCurrentIndex(self, i: int):
         if i < 0 or i == self.stack.currentIndex():
             return
-        direction = 1 if i > self.stack.currentIndex() else -1
+        forward = i > self.stack.currentIndex()
+        old = self.snapshot() if self.isVisible() else None
         self.stack.setCurrentIndex(i)
         self.bar.set_current(i)
-        self.currentChanged.emit(i)
-        self.reveal(direction * 18)
+        self.currentChanged.emit(i)   # the page refreshes here, so the snapshot below shows it filled in
+        if old is not None:
+            self._overlay = PageTurn(self.stack, old, forward)
+            self._overlay.done.connect(lambda: setattr(self, "_overlay", None))
 
     def set_badge(self, i: int, n: int, bad: bool = False, tip: str = ""):
         self.bar.set_badge(i, n, bad, tip)
 
-    def reveal(self, dx: int = 0):
-        """Fade the open page in, sliding it dx pixels: a panel opening rather than a page swap."""
-        w = self.stack.currentWidget()
-        if w is None:
-            return
-        if self._fade:
-            self._fade.stop()
-        if self._slide:
-            self._slide.stop()
-            self._slide.targetObject().move(0, 0)   # a page left halfway would stay shifted
-            self._slide = None
-        eff = QGraphicsOpacityEffect(w)
-        eff.setOpacity(0.0)
-        w.setGraphicsEffect(eff)
-        fade = QPropertyAnimation(eff, b"opacity", w)
-        fade.setDuration(210)
-        fade.setStartValue(0.0)
-        fade.setEndValue(1.0)
-        fade.setEasingCurve(QEasingCurve.OutCubic)
-        fade.finished.connect(lambda: w.setGraphicsEffect(None))   # no offscreen rendering once settled
-        fade.start()
-        self._fade = fade
-        if dx:
-            slide = QPropertyAnimation(w, b"pos", w)
-            slide.setDuration(240)
-            slide.setStartValue(QPoint(dx, 0))
-            slide.setEndValue(QPoint(0, 0))
-            slide.setEasingCurve(QEasingCurve.OutCubic)
-            slide.start()
-            self._slide = slide
+    def fade_from(self, old: QPixmap):
+        """Another hero opened: the old page dissolves into the new one."""
+        if self.isVisible() and old is not None and not old.isNull():
+            self._clear_overlay()
+            self._overlay = Crossfade(self.stack, old)
+            self._overlay.done.connect(lambda: setattr(self, "_overlay", None))

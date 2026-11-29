@@ -126,7 +126,7 @@ class Slot(QWidget):
     def __init__(self, slot: str, gd, parent=None):
         super().__init__(parent)
         self.slot, self.gd = slot, gd
-        self.setFixedWidth(124)
+        self.setFixedWidth(150)
         self.setCursor(Qt.PointingHandCursor)
         self.setAttribute(Qt.WA_Hover)
         v = QVBoxLayout(self)
@@ -137,7 +137,7 @@ class Slot(QWidget):
         self.name.setWordWrap(True)
         self.line = QLabel(alignment=Qt.AlignCenter)
         self.line.setWordWrap(True)
-        self.line.setStyleSheet(f"font-size: 9pt; color: {theme.MUTED}; background: transparent;")
+        self.line.setStyleSheet(f"font-size: 10pt; color: {theme.MUTED}; background: transparent;")
         v.addWidget(self.icon, 0, Qt.AlignHCenter)
         v.addWidget(self.name)
         v.addWidget(self.line)
@@ -156,7 +156,7 @@ class Slot(QWidget):
             self.name.setText(blocked or SLOTS[self.slot][0])
             color = "#5e533f" if blocked else theme.MUTED
             self.line.setText("" if blocked else "пусто")
-        self.name.setStyleSheet(f"font-size: 10pt; color: {color}; background: transparent;")
+        self.name.setStyleSheet(f"font-size: 11pt; color: {color}; background: transparent;")
         self.setCursor(Qt.ForbiddenCursor if blocked else Qt.PointingHandCursor)
 
     def enterEvent(self, e):
@@ -590,17 +590,14 @@ class EquipmentTab(QWidget):
         g.addWidget(hint, 5, 0, 1, 3)
         root.addWidget(doll, 3)
 
-        side = ornate.OrnateFrame(corners=False)
+        side = ornate.Panel("Бонусы предметов")
         sv = QVBoxLayout(side)
-        sv.setContentsMargins(16, 14, 16, 14)
-        cap = QLabel("Бонусы всех предметов")
-        cap.setStyleSheet(f"color: {theme.GOLD}; font-size: 13pt; font-weight: 700; background: transparent;")
-        sv.addWidget(cap)
+        sv.setContentsMargins(8, 4, 8, 4)
         self.totals = QVBoxLayout()
         self.totals.setSpacing(4)
         sv.addLayout(self.totals)
         sv.addStretch()
-        side.setMaximumWidth(340)
+        side.setMaximumWidth(360)
         root.addWidget(side, 1)
 
         self.drawer = Drawer(self)

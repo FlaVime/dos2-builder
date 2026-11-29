@@ -49,7 +49,7 @@ def load_fonts() -> str:
 def qss() -> str:
     bevel = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3d3022, stop:0.08 #34291d, stop:1 #1c150f)"
     return f"""
-QWidget {{ color: {TEXT}; font-family: "{FONT_FAMILY}"; font-size: 11pt; }}
+QWidget {{ color: {TEXT}; font-family: "{FONT_FAMILY}"; font-size: 12pt; }}
 QMainWindow, QDialog {{ background: #0f0b08; }}
 QGroupBox {{ background: transparent; border: none; margin-top: 12px; padding: 22px 8px 8px 8px; }}
 QGroupBox::title {{ color: transparent; }}
@@ -85,6 +85,7 @@ QLabel#big {{ font-size: 20pt; font-weight: 700; color: {GOLD_HI}; }}
 QLabel#title {{ font-size: 16pt; font-weight: 700; color: {GOLD_HI}; }}
 QLabel#muted {{ color: {MUTED}; }}
 QLabel#bad {{ color: {BAD}; }}
+QTextBrowser#plain, QScrollArea#plain {{ background: transparent; border: none; }}
 QTreeWidget, QListWidget, QTextBrowser, QScrollArea {{ background: rgba(12,9,7,0.75); border: 1px solid #3c2e1c; }}
 QTreeWidget::item {{ padding: 3px; }}
 QTreeWidget::item:selected, QListWidget::item:selected {{ background: #4a3a20; color: #fff3d6; }}
@@ -130,7 +131,7 @@ def apply(app: QApplication) -> None:
     p.setColor(QPalette.Disabled, QPalette.Text, QColor("#5e533f"))
     p.setColor(QPalette.Disabled, QPalette.ButtonText, QColor("#5e533f"))
     app.setPalette(p)
-    app.setFont(QFont(FONT_FAMILY, 11))
+    app.setFont(QFont(FONT_FAMILY, 12))
     app.setStyleSheet(qss())
     from . import anim
     anim.install_dialog_fade(app)

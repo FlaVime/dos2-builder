@@ -137,7 +137,7 @@ class HeroCard(QFrame):
         self.name = QLabel(hero.name)
         self.name.setStyleSheet(f"font-size: 12pt; color: {theme.GOLD_HI}; font-weight: 700; background: transparent;")
         self.sub = QLabel(subtitle)
-        self.sub.setStyleSheet(f"color: {theme.MUTED}; font-size: 10pt; background: transparent;")
+        self.sub.setStyleSheet(f"color: {theme.MUTED}; font-size: 11pt; background: transparent;")
         self.sub.setWordWrap(True)
         txt.addWidget(self.name)
         txt.addWidget(self.sub)
@@ -248,7 +248,7 @@ class LevelControl(QWidget):
         self.num.setStyleSheet(f"font-size: 20pt; font-weight: 700; color: {theme.GOLD_HI};")
         self.num.setMinimumWidth(46)
         cap = QLabel("уровень", alignment=Qt.AlignCenter)
-        cap.setStyleSheet(f"font-size: 9pt; color: {theme.MUTED};")
+        cap.setStyleSheet(f"font-size: 10pt; color: {theme.MUTED};")
         mid.addWidget(self.num)
         mid.addWidget(cap)
         h.addWidget(self.minus)
@@ -291,7 +291,12 @@ class MainWindow(QMainWindow):
         self._save_timer = QTimer(self, singleShot=True, interval=400)
         self._save_timer.timeout.connect(self._save_now)
         self.setWindowTitle("DOS2 Builder")
-        self.resize(1600, 960)
+        # fit the screen: the window must never reach under the taskbar
+        avail = QApplication.primaryScreen().availableGeometry()
+        self.resize(min(1600, avail.width() - 40), min(960, avail.height() - 60))
+        self.move(avail.center() - self.rect().center())
+        if avail.height() < 900 or avail.width() < 1400:
+            self.setWindowState(Qt.WindowMaximized)
 
         central = ornate.Vignette()
         root = QHBoxLayout(central)
@@ -525,11 +530,13 @@ class MainWindow(QMainWindow):
         if self.build and self.build.id == hid:
             return
         self._save_now()
+        before = self.tabs.snapshot() if self.build and self.isVisible() else None
         self.build = next((h for h in self.heroes if h.id == hid), None)
         self._mark_active()
         self.char_tab.snap()
         self.refresh()
-        self.tabs.reveal()
+        if before is not None:
+            self.tabs.fade_from(before)
 
     def _add_hero(self, b: Build, message: str):
         self.heroes.append(b)
@@ -697,6 +704,12 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, e):
         super().showEvent(e)
+        if not getattr(self, "_cover_done", False):   # the book opens once, on the first show
+            self._cover_done = True
+            from .pageturn import BookCover
+            self._cover = BookCover(self.centralWidget())
+            from . import mapart
+            QTimer.singleShot(4000, mapart.prewarm)
         if getattr(self, "_on_top", False) and sys.platform == "win32":
             from .overlay import set_topmost
             set_topmost(int(self.winId()), True)
@@ -737,7 +750,7 @@ class MainWindow(QMainWindow):
 
     def open_journey(self):
         from .easter import Journey
-        if getattr(self, "_beach", None) and self._journey.isVisible():
+        if getattr(self, "_journey", None) and self._journey.isVisible():
             return
         self._journey = Journey(self.centralWidget())
         self._journey.start()

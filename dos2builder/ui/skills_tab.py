@@ -46,8 +46,8 @@ class SkillTile(QFrame):
     def set_state(self, chosen: bool, missing: str):
         self.icon.setPixmap(icons.framed(self.pm, ICON, dim=bool(missing) and not chosen, active=chosen))
         color = theme.GOLD_HI if chosen else (theme.MUTED if missing else theme.TEXT)
-        self.name.setStyleSheet(f"font-size: 10pt; color: {color};" + ("font-weight: 700;" if chosen else ""))
-        self.req.setStyleSheet(f"font-size: 9pt; color: {theme.BAD if missing else theme.MUTED};")
+        self.name.setStyleSheet(f"font-size: 11pt; color: {color};" + ("font-weight: 700;" if chosen else ""))
+        self.req.setStyleSheet(f"font-size: 10pt; color: {theme.BAD if missing else theme.MUTED};")
         self.setStyleSheet("SkillTile { background: rgba(209,170,94,0.10); border-radius: 4px; }" if chosen else "")
 
     def mousePressEvent(self, e):
@@ -69,10 +69,12 @@ class SchoolButton(QPushButton):
             self.setIcon(icons.qicon(icons.stat(key)))
             self.setIconSize(icons.stat(key, 26).size())
         self.setStyleSheet(
-            "QPushButton { text-align: left; padding: 6px 10px; border: 1px solid transparent; background: transparent;"
-            f" color: {theme.TEXT}; }}"
-            f"QPushButton:hover {{ border-color: {theme.BORDER}; }}"
-            f"QPushButton:checked {{ background: #2e2419; border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
+            "QPushButton { text-align: left; padding: 5px 10px; border: 1px solid transparent; background: transparent;"
+            f" color: {theme.TEXT}; border-radius: 0; }}"
+            f"QPushButton:hover {{ background: rgba(201,164,101,0.08); color: {theme.GOLD_HI}; }}"
+            "QPushButton:checked { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 rgba(92,207,230,0.22),"
+            f" stop:0.04 rgba(92,207,230,0.22), stop:0.05 #33271a, stop:1 rgba(40,31,21,0)); color: {theme.GOLD_HI};"
+            f" border-top: 1px solid #5a4426; border-bottom: 1px solid #5a4426; }}")
 
 
 class SkillsTab(QWidget):
@@ -88,7 +90,7 @@ class SkillsTab(QWidget):
         root = QVBoxLayout(self)
 
         # learned strip + memory
-        strip = QFrame(objectName="card")
+        strip = ornate.Panel("Память")
         sv = QVBoxLayout(strip)
         sh = QHBoxLayout()
         self.mem_label = QLabel()
@@ -120,12 +122,13 @@ class SkillsTab(QWidget):
             self.school_btns[key] = b
         rail.addStretch()
         self.school_btns["all"].setChecked(True)
-        rw = QWidget()
+        rw = ornate.Panel("Школы")
         rw.setLayout(rail)
-        rw.setFixedWidth(230)
+        rw.setFixedWidth(262)
         body.addWidget(rw)
 
-        mid = QVBoxLayout()
+        book = ornate.Panel("Книга навыков")
+        mid = QVBoxLayout(book)
         f = QHBoxLayout()
         self.search = QLineEdit(placeholderText="Найти навык")
         self.search.setClearButtonEnabled(True)
@@ -141,12 +144,17 @@ class SkillsTab(QWidget):
         self.scroll.setWidget(self.grid_host)
         self.scroll.setWidgetResizable(True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setObjectName("plain")
+        self.grid_host.setStyleSheet("background: transparent;")
         mid.addWidget(self.scroll, 1)
-        body.addLayout(mid, 1)
+        body.addWidget(book, 1)
 
         side = QVBoxLayout()
-        self.details = QTextBrowser()
-        side.addWidget(self.details, 3)
+        dbox = ornate.Panel("Навык")
+        dl = QVBoxLayout(dbox)
+        self.details = QTextBrowser(objectName="plain")
+        dl.addWidget(self.details)
+        side.addWidget(dbox, 3)
         pbox = ornate.Panel("Требования навыков")
         pl = QVBoxLayout(pbox)
         self.plan = QLabel(textFormat=Qt.RichText, wordWrap=True, alignment=Qt.AlignTop)
@@ -157,7 +165,7 @@ class SkillsTab(QWidget):
         side.addWidget(pbox, 2)
         sw = QWidget()
         sw.setLayout(side)
-        sw.setFixedWidth(360)
+        sw.setFixedWidth(380)
         body.addWidget(sw)
         root.addLayout(body, 1)
 

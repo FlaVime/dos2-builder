@@ -64,7 +64,7 @@ class StatBlock(QWidget):
         self.num = QLabel(alignment=Qt.AlignLeft)
         self.num.setStyleSheet(f"font-size: 22pt; font-weight: 700; color: {color};")
         self.cap = QLabel(caption)
-        self.cap.setStyleSheet(f"font-size: 9pt; color: {theme.MUTED};")
+        self.cap.setStyleSheet(f"font-size: 10pt; color: {theme.MUTED};")
         v.addWidget(self.num)
         v.addWidget(self.cap)
         self.counter = anim.Counter(self.num, lambda x: f"{x:.0f}")

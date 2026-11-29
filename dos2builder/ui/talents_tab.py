@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from ..calc import Rules
 from ..model import Build
-from . import icons, theme
+from . import icons, ornate, theme
 
 
 class TalentCard(QFrame):
@@ -14,10 +15,12 @@ class TalentCard(QFrame):
     def __init__(self, talent: dict, req_text: str, parent=None):
         super().__init__(parent)
         self.tid = talent["id"]
-        self.setObjectName("card")
+        self.active = False
+        self.locked = False
+        self.hover = False
         self.setCursor(Qt.PointingHandCursor)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(8, 8, 8, 8)
+        lay.setContentsMargins(12, 11, 12, 11)
         self.icon = QLabel()
         self.icon.setFixedSize(54, 54)
         self.pm = icons.talent(self.tid)
@@ -36,11 +39,30 @@ class TalentCard(QFrame):
         text.addWidget(self.status)
         lay.addLayout(text, 1)
 
+    def paintEvent(self, e):
+        p = QPainter(self)
+        glow = 0.6 if self.active else (0.25 if self.hover else 0.0)
+        if self.locked and not self.active:
+            p.setOpacity(0.7)
+        ornate.frame(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), radius=3, glow=glow, corners=self.active)
+        if self.active:   # a chosen talent glows faintly with Source light, like an active slot in game
+            p.setOpacity(1)
+            c = QColor(theme.SOURCE)
+            c.setAlpha(12)
+            p.fillRect(QRectF(self.rect()).adjusted(5, 5, -5, -5), c)
+        p.end()
+
+    def enterEvent(self, e):
+        self.hover = True
+        self.update()
+
+    def leaveEvent(self, e):
+        self.hover = False
+        self.update()
+
     def set_state(self, active: bool, locked: bool, status: str):
-        self.setProperty("active", "true" if active else "false")
-        self.setProperty("locked", "true" if locked and not active else "false")
-        self.style().unpolish(self)
-        self.style().polish(self)
+        self.active, self.locked = active, locked
+        self.update()
         self.icon.setPixmap(icons.framed(self.pm, 54, dim=locked and not active))
         self.name.setText(("✓ " if active else "") + self.name.text().lstrip("✓ "))
         self.desc.setStyleSheet(f"color: {theme.MUTED};" if locked and not active else "")
@@ -83,6 +105,8 @@ class TalentsTab(QWidget):
         sc = QScrollArea()
         sc.setWidget(grid_w)
         sc.setWidgetResizable(True)
+        sc.setObjectName("plain")
+        grid_w.setStyleSheet("background: transparent;")
         root.addWidget(sc, 1)
 
     def _toggle(self, tid: str):

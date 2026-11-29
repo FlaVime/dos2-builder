@@ -109,15 +109,15 @@ class DamageCard(QWidget):
         v = self.tw.cur
         x = r.left() + 22
         p.setPen(QColor(theme.MUTED))
-        p.setFont(_font(9))
+        p.setFont(_font(10))
         p.drawText(QPointF(x, r.top() + 28), self.label.upper())
         p.setPen(accent)
         p.setFont(_font(34, True))
         p.drawText(QPointF(x - 2, r.top() + 80), f"{v.get('avg', 0):.0f}")
-        p.setFont(_font(9))
+        p.setFont(_font(10))
         p.setPen(QColor(theme.MUTED))
         p.drawText(QPointF(x, r.top() + 100), "в среднем за удар, с учётом критов")
-        p.setFont(_font(10.5))
+        p.setFont(_font(11.5))
         p.setPen(QColor(theme.TEXT))
         line = f"обычный {self.lo:.0f}–{self.hi:.0f}"
         if self.can_crit:
@@ -139,7 +139,7 @@ class DamageCard(QWidget):
             p.setFont(_font(15, True))
             p.drawText(box, Qt.AlignCenter, f"{chance:.0f}%")
             p.setPen(QColor(theme.MUTED))
-            p.setFont(_font(8.5))
+            p.setFont(_font(9.5))
             p.drawText(QRectF(box.left() - 20, box.bottom() + 4, box.width() + 40, 16), Qt.AlignCenter, "шанс крита")
         p.end()
 
@@ -177,10 +177,10 @@ class DamageChain(QWidget):
         prev = 0.0
         for i, ((title, detail, _v, color), v) in enumerate(zip(self.steps, vals)):
             y = 3 + i * self.ROW
-            p.setFont(_font(10, i == len(self.steps) - 1))
+            p.setFont(_font(11, i == len(self.steps) - 1))
             p.setPen(QColor(theme.TEXT if i else theme.MUTED))
             p.drawText(QRectF(0, y, label_w, 18), Qt.AlignLeft | Qt.AlignVCenter, title)
-            p.setFont(_font(8.5))
+            p.setFont(_font(9.5))
             p.setPen(QColor(theme.MUTED))
             p.drawText(QRectF(0, y + 15, label_w + bar_w, 16), Qt.AlignLeft | Qt.AlignVCenter, detail)
             # track
@@ -205,7 +205,7 @@ class DamageChain(QWidget):
                 path = QPainterPath()
                 path.addRoundedRect(QRectF(bar_x + max(0, carried - 4.5), y + 5, full - carried + 4.5, 9), 4.5, 4.5)
                 p.drawPath(path)
-            p.setFont(_font(10, True))
+            p.setFont(_font(11, True))
             p.setPen(QColor(color if i else theme.TEXT))
             p.drawText(QRectF(w - val_w, y, val_w, 18), Qt.AlignRight | Qt.AlignVCenter, f"{v:.0f}")
             prev = v
