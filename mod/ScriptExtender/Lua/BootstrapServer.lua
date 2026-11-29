@@ -266,6 +266,11 @@ local function export(reason)
         lastText = text
         save(DIR .. "party.json", text)
         log("party.json written (" .. reason .. ", " .. #heroes .. " heroes)")
+        -- send it to the other players too, so their builder sees the party (the client part saves it)
+        local compact = json({format = 3, heroes = heroes})
+        local sent = pcall(function() Ext.Net.BroadcastMessage("DOS2B_Party", compact) end)
+        if not sent then sent = pcall(Ext.BroadcastMessage, "DOS2B_Party", compact) end
+        if not sent then log("broadcast failed") end
     end
     if not dumped and heroes[1] then
         dumped = true
