@@ -4,10 +4,11 @@ from __future__ import annotations
 import os
 
 from .model import Build
+from .paths import documents
 
 
 def default_dir() -> str:
-    return os.path.join(os.path.expanduser("~"), "Documents", "DOS2 Builder", "heroes")
+    return os.path.join(documents(), "DOS2 Builder", "heroes")
 
 
 class ProfileStore:

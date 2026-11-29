@@ -21,6 +21,7 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QLinearGradient, QMovie, QPain
                            QRadialGradient)
 from PySide6.QtWidgets import QWidget
 
+from ..paths import documents
 from . import icons, mapart, ornate, theme
 from .squirrel import KEY as KNIGHT_KEY
 
@@ -30,7 +31,7 @@ KONAMI = [VK_UP, VK_UP, VK_DOWN, VK_DOWN, VK_LEFT, VK_RIGHT, VK_LEFT, VK_RIGHT, 
 CYCLE_MS = 16000          # one crossing of the map; longer tracks walk it again
 RUN_MS = CYCLE_MS
 _tune_path: str | None = None
-EASTER_DIR = os.path.join(os.path.expanduser("~"), "Documents", "DOS2 Builder", "easter")
+EASTER_DIR = os.path.join(documents(), "DOS2 Builder", "easter")
 README = """Пасхалка DOS2 Builder: свои бегун и музыка.
 
 Положите сюда:

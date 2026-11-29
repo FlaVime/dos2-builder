@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 
 from PySide6.QtCore import QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
-from PySide6.QtWidgets import (QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+from PySide6.QtWidgets import (QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QPushButton, QVBoxLayout, QWidget)
 
 from .. import save_import
@@ -13,6 +14,7 @@ from ..calc import Rules
 from ..gamedata import SCHOOLS
 from ..lspk import Pak
 from ..model import RACES
+from ..paths import documents
 import threading
 
 from . import icons, ornate, theme
@@ -155,6 +157,10 @@ class ImportDialog(QDialog):
             it.setSizeHint(QSize(280, 50))
             self.saves.addItem(it)
         left.addWidget(self.saves, 1)
+        browse = QPushButton("Выбрать файл сохранения…")
+        browse.setToolTip("Если сохранений нет в списке: укажите файл .lsv вручную")
+        browse.clicked.connect(self._browse)
+        left.addWidget(browse)
         root.addLayout(left)
 
         right_frame = ornate.OrnateFrame()
@@ -210,6 +216,20 @@ class ImportDialog(QDialog):
         else:
             self.party_cap.setText(f"Сохранений не нашлось в папке {save_import.SAVES_ROOT}")
             self._update_ok()
+
+    def _browse(self):
+        start = save_import.SAVES_ROOT if os.path.isdir(save_import.SAVES_ROOT) else documents()
+        path, _ = QFileDialog.getOpenFileName(self, "Файл сохранения DOS2", start, "Сохранения DOS2 (*.lsv)")
+        if not path:
+            return
+        title = os.path.basename(os.path.dirname(path)) or os.path.basename(path)
+        d = dt.datetime.fromtimestamp(os.path.getmtime(path))
+        it = QListWidgetItem(f"{title}\n{d.strftime('%d.%m.%Y, %H:%M')}")
+        it.setData(Qt.UserRole, path)
+        it.setData(Qt.UserRole + 1, title)
+        it.setSizeHint(QSize(280, 50))
+        self.saves.insertItem(0, it)
+        self.saves.setCurrentRow(0)
 
     def _load(self, item):
         while self.grid.count():

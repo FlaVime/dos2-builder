@@ -18,9 +18,9 @@ from . import effects, lsf
 from .gamedata import data_dir
 from .lspk import Pak
 from .model import Build, Item
+from .paths import documents
 
-SAVES_ROOT = os.path.expanduser(
-    r"~\Documents\Larian Studios\Divinity Original Sin 2 Definitive Edition\PlayerProfiles")
+SAVES_ROOT = os.path.join(documents(), "Larian Studios", "Divinity Original Sin 2 Definitive Edition", "PlayerProfiles")
 
 ABILITY_ORDER = [
     "WarriorLore", "RangerLore", "RogueLore", "SingleHanded", "TwoHanded", "PainReflection", "Ranged", "Shield",
