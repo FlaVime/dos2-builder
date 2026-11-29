@@ -259,6 +259,17 @@ def list_saves(root: str = SAVES_ROOT) -> list[SaveInfo]:
     return out
 
 
+# Origin heroes keep their English names on the game's server side (the bridge mod) and in saves made with
+# the game in English; the game's Russian localization
+# (Localization/Russian.pak, same content ids as English.pak) calls them this.
+ORIGIN_NAMES_RU = {"Lohse": "Лоусе", "The Red Prince": "Красный Принц", "Fane": "Фейн", "Sebille": "Себилла",
+                   "Ifan ben-Mezd": "Ифан бен Мезд", "Beast": "Зверь"}
+
+
+def ru_name(name: str) -> str:
+    return ORIGIN_NAMES_RU.get((name or "").strip(), name)
+
+
 RACE_FIELD = {"human": "human", "elf": "elf", "dwarf": "dwarf", "lizard": "lizard"}
 
 
@@ -328,7 +339,7 @@ def read_party(path: str, skill_ids: set[str], rules=None) -> list[ImportedHero]
 
         b = Build()
         cd = c.child("PlayerData").child("PlayerCustomData")
-        b.name = (cd.attrs.get("Name") if cd else "") or f"Герой {n}"
+        b.name = ru_name((cd.attrs.get("Name") if cd else "") or f"Герой {n}")
         for t in types:
             if t in RACE_TALENTS:
                 b.race = RACE_TALENTS[t]

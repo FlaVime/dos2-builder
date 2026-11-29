@@ -1,15 +1,17 @@
 """The Squirrel Knight (a Definitive Edition bonus portrait), drawn and animated by hand.
 
-Used as the loading indicator while a save is read, and as a small greeter on the empty screen.
+Used as the loading indicator while a save is read, as a small greeter on the empty screen, and as the
+herald of app updates.
 """
 from __future__ import annotations
 
 import math
 import random
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt, QVariantAnimation, Signal
+from PySide6.QtCore import (QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, Qt, QTimer,
+                            QVariantAnimation, Signal)
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from . import icons, theme
 
@@ -162,3 +164,92 @@ class LoadingOverlay(QWidget):
 
 def random_phrase() -> str:
     return random.choice(PHRASES)
+
+
+class SquirrelHerald(QWidget):
+    """The knight hops in at the bottom right with news (a new version, an update done) and a button."""
+
+    def __init__(self, parent: QWidget):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_StyledBackground)
+        self.setStyleSheet(f"SquirrelHerald {{ background: rgba(26, 20, 14, 235); border: 1px solid {theme.GOLD};"
+                           " border-radius: 10px; }")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(8, 8, 14, 8)
+        self.knight = SquirrelKnight(92, 1600)
+        self.knight.clicked.connect(self.hide_away)
+        row.addWidget(self.knight)
+        col = QVBoxLayout()
+        col.addStretch()
+        self.label = QLabel()
+        self.label.setWordWrap(True)
+        self.label.setStyleSheet(f"color: {theme.GOLD_HI}; font-size: 12pt; background: transparent;")
+        col.addWidget(self.label)
+        buttons = QHBoxLayout()
+        self.action = QPushButton(objectName="primary")
+        self.action.clicked.connect(self._run)
+        self.later = QPushButton("Позже")
+        self.later.clicked.connect(self.hide_away)
+        buttons.addWidget(self.action)
+        buttons.addWidget(self.later)
+        buttons.addStretch()
+        col.addLayout(buttons)
+        col.addStretch()
+        row.addLayout(col)
+        self.setFixedWidth(360)
+        self.slide = QPropertyAnimation(self, b"pos", self)
+        self._leaving = False
+        self.slide.finished.connect(lambda: self.hide() if self._leaving else None)
+        self.timer = QTimer(self, singleShot=True)
+        self.timer.timeout.connect(self.hide_away)
+        self._cb = None
+        self.hide()
+
+    def _spot(self) -> QPoint:
+        par = self.parentWidget().rect()
+        return QPoint(par.width() - self.width() - 18, par.height() - self.height() - 18)
+
+    def say(self, text: str, action: str = "", callback=None, ms: int = 0):
+        """Hop in (or just change the words if already here). ms > 0: hop away by itself."""
+        self.label.setText(text)
+        self.action.setVisible(bool(action))
+        self.later.setVisible(bool(action))
+        self.action.setText(action)
+        self._cb = callback
+        self.adjustSize()
+        self.timer.stop()
+        if ms:
+            self.timer.start(ms)
+        if self.isVisible() and not self._leaving:
+            return
+        start = QPoint(self._spot().x(), self.parentWidget().height() + 10)
+        self.move(start)
+        self.show()
+        self.raise_()
+        self.slide.stop()
+        self.slide.setDuration(650)
+        self.slide.setEasingCurve(QEasingCurve.OutBack)   # overshoots a little: a hop
+        self.slide.setStartValue(start)
+        self.slide.setEndValue(self._spot())
+        self._leaving = False
+        self.slide.start()
+
+    def hide_away(self):
+        if not self.isVisible():
+            return
+        self.timer.stop()
+        self.slide.stop()
+        self.slide.setDuration(300)
+        self.slide.setEasingCurve(QEasingCurve.InCubic)
+        self.slide.setStartValue(self.pos())
+        self.slide.setEndValue(QPoint(self.x(), self.parentWidget().height() + 10))
+        self._leaving = True
+        self.slide.start()
+
+    def _run(self):
+        if self._cb:
+            self._cb()
+
+    def reposition(self):
+        if self.isVisible() and self.slide.state() != QPropertyAnimation.Running:
+            self.move(self._spot())

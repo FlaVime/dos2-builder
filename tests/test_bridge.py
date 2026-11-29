@@ -56,3 +56,61 @@ def test_hero_from_bridge_json(tmp_path):
     assert b.talents == ["pet_pal", "executioner", "hothead", "all_skilled_up"]
     assert h.unknown_talents == ["SomethingNew"]
     assert b.skills == ["Projectile_Snipe"] and h.skipped_skills == 1
+
+
+# ---- plan on top of the game --------------------------------------------------------------
+def _linked(attrs, talents=()):
+    from dos2builder import save_import as si
+    from dos2builder.model import Build
+    b = Build(name="X", game_link="g1")
+    b.attributes.update(attrs)
+    b.talents = list(talents)
+    return si.ImportedHero(b, [], [])
+
+
+def test_sync_keeps_the_plan_and_follows_the_game():
+    from dos2builder import bridge
+    game = _linked({"finesse": 5, "wits": 2})
+    hero = game.build.copy()
+    hero.game_base = bridge.game_snapshot(game.build)
+    hero.attributes["finesse"] = 7            # plan: +2 finesse
+    hero.talents.append("savage_sortilege")   # plan: a talent
+
+    game.build.attributes["finesse"] = 6      # one planned point spent in game
+    game.build.attributes["wits"] = 1         # respec: game lowered wits
+    bridge.sync([hero], [game])
+    assert hero.attributes["finesse"] == 7    # plan kept, one still to go
+    assert hero.attributes["wits"] == 1       # untouched key follows the game down
+    assert bridge.planned(hero) == {"attributes": {"finesse": 1}, "talents": ["savage_sortilege"]}
+
+    game.build.attributes["finesse"] = 7      # plan reached in game
+    game.build.talents.append("savage_sortilege")
+    bridge.sync([hero], [game])
+    assert bridge.planned(hero) == {}
+
+    hero.attributes["memory"] = 3
+    bridge.reset_plan(hero)
+    assert hero.attributes["memory"] == 0 and bridge.planned(hero) == {}
+
+
+def test_first_sync_after_linking_takes_the_game():
+    from dos2builder import bridge
+    game = _linked({"finesse": 5})
+    hero = game.build.copy()
+    hero.attributes["finesse"] = 9
+    hero.game_base = {}
+    bridge.sync([hero], [game])
+    assert hero.attributes["finesse"] == 5
+
+
+def test_origin_names_are_russian_and_old_english_links_rename():
+    from dos2builder import bridge
+    game = _linked({"finesse": 5})
+    game.build.name = bridge.ru_name("The Red Prince")
+    hero = game.build.copy()
+    hero.name = "The Red Prince"
+    hero.game_base = bridge.game_snapshot(game.build)
+    assert game.build.name == "Красный Принц"
+    assert bridge.sync([hero], [game]) == [(hero, "")]
+    assert hero.name == "Красный Принц"
+    assert bridge.ru_name("Мой герой") == "Мой герой"

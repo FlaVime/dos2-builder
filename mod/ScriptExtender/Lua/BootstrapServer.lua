@@ -8,7 +8,11 @@ print_("[DOS2Builder] bootstrap start")
 
 local DIR = "DOS2Builder/"
 local TIMER = "DOS2B_Export"
-local PERIOD = 2000
+-- Export follows game events (level up, gear, end of combat, a loaded save); the timer only catches what
+-- has no event, such as points spent in the character sheet. Not during combat: nothing to plan there.
+local PERIOD = 10000
+local SOON = "DOS2B_ExportSoon"   -- events come in bursts (a whole outfit equipped): one export after them
+local SOON_MS = 400
 
 local save = (Ext.IO and Ext.IO.SaveFile) or Ext.SaveFile
 local json = (Ext.Json and Ext.Json.Stringify) or Ext.JsonStringify
@@ -316,10 +320,25 @@ local function startTimer()
     pcall(Osi.TimerLaunch, TIMER, PERIOD)
 end
 
+local function soon()
+    pcall(Osi.TimerCancel, SOON)
+    pcall(Osi.TimerLaunch, SOON, SOON_MS)
+end
+
+local function partyInCombat()
+    for _, guid in ipairs(players()) do
+        local ok, v = pcall(Osi.CharacterIsInCombat, guid)
+        if ok and v == 1 then return true end
+    end
+    return false
+end
+
 Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
     if name == TIMER then
-        safeExport("timer")
+        if not partyInCombat() then safeExport("timer") end
         startTimer()
+    elseif name == SOON then
+        safeExport("event")
     end
 end)
 Ext.Osiris.RegisterListener("GameStarted", 2, "after", function()
@@ -329,10 +348,14 @@ Ext.Osiris.RegisterListener("GameStarted", 2, "after", function()
 end)
 Ext.Osiris.RegisterListener("SavegameLoaded", 4, "after", function()
     lastText = nil
+    soon()
     startTimer()
 end)
-Ext.Osiris.RegisterListener("CharacterLeveledUp", 1, "after", function() safeExport("level up") end)
-Ext.Osiris.RegisterListener("ItemEquipped", 2, "after", function() safeExport("equip") end)
-Ext.Osiris.RegisterListener("ItemUnEquipped", 2, "after", function() safeExport("unequip") end)
+-- name, arity: an event this game version lacks is skipped, not fatal
+for _, ev in ipairs({{"CharacterLeveledUp", 1}, {"ItemEquipped", 2}, {"ItemUnEquipped", 2},
+                     {"CombatEnded", 1}, {"SkillAdded", 3}, {"SkillDeactivated", 2}}) do
+    local ok, err = pcall(Ext.Osiris.RegisterListener, ev[1], ev[2], "after", function() soon() end)
+    if not ok then log("no event " .. ev[1] .. ": " .. tostring(err)) end
+end
 
 log("DOS2 Builder bridge loaded")

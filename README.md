@@ -16,10 +16,11 @@ Plan a hero's attributes, abilities, talents, skills and gear, and see the damag
 ## ✨ Features
 
 - 🧮 Real game math. Point budgets, memory slots, skill requirements and damage come from the game's own `Data.txt` and the engine formulas re-implemented in Norbyte's Script Extender.
-- 📈 Where to put the next point. The character tab ranks each attribute and ability by how much damage one more point would add.
+- 📈 Where to put the next point. Pick a goal (average damage, crit hit, crit chance, health or initiative) and the character tab ranks every attribute and ability by what one more point gives, with all its other effects listed too.
 - 📜 Skill book with every school, search, and a check of what your learned skills still need.
 - 🛡️ Equipment with rarity, generated boosts and runes, plus a summary of all item bonuses.
-- 💾 Import from saves. Pick a `.lsv` save and bring your party over with their stats, talents, skills and gear.
+- 💾 Import from saves. Pick a `.lsv` save and bring your party over with their stats, talents, skills and gear. Imported heroes follow your newer saves by themselves.
+- 🗺️ Plan on top of the game. Points you add in the app stay as a plan (marked «план +N») while the game's numbers keep updating under it; spend them in game and the plan shrinks.
 - 🔗 Share builds as a short text code for chat, or as a `.dos2hero` file.
 - 🎮 In-game overlay. `Ctrl+Shift+B` shows or hides the window over the game, with "stay on top" and opacity. The game has to run in windowed or borderless mode.
 - 🧩 In-game mod (DOS2 Builder Bridge). Hints right in the game's tooltips, and a live link that keeps your heroes in the app in sync with the game. See below.

@@ -117,6 +117,7 @@ class HeroCard(QFrame):
     delete_requested = Signal(str)
     share_requested = Signal(str)
     link_requested = Signal(str)
+    reset_plan_requested = Signal(str)
 
     def __init__(self, hero: Build, subtitle: str, parent=None):
         super().__init__(parent)
@@ -239,6 +240,8 @@ class HeroCard(QFrame):
         m.addAction("Сделать копию", lambda: self.copy_requested.emit(self.hid))
         m.addAction("Не обновлять из игры" if self.hero.game_link else "Обновлять из игры",
                     lambda: self.link_requested.emit(self.hid))
+        if bridge.planned(self.hero):
+            m.addAction("Сбросить план (как в игре)", lambda: self.reset_plan_requested.emit(self.hid))
         m.addSeparator()
         m.addAction("Удалить", lambda: self.delete_requested.emit(self.hid))
         m.exec(pos)
@@ -330,7 +333,7 @@ class UpdateState(QObject):
 
     def __init__(self):
         super().__init__()
-        self.value = ("Проверить обновления", "", True, False)
+        self.value = ("Проверить", "", True, False)
 
     def set(self, *value):
         self.value = value
@@ -353,6 +356,13 @@ class MainWindow(QMainWindow):
         self._game_timer = QTimer(self, interval=1500)
         self._game_timer.timeout.connect(self._poll_game)
         self._game_timer.start()
+        # without the mod: linked heroes follow new saves. One folder scan every 15 s, a save is read only
+        # when it is newer than the mod's data, finished writing, and not read yet; in a background thread.
+        self._seen_save = None
+        self._save_busy = False
+        self._saves_timer = QTimer(self, interval=15000)
+        self._saves_timer.timeout.connect(self._poll_saves)
+        self._saves_timer.start()
         updater.cleanup()
         # came up fine: run_app.py keeps using this code; then look for a newer release
         QTimer.singleShot(4000, updater.boot_ok)
@@ -445,7 +455,7 @@ class MainWindow(QMainWindow):
         self.gear.dot = self.gear_dot
         self.gear_dot.hide()
         side.addWidget(self.gear)
-        self._set_update("Проверить обновления")
+        self._set_update("Проверить")
         sw = QWidget()
         sw.setLayout(side)
         sw.setFixedWidth(280)
@@ -532,6 +542,8 @@ class MainWindow(QMainWindow):
         root.addWidget(self.stack, 1)
         self.setCentralWidget(central)
         self.toast = anim.Toast(central)
+        from .squirrel import SquirrelHerald
+        self.herald = SquirrelHerald(central)   # brings the news about updates
 
         self.statusBar().hide()
 
@@ -603,9 +615,49 @@ class MainWindow(QMainWindow):
         game = self._game_party()
         if not game:
             return
-        changed = bridge.sync(self.heroes, game)
-        if not changed:
+        self._apply_game(game, "Из игры")
+
+    def _poll_saves(self):
+        import time
+
+        from ..save_import import list_saves
+        if self._save_busy or not any(h.game_link for h in self.heroes):
             return
+        try:
+            saves = list_saves()
+        except OSError:
+            return
+        if not saves:
+            return
+        newest = saves[0]
+        key = (newest.path, newest.mtime)
+        if key == self._seen_save or time.time() - newest.mtime < 5:   # same save, or still being written
+            return
+        if newest.mtime <= bridge.mtime():   # the mod's data is newer than this save
+            self._seen_save = key
+            return
+        self._seen_save = key
+        self._save_busy = True
+        from .update import run_in_background
+        from ..save_import import read_party
+        run_in_background(lambda: read_party(newest.path, set(self.gd.skill_by_id), self.rules),
+                          lambda party, err: self._save_read(party, err, newest.title))
+
+    def _save_read(self, party, err, title: str):
+        self._save_busy = False
+        if err or not party or not isValid(self.gear):
+            return
+        by_name = {bridge.ru_name(g.build.name): g for g in party}
+        game = []
+        for hero in self.heroes:   # a save has no character GUIDs: match the linked heroes by name
+            g = by_name.get(bridge.ru_name(hero.name))
+            if hero.game_link and g:
+                g.build.game_link = hero.game_link
+                game.append(g)
+        self._apply_game(game, f"Сохранение «{title}»")
+
+    def _apply_game(self, game: list, source: str):
+        changed = bridge.sync(self.heroes, game)
         for hero, _note in changed:
             self.store.save(hero)
             c = self.card_widgets.get(hero.id)
@@ -613,7 +665,9 @@ class MainWindow(QMainWindow):
                 c.refresh(hero, self._subtitle(hero))
         if self.build and any(hero is self.build for hero, _ in changed):
             self.refresh()
-        self.notify("Из игры: " + "; ".join(f"{hero.name}: {note}" for hero, note in changed))
+        news = [(hero, note) for hero, note in changed if note]
+        if news:
+            self.notify(f"{source}: " + "; ".join(f"{hero.name}: {note}" for hero, note in news))
 
     # ---------- app updates --------------------------------------------------------------------
     def _set_update(self, button: str, status: str = "", enabled: bool = True, highlight: bool = False):
@@ -621,7 +675,7 @@ class MainWindow(QMainWindow):
             return
         self.update_state.set(button, status, enabled, highlight)
         self.gear_dot.setVisible(highlight)
-        self.gear.setToolTip(f"Настройки: {button.lower()}" if highlight else "Настройки: обновления и мод для игры")
+        self.gear.setToolTip("Есть обновление" if highlight else "Обновления и мод для игры")
 
     def check_update(self, silent: bool = False):
         from .update import check_in_background
@@ -631,18 +685,19 @@ class MainWindow(QMainWindow):
                 return
             if rel:
                 self._release = rel
-                self._set_update(f"Обновить до {rel.version}", rel.notes or f"Вышла версия {rel.version}.",
-                                 highlight=True)
-                if silent:
-                    self.notify(f"Вышла версия {rel.version}", "Обновить", self.open_update)
+                self._set_update("Обновить", f"Вышла версия {rel.version}", highlight=True)
+                self.herald.say(f"Вышла версия {rel.version}! Пора обновиться.", "Обновить", self.open_update)
                 return
-            self._set_update("Проверить обновления",
-                             f"Не удалось проверить: {err}" if err else "У вас последняя версия.")
+            self._set_update("Проверить", "Нет связи с GitHub" if err else "Последняя версия")
             if not silent:
-                self.notify(f"Не удалось проверить: {err}" if err else f"У вас последняя версия ({__version__})")
+                self.notify("Нет связи с GitHub" if err else "У вас последняя версия")
         if not silent:
             self._set_update("Проверяю…", enabled=False)
         check_in_background(answer)
+
+    def announce_updated(self, version: str):
+        """Called on the new window right after an in-place update."""
+        self.herald.say(f"Готово! Теперь версия {version}.", ms=5000)
 
     def open_update(self):
         """One click: download the new code and switch to it without closing (restart if that fails)."""
@@ -654,24 +709,25 @@ class MainWindow(QMainWindow):
             self.notify("Запуск из исходников: обновитесь через git pull")
             return
         if rel.needs_new_exe:
-            self._set_update(f"Обновить до {rel.version}",
-                             f"Версии {rel.version} нужен новый exe: попросите его у автора.", False, True)
-            self.notify(f"Версии {rel.version} нужен новый exe: попросите его у автора")
+            self._set_update("Обновить", "Нужен новый exe: попросите у автора", False, True)
+            self.herald.say("Для этой версии нужен новый exe. Попросите у автора.", ms=6000)
             return
         from .update import install_in_background
         self._set_update("Скачиваю…", enabled=False, highlight=True)
+        self.herald.say("Несу обновление…")
 
         def tick(done, total):
-            if isValid(self.gear):
-                self._set_update(f"Скачиваю… {done * 100 // total}%" if total else "Скачиваю…", enabled=False,
-                                 highlight=True)
+            if isValid(self.gear) and total:
+                pct = done * 100 // total
+                self._set_update(f"Скачиваю… {pct}%", enabled=False, highlight=True)
+                self.herald.say(f"Несу обновление… {pct}%")
 
         def done(folder, err):
             if not isValid(self.gear):
                 return
             if err:
-                self._set_update(f"Обновить до {rel.version}", f"Не получилось обновить: {err}", highlight=True)
-                self.notify(f"Не получилось обновить: {err}")
+                self._set_update("Обновить", f"Не вышло: {err}", highlight=True)
+                self.herald.say("Не вышло обновиться. Попробуйте позже.", ms=5000)
                 return
             from . import hotswap
 
@@ -715,12 +771,24 @@ class MainWindow(QMainWindow):
             names = ", ".join(g.build.name for g in game)
             self.notify(f"В игре нет героя «{hero.name}». Есть: {names}")
             return
+        hero.game_base = {}   # first sync after linking: the game's numbers win
         bridge.sync([hero], game)
         self.store.save(hero)
         self._update_card_for(hero)
         if self.build is hero:
             self.refresh()
         self.notify(f"«{hero.name}» теперь обновляется из игры")
+
+    def reset_plan(self, hid: str):
+        hero = next((h for h in self.heroes if h.id == hid), None)
+        if not hero:
+            return
+        bridge.reset_plan(hero)
+        self.store.save(hero)
+        self._update_card_for(hero)
+        if self.build is hero:
+            self.refresh()
+        self.notify(f"«{hero.name}»: план сброшен, всё как в игре")
 
     def _update_card_for(self, hero: Build):
         c = self.card_widgets.get(hero.id)
@@ -738,6 +806,7 @@ class MainWindow(QMainWindow):
             c.delete_requested.connect(self.delete)
             c.share_requested.connect(self.share_hero)
             c.link_requested.connect(self.toggle_game_link)
+            c.reset_plan_requested.connect(self.reset_plan)
             self.cards.insertWidget(self.cards.count() - 1, c)
             self.card_widgets[h.id] = c
             c.set_compact(self.side_compact)
@@ -785,6 +854,9 @@ class MainWindow(QMainWindow):
             return
         chosen = dlg.chosen()
         for h in chosen:
+            if not h.build.game_link:   # from a save: follows newer saves by name (see _poll_saves)
+                h.build.game_link = "save:" + h.build.name
+                h.build.game_base = bridge.game_snapshot(h.build)
             self.heroes.append(h.build)
             self.store.save(h.build)
         if not chosen:
@@ -793,7 +865,7 @@ class MainWindow(QMainWindow):
         self.select(chosen[0].build.id)
         self.tabs.setCurrentIndex(0)
         names = ", ".join(h.build.name for h in chosen)
-        where = "из игры (обновляются сами)" if chosen[0].build.game_link else "из сохранения"
+        where = "из игры (обновляются сами)" if not chosen[0].build.game_link.startswith("save:") else "из сохранения (обновляются с новыми сохранениями)"
         self.notify(f"Загружено {where}: {names}")
 
     def share_hero(self, hid: str):
@@ -913,6 +985,7 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self.toast.reposition()
+        self.herald.reposition()
 
     def set_on_top(self, on: bool):
         self._on_top = on

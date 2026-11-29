@@ -369,29 +369,56 @@ class Rules:
         """The engine applies the height bonus to every hit; kept for the UI tooltip logic."""
         return True
 
-    def next_point_hints(self, b: Build) -> list[Hint]:
-        """+1 to each relevant attribute / combat ability -> % change of expected damage."""
-        base = self.damage(b).expected
-        if base <= 0:
-            return []
+    def max_hp(self, b: Build) -> float:
+        """Max vitality: level vitality x (1 + 7% per Constitution above base) x item vitality %.
+        Matches the game for heroes without vitality talents (Fane, QuickSave_5: 636)."""
+        con = self.attribute(b, "constitution") - self.attr_base
+        boost = float(self.c.get("VitalityBoostFromAttribute", 0.07))
+        return self.vitality_by_level(b.level) * max(0.0, 1 + con * boost) * (1 + b.gear().vitality_pct / 100)
+
+    def initiative(self, b: Build) -> int:
+        """Wits plus item initiative (matches all four heroes of QuickSave_5)."""
+        return self.attribute(b, "wits") * int(self.c.get("InitiativeBonusFromWits", 1)) + b.gear().initiative
+
+    def _stats(self, b: Build) -> dict[str, float]:
+        d = self.damage(b)
+        return {"damage": d.expected, "crit_hit": d.crit_hit if d.crit_multiplier else 0.0,
+                "crit_chance": d.crit_chance if d.crit_multiplier else 0.0, "hp": self.max_hp(b),
+                "initiative": float(self.initiative(b)), "memory": float(self.memory_slots(b))}
+
+    @staticmethod
+    def _effects(before: dict, after: dict) -> dict[str, float]:
+        """What one point changes: damage and crit hit in %, the rest in units."""
+        out = {}
+        for k in ("damage", "crit_hit"):
+            if before[k] > 0 and after[k] > before[k] * (1 + 1e-9):
+                out[k] = (after[k] / before[k] - 1) * 100
+        for k in ("crit_chance", "hp", "initiative", "memory"):
+            if after[k] - before[k] > 1e-9:
+                out[k] = after[k] - before[k]
+        return out
+
+    def next_point_hints(self, b: Build, goal: str = "damage") -> list[Hint]:
+        """+1 to each attribute / combat ability: everything it changes, ranked by the chosen goal."""
+        base = self._stats(b)
         hints = []
+
+        def add(t: Build, key: str, kind: str):
+            eff = self._effects(base, self._stats(t))
+            if eff:
+                hints.append(Hint(key, kind, eff.get(goal, 0.0), effects_text(eff), eff))
         for a in ATTRIBUTES:
             if self.attr_base + b.attributes.get(a, 0) >= self.attr_cap:
                 continue
             t = b.copy()
             t.attributes[a] = t.attributes.get(a, 0) + 1
-            gain = self.damage(t).expected / base - 1
-            extra = {"memory": "+1 ячейка памяти", "constitution": "+здоровье"}.get(a, "")
-            if gain > 1e-9 or extra:
-                hints.append(Hint(a, "attribute", gain * 100, extra))
+            add(t, a, "attribute")
         for a in COMBAT_ABILITIES:
             if b.abilities.get(a, 0) >= self.combat_cap:
                 continue
             t = b.copy()
             t.abilities[a] = t.abilities.get(a, 0) + 1
-            gain = self.damage(t).expected / base - 1
-            if gain > 1e-9:
-                hints.append(Hint(a, "ability", gain * 100, ""))
+            add(t, a, "ability")
         hints.sort(key=lambda h: -h.gain_pct)
         return hints
 
@@ -477,8 +504,25 @@ class DamageResult:
 class Hint:
     key: str
     kind: str
-    gain_pct: float
-    extra: str
+    gain_pct: float           # gain in the chosen goal: % for damage / crit hit, units for the rest
+    extra: str                # every effect of the point as one line
+    effects: dict = field(default_factory=dict)
+
+
+# what the hint panel can optimize; the value is the menu label
+GOALS = {"damage": "Средний урон", "crit_hit": "Удар крита", "crit_chance": "Шанс крита",
+         "hp": "Здоровье", "initiative": "Инициатива"}
+
+
+def effect_text(key: str, v: float) -> str:
+    return {"damage": f"+{v:.1f}% урона", "crit_hit": f"+{v:.1f}% к удару крита",
+            "crit_chance": f"+{v:.0f}% шанса крита", "hp": f"+{v:.0f} здоровья",
+            "initiative": f"+{v:.0f} инициативы", "memory": f"+{v:.0f} ячейка памяти"}[key]
+
+
+def effects_text(eff: dict) -> str:
+    return ", ".join(effect_text(k, eff[k]) for k in ("damage", "crit_hit", "crit_chance", "hp", "initiative", "memory")
+                     if k in eff)
 
 
 @dataclass

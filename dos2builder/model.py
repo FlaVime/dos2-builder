@@ -162,6 +162,9 @@ class Build:
     portrait: str = ""        # game portrait atlas key (imported from saves)
     notes: str = ""
     game_link: str = ""       # game character GUID: kept in sync with the running game (bridge mod)
+    # what the game had at the last sync (attributes, abilities, civil, talents): anything above it is the plan
+    game_base: dict = field(default_factory=dict)
+    hint_goal: str = "damage" # what the "next point" hint optimizes (calc.GOALS)
 
     # ---- equipment helpers -------------------------------------------------------------
     def gear(self) -> Gear:

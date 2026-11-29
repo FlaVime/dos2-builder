@@ -1,4 +1,4 @@
-"""Background helpers for app updates: ask GitHub, download the patch. Results arrive in the UI thread."""
+"""Background jobs (update check and download, reading a save). Results arrive in the UI thread."""
 from __future__ import annotations
 
 import threading
@@ -34,12 +34,17 @@ class _Job(QObject):
         def work():
             try:
                 self.result.emit(fn(self), "")
-            except (OSError, ValueError) as e:
+            except Exception as e:  # noqa: BLE001  a broken file must not kill the thread silently
                 self.result.emit(None, str(e) or type(e).__name__)
         threading.Thread(target=work, daemon=True).start()
 
 
 _pending: set[_Job] = set()
+
+
+def run_in_background(fn, on_result) -> None:
+    """fn() in a thread; on_result(value | None, error) in the UI thread."""
+    _Job(on_result).run(lambda job: fn())
 
 
 def check_in_background(on_result) -> None:

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from ..calc import Rules
+from .. import bridge
+from ..calc import GOALS, Rules, effect_text
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
 from . import anim, icons, ornate, skill_text, theme
@@ -324,6 +325,19 @@ class CharacterTab(QWidget):
 
         hv = QVBoxLayout(self.hints_box)
         hv.setSpacing(0)
+        goal_row = QHBoxLayout()
+        goal_row.setContentsMargins(0, 0, 0, 4)
+        goal_lbl = QLabel("Цель:")
+        goal_lbl.setStyleSheet(f"color: {theme.MUTED};")
+        self.goal = QComboBox()
+        for key, label in GOALS.items():
+            self.goal.addItem(label, key)
+        self.goal.setToolTip("Что важнее для этого героя. Подсказка ищет очко, которое лучше всего растит это.")
+        self.goal.currentIndexChanged.connect(self._goal_changed)
+        goal_row.addWidget(goal_lbl)
+        goal_row.addWidget(self.goal)
+        goal_row.addStretch()
+        hv.addLayout(goal_row)
         self.hint_sub = QLabel()   # explanation lives in the box tooltip to save height
         self.hint_rows = [HintRow(big=True)] + [HintRow() for _ in range(4)]
         for hr in self.hint_rows:
@@ -479,6 +493,14 @@ class CharacterTab(QWidget):
         self.more_attacks.setVisible(len(self.attack_rows) > self.SHOWN)
         self.more_attacks.setText("Свернуть" if self._all_attacks else f"Показать все ({hidden} ещё)")
 
+    def _goal_changed(self, _i):
+        if self._updating:
+            return
+        b = self._get()
+        b.hint_goal = self.goal.currentData()
+        self.changed.emit()
+        self.refresh()
+
     def _toggle_attacks(self):
         self._all_attacks = not self._all_attacks
         self._fill_attacks(self._get())
@@ -498,7 +520,12 @@ class CharacterTab(QWidget):
         self.civil_budget.set_points(s.civil_used, s.civil_total, animate)
 
         lone = "lone_wolf" in b.talents
-        hints = r.next_point_hints(b)
+        goal = b.hint_goal if b.hint_goal in GOALS else "damage"
+        if self.goal.currentData() != goal:
+            self.goal.blockSignals(True)
+            self.goal.setCurrentIndex(self.goal.findData(goal))
+            self.goal.blockSignals(False)
+        hints = r.next_point_hints(b, goal)
         # attributes and combat abilities are separate points: the best of each pool, never one against the other
         best_of = {}
         for h in hints:
@@ -506,25 +533,30 @@ class CharacterTab(QWidget):
                 best_of[h.kind] = h.key
         best_keys = set(best_of.values())
 
-        def extra(g: int, doubled: bool) -> str:
+        plan = bridge.planned(b)   # points added in the app on top of what the game has
+
+        def extra(g: int, doubled: bool, key: str = "", field: str = "") -> str:
             parts = []
             if g:
                 parts.append(f"{g:+d}")
             if doubled:
                 parts.append("×2")
+            n = plan.get(field, {}).get(key, 0) if field else 0
+            if n:
+                parts.append(f"план +{n}")
             return " ".join(parts)
 
         for a in ATTRIBUTES:
             inv = b.attributes.get(a, 0)
-            self.rows[a].set_state(r.attribute(b, a), extra(gear.attributes[a], lone and inv > 0),
+            self.rows[a].set_state(r.attribute(b, a), extra(gear.attributes[a], lone and inv > 0, a, "attributes"),
                                    free_attr > 0 and r.attr_base + inv < r.attr_cap, inv > 0, a in best_keys, inv > 0)
         for a in WEAPON_ABILITIES + DEFENCE_ABILITIES + SCHOOLS:
             inv = b.abilities.get(a, 0)
-            self.rows[a].set_state(r.ability(b, a), extra(gear.abilities[a], lone and inv > 0 and a != "polymorph"),
+            self.rows[a].set_state(r.ability(b, a), extra(gear.abilities[a], lone and inv > 0 and a != "polymorph", a, "abilities"),
                                    free_combat > 0 and inv < r.combat_cap, inv > 0, a in best_keys, inv > 0)
         for a in CIVIL:
             inv = b.civil.get(a, 0)
-            self.rows[a].set_state(r.civil(b, a), extra(gear.civil[a], False),
+            self.rows[a].set_state(r.civil(b, a), extra(gear.civil[a], False, a, "civil"),
                                    free_civil > 0 and inv < r.civil_cap, inv > 0, False, inv > 0)
 
         # attack picker
@@ -553,33 +585,38 @@ class CharacterTab(QWidget):
         # hints
         # only pools with points to spend; with none left, the same list reads as advice for the next level
         free_kind = {"attribute": free_attr > 0, "ability": free_combat > 0}
-        useful = [h for h in hints if h.gain_pct > 0 or h.extra]
+        useful = [h for h in hints if h.gain_pct > 0]
         spendable = [h for h in useful if free_kind.get(h.kind)]
         later = not spendable
         shown = (spendable or useful)[:len(self.hint_rows)]
         best_gain = max((h.gain_pct for h in shown), default=0)
-        self.hints_box.setToolTip(f"На сколько вырастет урон атаки «{d.label}» от одного очка. "
-                                  "Кнопка «+» сразу вкладывает его.")
-        extra_text = {"memory": "ещё одна ячейка памяти", "constitution": "больше здоровья"}
-        # the advice is for the attack picked under "Чем бить": say which, a mage reading weapon advice is lost
+        target = {"damage": f"для атаки «{d.label}»", "crit_hit": f"для крита атакой «{d.label}»",
+                  "crit_chance": "для шанса крита", "hp": "для здоровья", "initiative": "для инициативы"}[goal]
+        self.hints_box.setToolTip(f"Что даст одно очко. Цель: {GOALS[goal].lower()}. Кнопка «+» сразу вкладывает очко.")
         pool = {"attribute": "очко атрибута", "ability": "очко боевого умения"}
         top = pool.get(shown[0].kind, "очко") if shown else "очко"
-        if later:
-            self.hint_rows[0].cap.setText(f"Очков нет. На следующем уровне лучшее {top} для «{d.label}»")
+        if not shown:
+            self.hint_rows[0].setVisible(False)
+        elif later:
+            self.hint_rows[0].cap.setText(f"Очков нет. На следующем уровне лучшее {top} {target}")
         else:
-            self.hint_rows[0].cap.setText(f"Лучшее {top} для атаки «{d.label}»")
+            self.hint_rows[0].cap.setText(f"Лучшее {top} {target}")
         for i, hr in enumerate(self.hint_rows):
             if i >= len(shown):
                 hr.setVisible(False)
                 continue
             h = shown[i]
             hr.setVisible(True)
-            text = f"+{h.gain_pct:.1f}% урона" if h.gain_pct > 0 else extra_text.get(h.key, "")
+            text = effect_text(goal, h.gain_pct)
+            others = ", ".join(effect_text(k, v) for k, v in h.effects.items() if k != goal)
+            if hr.big and others:
+                text += f"<br><span style='color:{theme.MUTED}; font-size:10pt'>а ещё {others}</span>"
+            hr.setToolTip(f"+1 {self.gd.name(h.key)}: {h.extra}")
             if h.kind == "attribute":
                 can = free_attr > 0 and r.attr_base + b.attributes.get(h.key, 0) < r.attr_cap
             else:
                 can = free_combat > 0 and b.abilities.get(h.key, 0) < r.combat_cap
-            hr.set(h.key, h.kind, self.gd.name(h.key), h.gain_pct, best_gain, text, can, i == 0 and h.gain_pct > 0)
+            hr.set(h.key, h.kind, self.gd.name(h.key), h.gain_pct, best_gain, text, can, i == 0)
         # while points wait to be spent the panel glows with Source light, so it is the first thing seen
         glow = 1.0 if (free_attr > 0 or free_combat > 0) and shown else 0.0
         if getattr(self.hints_box, "glow", 0.0) != glow:

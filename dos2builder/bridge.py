@@ -7,6 +7,7 @@ level guessing as with saves. Items are rebuilt with the same code as the save i
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 from types import SimpleNamespace
@@ -142,6 +143,8 @@ def hero_from_json(h: dict, skill_ids: set[str], rules=None) -> si.ImportedHero:
                     b.equipment[slot] = it
     b.notes = "Загружен из игры (мод DOS2 Builder Bridge)"
     b.game_link = h.get("guid") or ""
+    b.name = ru_name(b.name)
+    b.game_base = game_snapshot(b)
     return si.ImportedHero(b, unknown, skipped)
 
 
@@ -165,27 +168,91 @@ def _change_note(old: Build, new: Build) -> str:
     return ", ".join(parts) or "обновлено"
 
 
+ru_name = si.ru_name   # origin heroes come from the game's server side with English names
+
+
+# Points and talents the player can plan ahead in the app: the game's values are the floor, the plan sits on top.
+PLAN_FIELDS = ("attributes", "abilities", "civil", "talents")
+
+
+def game_snapshot(b: Build) -> dict:
+    return {f: copy.deepcopy(getattr(b, f)) for f in PLAN_FIELDS}
+
+
+def merge_plan(cur, src, base):
+    """The game's new value plus what the player planned on top of the game's previous value.
+
+    A key the player did not touch follows the game (also down, after a respec). A planned key keeps
+    the plan until the game reaches it. Talents: the game's list plus planned ones it doesn't have yet."""
+    if base is None:
+        return copy.deepcopy(src)
+    if isinstance(src, list):
+        planned = [t for t in cur if t not in base]
+        return list(src) + [t for t in planned if t not in src]
+    out = {}
+    for k in set(src) | set(cur):
+        c, g, old = cur.get(k, 0), src.get(k, 0), base.get(k, 0)
+        out[k] = g if c == old else max(g, c)
+    return out
+
+
+def planned(b: Build) -> dict:
+    """What the plan adds over the game: {"attributes": {key: n}, ..., "talents": [ids]}. Empty if not linked."""
+    if not b.game_link or not b.game_base:
+        return {}
+    out = {}
+    for f in PLAN_FIELDS:
+        cur, base = getattr(b, f), b.game_base.get(f)
+        if base is None:
+            continue
+        if isinstance(cur, list):
+            extra = [t for t in cur if t not in base]
+        else:
+            extra = {k: v - base.get(k, 0) for k, v in cur.items() if v > base.get(k, 0)}
+        if extra:
+            out[f] = extra
+    return out
+
+
+def reset_plan(b: Build) -> None:
+    for f in PLAN_FIELDS:
+        if f in b.game_base:
+            setattr(b, f, copy.deepcopy(b.game_base[f]))
+
+
 def sync(heroes: list[Build], game: list[si.ImportedHero]) -> list[tuple[Build, str]]:
-    """Copy the game's state into the linked heroes. Returns (hero, what changed) for each changed one."""
+    """Copy the game's state into the linked heroes, keeping the plan on top of it.
+    Returns (hero, what changed) for each hero to save; "" when only the remembered game state moved."""
     by_guid = {g.build.game_link: g.build for g in game if g.build.game_link}
     changed = []
     for hero in heroes:
         src = by_guid.get(hero.game_link) if hero.game_link else None
         if src is None:
             continue
-        if all(getattr(hero, f) == getattr(src, f) for f in GAME_FIELDS):
+        renamed = ru_name(hero.name) != hero.name   # linked by an older version with the English name
+        hero.name = ru_name(hero.name)
+        base = hero.game_base or {}
+        new = {f: getattr(src, f) for f in GAME_FIELDS}
+        for f in PLAN_FIELDS:
+            new[f] = merge_plan(getattr(hero, f), getattr(src, f), base.get(f))
+        snap = game_snapshot(src)
+        if all(getattr(hero, f) == new[f] for f in GAME_FIELDS):
+            if snap != base or renamed:
+                hero.game_base = snap
+                changed.append((hero, ""))
             continue
-        note = _change_note(hero, src)
+        old = copy.deepcopy(hero)
         for f in GAME_FIELDS:
-            setattr(hero, f, getattr(src, f))
-        changed.append((hero, note))
+            setattr(hero, f, new[f])
+        hero.game_base = snap
+        changed.append((hero, _change_note(old, hero)))
     return changed
 
 
 def link_by_name(hero: Build, game: list[si.ImportedHero]) -> bool:
     """Link a hero (e.g. imported from a save) to the game character with the same name."""
     for g in game:
-        if g.build.name == hero.name and g.build.game_link:
+        if ru_name(g.build.name) == ru_name(hero.name) and g.build.game_link:
             hero.game_link = g.build.game_link
             return True
     return False

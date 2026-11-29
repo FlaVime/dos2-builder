@@ -63,5 +63,8 @@ def swap(old_window, folder: str, version: str, on_fail) -> None:
         entry.DOS2B_WINDOW = new           # the single-instance "show" goes to the new window
         old_window.close()
         old_window.deleteLater()
-        new.notify(f"Обновлено до {version}")
+        if hasattr(new, "announce_updated"):
+            new.announce_updated(version)
+        else:
+            new.notify(f"Обновлено до {version}")
     QTimer.singleShot(300, build_new)

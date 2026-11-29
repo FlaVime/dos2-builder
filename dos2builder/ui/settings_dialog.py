@@ -27,13 +27,11 @@ class SettingsDialog(QDialog):
         super().__init__(window)
         self.window_ = window
         self.setWindowTitle("Настройки")
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(420)
         v = QVBoxLayout(self)
         v.setSpacing(10)
 
-        box, s = _section("Обновления программы",
-                          f"Установлена версия {__version__}. Обновления приходят с GitHub автора и ставятся "
-                          "одной кнопкой, программа при этом не закрывается.")
+        box, s = _section("Обновления", f"Версия {__version__}")
         self.status = QLabel()
         self.status.setWordWrap(True)
         s.addWidget(self.status)
@@ -45,11 +43,9 @@ class SettingsDialog(QDialog):
         s.addLayout(row)
         v.addWidget(box)
 
-        box, s = _section("Мод для игры",
-                          "Подсказки в тултипах игры и связь отряда с программой. Здесь же его установка, "
-                          "обновление, удаление и включение отдельных функций.")
+        box, s = _section("Мод для игры", "Подсказки в игре и связь с программой")
         row = QHBoxLayout()
-        mod = QPushButton("Открыть настройки мода")
+        mod = QPushButton("Открыть")
         mod.clicked.connect(window.open_mod_dialog)
         row.addWidget(mod)
         row.addStretch()
