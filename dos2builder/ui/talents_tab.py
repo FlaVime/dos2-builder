@@ -49,6 +49,7 @@ class TalentCard(QFrame):
         text.addLayout(top)
         text.addWidget(self.desc)
         text.addWidget(self.status)
+        text.addStretch()   # a taller neighbour in the row must not push this card's title down
         lay.addLayout(text, 1)
 
     def paintEvent(self, e):

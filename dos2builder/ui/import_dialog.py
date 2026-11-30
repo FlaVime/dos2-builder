@@ -44,6 +44,7 @@ class Preview(QWidget):
 
     def set(self, pm: QPixmap, caption: str):
         self.pm, self.caption = pm, caption
+        self.setFixedHeight(230 if not pm.isNull() else 64)   # the mod's party has no screenshot: just a title
         self.update()
 
     def paintEvent(self, e):
@@ -136,10 +137,9 @@ class ImportDialog(QDialog):
         root = QHBoxLayout(self)
         root.setSpacing(14)
 
-        left = QVBoxLayout()
-        cap = QLabel("Сохранения")
-        cap.setStyleSheet(f"color: {theme.GOLD}; font-size: 13pt; font-weight: 700;")
-        left.addWidget(cap)
+        left_panel = ornate.Panel("Сохранения")   # framed like the right side
+        left = QVBoxLayout(left_panel)
+        left.setContentsMargins(10, 30, 10, 10)
         self.saves = QListWidget()
         self.saves.setFixedWidth(300)
         self.saves.setStyleSheet(
@@ -170,7 +170,7 @@ class ImportDialog(QDialog):
         browse.setToolTip("Если сохранений нет в списке: укажите файл .lsv вручную")
         browse.clicked.connect(self._browse)
         left.addWidget(browse)
-        root.addLayout(left)
+        root.addWidget(left_panel)
 
         right_frame = ornate.OrnateFrame()
         right = QVBoxLayout(right_frame)

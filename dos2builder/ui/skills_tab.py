@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QProgressBar, QPushButton, QScrollArea, QTextBrowser, QVBoxLayout, QWidget)
 
@@ -37,6 +37,12 @@ class SkillTile(QFrame):
         self.icon = QLabel(alignment=Qt.AlignCenter)
         self.name = QLabel(skill["name_ru"], alignment=Qt.AlignHCenter | Qt.AlignTop)
         self.name.setWordWrap(True)
+        # a single long word («Дальнозоркость») cannot wrap: such names get a smaller size instead of a cut
+        f = QFont(self.font())
+        f.setPointSizeF(11)
+        f.setBold(True)
+        longest = max((QFontMetrics(f).horizontalAdvance(w) for w in skill["name_ru"].split()), default=0)
+        self.name_pt = 11 if longest <= TILE_W - 10 else 9.5
         self.req = QLabel(req_text, alignment=Qt.AlignCenter)
         self.req.setWordWrap(True)
         v.addWidget(self.icon)
@@ -55,7 +61,8 @@ class SkillTile(QFrame):
             cache[key] = icons.framed(self.pm, ICON, dim=key[0], active=key[1])
         self.icon.setPixmap(cache[key])
         color = theme.GOLD_HI if chosen else (theme.MUTED if missing else theme.TEXT)
-        self.name.setStyleSheet(f"font-size: 11pt; color: {color};" + ("font-weight: 700;" if chosen else ""))
+        self.name.setStyleSheet(f"font-size: {self.name_pt}pt; color: {color};" +
+                                ("font-weight: 700;" if chosen else ""))
         self.req.setStyleSheet(f"font-size: 10pt; color: {theme.BAD if missing else theme.MUTED};")
         self.setStyleSheet("SkillTile { background: rgba(209,170,94,0.10); border-radius: 4px; }" if chosen else "")
 
@@ -155,6 +162,9 @@ class SkillsTab(QWidget):
         self.scroll = QScrollArea()
         self.scroll.setWidget(self.grid_host)
         self.scroll.setWidgetResizable(True)
+        # columns follow the width the tiles really get: the viewport is resized after this tab's own
+        # resizeEvent, so the tab's event alone saw a stale width and left two columns on the left
+        self.scroll.viewport().installEventFilter(self)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.scroll.setObjectName("plain")
         self.grid_host.setStyleSheet("background: transparent;")
@@ -276,15 +286,29 @@ class SkillsTab(QWidget):
             empty = QLabel("Ничего не найдено. Сбросьте поиск или фильтр.")
             empty.setObjectName("muted")
             self.grid.addWidget(empty, 0, 0)
+        self._spread()
         self._update_states()
         self.grid_host.setUpdatesEnabled(True)
 
     def _cols(self) -> int:
         return max(1, (self.scroll.viewport().width() - 10) // (TILE_W + 6))
 
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        if self._cols() != getattr(self, "_built_cols", None):
+    def eventFilter(self, obj, e):
+        if e.type() == QEvent.Resize and obj is self.scroll.viewport() and self.tiles and                 self._cols() != getattr(self, "_built_cols", None):
+            self._rebuild_later()
+        if e.type() == QEvent.Resize and obj is self.scroll.viewport():
+            self._spread()
+        return super().eventFilter(obj, e)
+
+    def _spread(self):
+        """Gaps between the columns grow so the tiles fill the book from edge to edge."""
+        cols = getattr(self, "_built_cols", 1)
+        free = self.scroll.viewport().width() - 10 - cols * TILE_W
+        self.grid.setHorizontalSpacing(max(6, min(48, free // max(1, cols - 1))))
+
+    def showEvent(self, e):   # built while hidden (another tab open): the width may have changed since
+        super().showEvent(e)
+        if self.tiles and self._cols() != getattr(self, "_built_cols", None):
             self._rebuild_later()
 
     # ---------- state ----------------------------------------------------------------------

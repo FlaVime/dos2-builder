@@ -46,6 +46,38 @@ def load_fonts() -> str:
     return FONT_FAMILY
 
 
+_TICK = ""
+
+
+def _tick() -> str:
+    """A gold tick for checked boxes, drawn once per run (patches carry code only, no pictures).
+    A @2x copy beside it keeps it sharp on scaled screens."""
+    global _TICK
+    if _TICK:
+        return _TICK
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtGui import QPainter, QPainterPath, QPen, QPixmap
+    folder = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "DOS2 Builder", "ui")
+    os.makedirs(folder, exist_ok=True)
+    for scale, name in ((1, "tick.png"), (2, "tick@2x.png")):
+        pm = QPixmap(13 * scale, 13 * scale)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.scale(scale, scale)
+        path = QPainterPath(QPointF(2.2, 6.8))
+        path.lineTo(5.3, 9.9)
+        path.lineTo(10.8, 3.2)
+        p.setPen(QPen(QColor(0, 0, 0, 150), 2.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPath(path.translated(0.4, 0.6))
+        p.setPen(QPen(QColor(GOLD_HI), 2.0, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPath(path)
+        p.end()
+        pm.save(os.path.join(folder, name))
+    _TICK = os.path.join(folder, "tick.png").replace("\\", "/")
+    return _TICK
+
+
 def qss() -> str:
     bevel = "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3d3022, stop:0.08 #34291d, stop:1 #1c150f)"
     return f"""
@@ -106,8 +138,9 @@ QCheckBox {{ spacing: 7px; }}
 QCheckBox::indicator {{ width: 15px; height: 15px; border: 1px solid {BORDER}; border-top-color: #050302;
                        background: #0c0907; }}
 QCheckBox::indicator:hover {{ border-color: {GOLD}; }}
-QCheckBox::indicator:checked {{ background: qradialgradient(cx:0.5, cy:0.5, radius:0.6, fx:0.5, fy:0.4,
-                               stop:0 {GOLD_HI}, stop:0.55 {GOLD}, stop:0.6 #0c0907, stop:1 #0c0907); }}
+QCheckBox::indicator:checked {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4a3820, stop:1 #241a10);
+                               border-color: {GOLD}; image: url({_tick()}); }}
+QCheckBox::indicator:checked:disabled {{ border-color: {BORDER}; }}
 QSlider::groove:horizontal {{ height: 4px; background: #2a2016; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {GOLD}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ width: 14px; margin: -6px 0; border-radius: 7px; background: {GOLD_HI};

@@ -28,6 +28,7 @@ from .squirrel import KEY as KNIGHT_KEY
 # Windows virtual-key codes: the physical keys, so B and A work with a Russian layout too
 VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_B, VK_A = 0x26, 0x28, 0x25, 0x27, 0x42, 0x41
 KONAMI = [VK_UP, VK_UP, VK_DOWN, VK_DOWN, VK_LEFT, VK_RIGHT, VK_LEFT, VK_RIGHT, VK_B, VK_A]
+VOLUME = 0.22             # background music: about a quarter of full scale : background, not a fanfare
 CYCLE_MS = 16000          # one crossing of the map; longer tracks walk it again
 RUN_MS = CYCLE_MS
 _tune_path: str | None = None
@@ -87,7 +88,8 @@ def tune_file() -> str:
     global _tune_path
     if _tune_path and os.path.exists(_tune_path):
         return _tune_path
-    path = os.path.join(tempfile.gettempdir(), "dos2builder_journey_v1.wav")
+    # v2: quieter than v1 (normalized to 85%), a new name so the old loud file is not reused
+    path = os.path.join(tempfile.gettempdir(), "dos2builder_journey_v2.wav")
     if os.path.exists(path):
         _tune_path = path
         return path
@@ -117,9 +119,10 @@ def tune_file() -> str:
     peak = max(1e-6, max(abs(v) for v in out))
     frames = bytearray()
     fade = int(rate * 0.02)
+    rise = int(rate * 0.6)   # eases in, so it never starts with a bang
     for i, v in enumerate(out):
-        g = min(1.0, i / fade, (total - i) / fade)
-        frames += struct.pack("<h", int(v / peak * 0.85 * g * 32000))
+        g = min(1.0, i / fade, (total - i) / fade) * min(1.0, 0.25 + 0.75 * i / rise)
+        frames += struct.pack("<h", int(v / peak * VOLUME * g * 32000))
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -150,6 +153,7 @@ def _play(on: bool) -> int:
     if own:
         _mci(f'open "{own}" type mpegvideo alias dos2journey')
         _mci("set dos2journey time format milliseconds")
+        _mci(f"setaudio dos2journey volume to {int(VOLUME * 1000)}")   # 0..1000; a track is mastered loud
         buf = ctypes.create_unicode_buffer(32)
         ctypes.windll.winmm.mciSendStringW("status dos2journey length", buf, 32, None)
         _mci("play dos2journey")
