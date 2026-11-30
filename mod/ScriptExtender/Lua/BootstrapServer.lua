@@ -241,6 +241,21 @@ local function players()
     return out
 end
 
+-- Whose hero it is in co-op: the user who controls it and that player's name (profile name).
+local function readOwner(guid, ch)
+    local out = {}
+    local ok, uid = pcall(Osi.CharacterGetReservedUserID, guid)
+    if ok and type(uid) == "number" then
+        out.userId = uid
+        local okN, name = pcall(Osi.GetUserName, uid)
+        if okN and type(name) == "string" and name ~= "" then out.name = name end
+        local okP, prof = pcall(Osi.GetUserProfileID, uid)
+        if okP and type(prof) == "string" and prof ~= "" then out.profileId = prof end
+    end
+    out.reserved = plain(get(ch, "ReservedUserID"))
+    return out
+end
+
 local function readHero(guid)
     local ch = getChar(guid)
     if ch == nil then return nil end
@@ -258,6 +273,8 @@ local function readHero(guid)
     hero.upgrade = readUpgrade(ch)
     hero.skills = readSkills(ch)
     hero.equipment = readEquipment(guid)
+    local okO, owner = pcall(readOwner, guid, ch)
+    if okO then hero.owner = owner end
     return hero
 end
 

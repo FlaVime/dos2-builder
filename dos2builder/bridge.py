@@ -143,6 +143,7 @@ def hero_from_json(h: dict, skill_ids: set[str], rules=None) -> si.ImportedHero:
                     b.equipment[slot] = it
     b.notes = "Загружен из игры (мод DOS2 Builder Bridge)"
     b.game_link = h.get("guid") or ""
+    b.owner = str((h.get("owner") or {}).get("name") or "")
     b.name = ru_name(b.name)
     b.game_base = game_snapshot(b)
     return si.ImportedHero(b, unknown, skipped)
@@ -166,6 +167,12 @@ def _change_note(old: Build, new: Build) -> str:
     if new.skills != old.skills:
         parts.append("навыки")
     return ", ".join(parts) or "обновлено"
+
+
+def is_mine(owner: str) -> bool:
+    """The game's player name is the profile name: one of this computer's profiles means "my hero"."""
+    from .mod_install import profiles
+    return bool(owner) and owner.lower() in {p.lower() for p in profiles()}
 
 
 ru_name = si.ru_name   # origin heroes come from the game's server side with English names
@@ -231,6 +238,9 @@ def sync(heroes: list[Build], game: list[si.ImportedHero]) -> list[tuple[Build, 
             continue
         renamed = ru_name(hero.name) != hero.name   # linked by an older version with the English name
         hero.name = ru_name(hero.name)
+        if src.owner and src.owner != hero.owner:   # whose hero it is: shown on the card, no toast
+            hero.owner = src.owner
+            renamed = True
         base = hero.game_base or {}
         new = {f: getattr(src, f) for f in GAME_FIELDS}
         for f in PLAN_FIELDS:

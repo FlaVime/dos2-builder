@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .. import mod_install as mi
 from . import theme
@@ -60,13 +60,12 @@ class ModPanel(QWidget):
         self.remove_btn.clicked.connect(self._remove)
         row.addWidget(self.install_btn)
         row.addWidget(self.remove_btn)
-        row.addStretch()
+        # progress of install / remove: one line beside the buttons, so nothing below moves
+        self.log = QLabel()
+        self.log.setObjectName("muted")
+        self.log.setMinimumWidth(10)
+        row.addWidget(self.log, 1)
         v.addLayout(row)
-
-        self.log = QPlainTextEdit(readOnly=True)
-        self.log.setFixedHeight(90)
-        self.log.setVisible(False)
-        v.addWidget(self.log)
 
         self.settings = mi.load_settings()
         self.boxes: dict[str, QCheckBox] = {}
@@ -138,8 +137,9 @@ class ModPanel(QWidget):
 
     # ---------- install / remove in the background -----------------------------------------
     def _run(self, fn):
-        self.log.clear()
-        self.log.setVisible(True)
+        self.log.setStyleSheet("")
+        self.log.setText("Работаю…")
+        self._lines = []
         job = {"lines": [], "done": False, "error": None}
         self._job = job
 
@@ -158,12 +158,19 @@ class ModPanel(QWidget):
         if not job:
             return
         while job["lines"]:
-            self.log.appendPlainText(job["lines"].pop(0))
+            self._lines.append(job["lines"].pop(0))
+            self.log.setText(self._lines[-1])
         if not job["done"]:
             return
         self._poll.stop()
         self._job = None
-        self.log.appendPlainText(f"Ошибка: {job['error']}" if job["error"] else "Готово.")
+        self.log.setToolTip("\n".join(self._lines))   # the whole log on hover
+        if job["error"]:
+            self.log.setStyleSheet(f"color: {theme.BAD};")
+            self.log.setText(job["error"])
+            self.log.setWordWrap(True)
+        else:
+            self.log.setText("Готово")
         self._refresh()
         self.installed.emit()
 

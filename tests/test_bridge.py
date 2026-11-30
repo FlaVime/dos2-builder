@@ -114,3 +114,22 @@ def test_origin_names_are_russian_and_old_english_links_rename():
     assert bridge.sync([hero], [game]) == [(hero, "")]
     assert hero.name == "Красный Принц"
     assert bridge.ru_name("Мой герой") == "Мой герой"
+
+
+def test_owner_from_mod_and_sync():
+    from dos2builder import bridge
+    from dos2builder.model import Build
+    h = {"guid": "g1", "name": "Ифан", "derived": {"Level": 3}, "upgrade": {}, "owner": {"userId": 65537, "name": "Friend"}}
+    g = bridge.hero_from_json(h, set())
+    assert g.build.owner == "Friend"
+    import copy
+    mine = copy.deepcopy(g.build)
+    mine.owner = ""   # linked before the mod sent owners
+    changed = bridge.sync([mine], [g])
+    assert mine.owner == "Friend" and changed and changed[0][1] == ""   # silent: no toast for the owner
+
+
+def test_is_mine(monkeypatch):
+    from dos2builder import bridge, mod_install
+    monkeypatch.setattr(mod_install, "profiles", lambda: ["flame", "Debug_Client_Profile_1"])
+    assert bridge.is_mine("Flame") and not bridge.is_mine("Friend") and not bridge.is_mine("")

@@ -59,7 +59,7 @@ class DamageCard(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumHeight(150)
+        self.setFixedHeight(150)   # its text sits at fixed offsets: a squeezed card overlapped what follows
         self.setMinimumWidth(340)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.tw = _Tween(self, 650)

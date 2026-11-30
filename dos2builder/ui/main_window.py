@@ -398,7 +398,8 @@ class MainWindow(QMainWindow):
         self.collapse_btn.clicked.connect(self.toggle_sidebar)
         self.tiles = Tiles([("new", "Новый", "Создать нового героя"),
                             ("save", "Сохранение", "Перенести героев отряда из сохранения игры"),
-                            ("code", "По коду", "Вставить код героя, который прислал друг")])
+                            ("code", "От друга", "Добавить героя по коду из 6 цифр, который назвал друг.\n"
+                                                    "Файл .dos2hero можно перетащить в окно.")])
         self.tiles.triggered.connect(lambda k: {"new": self.new_hero, "save": self.import_from_save,
                                                 "code": self.add_by_code}[k]())
         side.addWidget(self.tiles)
@@ -561,6 +562,9 @@ class MainWindow(QMainWindow):
         else:
             self.refresh()
         self._fit_to_content()
+        self.setAcceptDrops(True)   # a .dos2hero file dropped on the window adds the hero
+        from PySide6.QtGui import QKeySequence, QShortcut
+        QShortcut(QKeySequence.Paste, self, self.paste_hero)   # text fields keep their own Ctrl+V
 
     # around the character tab: the sidebar's margins, the hero header, the tab bar, page padding
     CHROME_W, CHROME_H = 64, 200
@@ -622,6 +626,8 @@ class MainWindow(QMainWindow):
     def _subtitle(self, b: Build) -> str:
         top = sorted(((v, k) for k, v in b.abilities.items() if k in SCHOOLS and v), reverse=True)[:2]
         head = f"{b.level} уровень" + (" · из игры" if b.game_link else "")
+        if b.owner:   # co-op: whose hero it is
+            head += " · мой" if bridge.is_mine(b.owner) else f" · {b.owner}"
         return "\n".join([head] + [self.gd.name(k) for _v, k in top])
 
     # ---------- live link with the game -------------------------------------------------------
@@ -926,20 +932,89 @@ class MainWindow(QMainWindow):
         where = "из игры (обновляются сами)" if not chosen[0].build.game_link.startswith("save:") else "из сохранения (обновляются с новыми сохранениями)"
         self.notify(f"Загружено {where}: {names}")
 
+    # ---------- sharing: a hero travels as a chat message ---------------------------------------
+    # Share = one click, the message is in the clipboard. The friend copies it in the chat and presses
+    # «От друга» or Ctrl+V in the window; a dropped .dos2hero file works too. The clipboard is read only then.
+    # In co-op no code is needed at all: the mod sends the whole party to every player.
     def share_hero(self, hid: str):
-        from .share_dialog import ShareDialog
+        from .. import cloud, share
+        from .share_dialog import ShareCodeDialog, save_file
         hero = next(h for h in self.heroes if h.id == hid)
         self._save_now()
-        dlg = ShareDialog(hero, self)
-        dlg.exec()
-        if dlg.copied:
-            self.notify("Код скопирован. Вставьте его в чат другу")
+        if cloud.available():   # a short code: 482 917
+            ShareCodeDialog(hero, self).exec()
+            return
+        QApplication.clipboard().setText(share.message(hero))
+        self.notify(f"«{hero.name}» скопирован. Вставьте другу в чат", "Файлом", lambda: save_file(self, hero))
+
+    def _shared_build(self, text: str):
+        from .. import share
+        if not share.find(text):
+            return None
+        try:
+            return share.decode(text)
+        except ValueError:
+            return None
+
+    def _add_shared(self, b: Build):
+        self.herald.hide_away()
+        self._add_hero(b, f"Герой «{b.name}» добавлен")
+
+    def paste_hero(self):
+        from .. import cloud
+        text = QApplication.clipboard().text()
+        b = self._shared_build(text)
+        if b:
+            self._add_shared(b)
+        elif cloud.available() and cloud.looks_like_code(text):
+            from .update import run_in_background
+            self.notify("Ищу героя по коду…")
+            run_in_background(lambda: cloud.fetch(text),
+                              lambda b, err: self.notify(err) if err else self._add_shared(b))
+        else:
+            self.notify("В буфере нет героя: ни кода, ни сообщения друга")
 
     def add_by_code(self):
+        """The «От друга» tile: a box for the friend's code (a code in the clipboard is already filled in)."""
         from .share_dialog import AddByCodeDialog
         dlg = AddByCodeDialog(self)
         if dlg.exec() == QDialog.Accepted and dlg.result_build:
             self._add_hero(dlg.result_build, f"Герой «{dlg.result_build.name}» добавлен")
+
+    def dragEnterEvent(self, e):
+        md = e.mimeData()
+        if any(u.toLocalFile().lower().endswith(".dos2hero") for u in md.urls()) or \
+                (md.hasText() and "DOS2B1:" in md.text()):
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        md = e.mimeData()
+        texts = []
+        for u in md.urls():
+            path = u.toLocalFile()
+            if path.lower().endswith(".dos2hero"):
+                try:
+                    with open(path, encoding="utf-8") as f:
+                        texts.append(f.read())
+                except OSError:
+                    pass
+        if not texts and md.hasText():
+            texts.append(md.text())
+        added = 0
+        for text in texts:
+            b = self._shared_build(text) or self._file_build(text)
+            if b:
+                self._add_hero(b, f"Герой «{b.name}» добавлен")
+                added += 1
+        if not added:
+            self.notify("Не похоже на героя DOS2 Builder")
+
+    def _file_build(self, text: str):
+        from .. import share
+        try:
+            return share.decode(text)
+        except (ValueError, KeyError, TypeError):
+            return None
 
     def duplicate(self, hid: str):
         src = next(h for h in self.heroes if h.id == hid)
@@ -1006,6 +1081,7 @@ class MainWindow(QMainWindow):
         try:
             if self.name.text() != b.name:
                 self.name.setText(b.name)
+                self.name.setCursorPosition(0)   # a long name shows its start, not its end
             self.race.setCurrentIndex(max(0, self.race.findData(b.race)))
             self.level.set_value(b.level)
             self.portrait.setPixmap(icons.framed(icons.hero(b, 0), 64, active=True))
