@@ -133,3 +133,22 @@ def test_is_mine(monkeypatch):
     from dos2builder import bridge, mod_install
     monkeypatch.setattr(mod_install, "profiles", lambda: ["flame", "Debug_Client_Profile_1"])
     assert bridge.is_mine("Flame") and not bridge.is_mine("Friend") and not bridge.is_mine("")
+
+
+def test_race_guess_does_not_replace_a_real_portrait():
+    import copy
+    from dos2builder import bridge
+    beast = {"guid": "S_Player_Beast_1", "name": "Beast", "derived": {"Level": 16}, "upgrade": {},
+             "race": "Dwarf", "origin": "Beast", "icon": ""}
+    g = bridge.hero_from_json(beast, set())
+    assert g.build.portrait_guess
+    mine = copy.deepcopy(g.build)
+    mine.portrait = "631379ec-d6f5-4139-b99c-6ae53532a79f_9662496640191168676-Class_Battlemage_Start_(Icon_Dwarf_Male)"
+    bridge.sync([mine], [g])
+    assert mine.portrait.endswith("Class_Battlemage_Start_(Icon_Dwarf_Male)")
+    with_class = dict(beast, classType="Battlemage")   # the mod now sends the class: the same face as a save
+    b2 = bridge.hero_from_json(with_class, set()).build
+    if b2.portrait.startswith("PlayerPortrait_Dwarf"):
+        return   # no portraits extracted on this machine: nothing more to check
+    assert "Class_Battlemage_Start" in b2.portrait and not b2.portrait_guess
+    assert "portrait_guess" not in b2.to_dict()

@@ -123,8 +123,11 @@ def hero_from_json(h: dict, skill_ids: set[str], rules=None) -> si.ImportedHero:
     unknown = [t for t in talents if t not in TALENT_NAMES and t not in NOT_PICKED]
 
     cd = SimpleNamespace(attrs={"Race": h.get("race") or "", "Icon": h.get("icon") or "",
-                                "OriginName": h.get("origin") or ""})
+                                "OriginName": h.get("origin") or "", "ClassType": h.get("classType") or ""})
     b.portrait = si._portrait_key(cd)
+    # only race and gender known (the Beast gives no icon, an older mod no class): a guess, which must not
+    # replace a real portrait the hero already has (see sync)
+    b.portrait_guess = b.portrait.startswith("PlayerPortrait_") and b.portrait.count("_") >= 3         and b.portrait != (h.get("icon") or "")
 
     skipped = 0
     for s in h.get("skills") or []:
@@ -243,6 +246,8 @@ def sync(heroes: list[Build], game: list[si.ImportedHero]) -> list[tuple[Build, 
             renamed = True
         base = hero.game_base or {}
         new = {f: getattr(src, f) for f in GAME_FIELDS}
+        if getattr(src, "portrait_guess", False) and hero.portrait:
+            new["portrait"] = hero.portrait   # keep the real face (from a save) over a race guess
         for f in PLAN_FIELDS:
             new[f] = merge_plan(getattr(hero, f), getattr(src, f), base.get(f))
         snap = game_snapshot(src)

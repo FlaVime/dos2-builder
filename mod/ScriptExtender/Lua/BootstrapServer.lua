@@ -269,6 +269,7 @@ local function readHero(guid)
     local cd = get(ch, "PlayerCustomData")
     hero.race = plain(get(cd, "Race"))
     hero.origin = plain(get(cd, "OriginName"))
+    hero.classType = plain(get(cd, "ClassType"))   -- the class picked at the start: its portrait when Icon is empty
     hero.icon = plain(get(cd, "Icon"))
     hero.upgrade = readUpgrade(ch)
     hero.skills = readSkills(ch)
