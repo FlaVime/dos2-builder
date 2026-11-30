@@ -11,7 +11,7 @@ local save = (Ext.IO and Ext.IO.SaveFile) or Ext.SaveFile
 
 -- Settings written by the DOS2 Builder app ("Мод для игры" window): Osiris Data/DOS2Builder/settings.json
 local DEFAULTS = {hints_attributes = true, hints_abilities = true, hints_skills = true, hints_best = true,
-    hints_items = true, bridge_export = true, hints_report = false, apply_from_app = true}
+    hints_items = true, bridge_export = true, hints_report = false}
 local SETTINGS = {}
 local settingsAt = -1e9
 local function now()
@@ -764,87 +764,6 @@ if not okNet then
 end
 log(okNet and "party listener registered" or "party listener failed")
 
--- ---------- points from the app: this player's app leaves a command, the host's server spends the points ----
--- The app writes DOS2Builder/commands.json {id, heroes = [...]}. Once a second this client looks at it; a new
--- id goes to the server (on the host: this same machine), and the server's answer is saved as
--- commands_ack.json for the app. An id already answered is never sent again (also after a restart).
-local loadFile = (Ext.IO and Ext.IO.LoadFile) or Ext.LoadFile
-local parseJson = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
-local sentId = nil
-local checkedAt = -1e9
-
-local function answeredId()
-    local ok, text = pcall(loadFile, DIR .. "commands_ack.json")
-    if not ok or type(text) ~= "string" or #text == 0 then return nil end
-    local okJ, t = pcall(parseJson, text)
-    return okJ and type(t) == "table" and t.id or nil
-end
-
-local function checkCommands()
-    if now() - checkedAt < 1000 then return end
-    checkedAt = now()
-    if not setting("apply_from_app") then return end
-    local ok, text = pcall(loadFile, DIR .. "commands.json")
-    if not ok or type(text) ~= "string" or #text < 3 then return end
-    local okJ, cmd = pcall(parseJson, text)
-    if not okJ or type(cmd) ~= "table" or type(cmd.id) ~= "string" then return end
-    if cmd.id == sentId or cmd.id == answeredId() then return end
-    sentId = cmd.id
-    local sent = pcall(function() Ext.Net.PostMessageToServer("DOS2B_Apply", text) end)
-    if not sent then sent = pcall(Ext.PostMessageToServer, "DOS2B_Apply", text) end
-    log("command " .. cmd.id .. (sent and " sent to the host" or " NOT sent"))
-end
-
-local function onResult(_, payload)
-    pcall(save, DIR .. "commands_ack.json", payload)
-    log("answer from the host saved")
-end
-
-local okResult = pcall(Ext.RegisterNetListener, "DOS2B_Result", onResult)
-if not okResult then
-    okResult = pcall(function()
-        Ext.Events.NetMessageReceived:Subscribe(function(e)
-            if e.Channel == "DOS2B_Result" then onResult(e.Channel, e.Payload) end
-        end)
-    end)
-end
-local okTick = pcall(function()
-    Ext.Events.Tick:Subscribe(function() pcall(checkCommands) end)
-end)
-if not okTick then okTick = pcall(Ext.RegisterListener, "Tick", function() pcall(checkCommands) end) end
-log("commands: " .. (okResult and "answer listener ok" or "answer listener FAILED") .. ", "
-    .. (okTick and "tick ok" or "tick FAILED"))
-
--- ---------- self-test, client part: one ping to the server when a game is loaded with the test switched on ----
-local pinged = false
-local function onPong(_, payload)
-    log("self-test: " .. tostring(payload) .. " (server -> this client works)")
-end
-if not pcall(Ext.RegisterNetListener, "DOS2B_Pong", onPong) then
-    pcall(function()
-        Ext.Events.NetMessageReceived:Subscribe(function(e)
-            if e.Channel == "DOS2B_Pong" then onPong(e.Channel, e.Payload) end
-        end)
-    end)
-end
-local pingAt = -1e9
-local function maybePing()
-    if pinged or now() - pingAt < 2000 then return end
-    pingAt = now()
-    settingsAt = -1e9
-    setting("selftest")
-    if type(SETTINGS.selftest) ~= "string" then return end
-    local okS, state = pcall(function()
-        return (Ext.Client and Ext.Client.GetGameState and Ext.Client.GetGameState()) or Ext.GetGameState()
-    end)
-    if not okS or tostring(state) ~= "Running" then return end   -- only in a loaded game, not in the menu
-    pinged = true
-    local sent = pcall(function() Ext.Net.PostMessageToServer("DOS2B_Ping", "ping") end)
-    if not sent then sent = pcall(Ext.PostMessageToServer, "DOS2B_Ping", "ping") end
-    log("self-test: ping " .. (sent and "sent" or "NOT sent"))
-end
-local okPingTick = pcall(function() Ext.Events.Tick:Subscribe(function() pcall(maybePing) end) end)
-if not okPingTick then pcall(Ext.RegisterListener, "Tick", function() pcall(maybePing) end) end
 
 register()
 if not registered and Ext.Events and Ext.Events.SessionLoaded then

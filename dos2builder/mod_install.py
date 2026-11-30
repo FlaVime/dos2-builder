@@ -45,7 +45,6 @@ DEFAULT_SETTINGS = {
     "hints_skills": True,       # skill tooltips: gain of +1 Intelligence / school
     "hints_best": True,         # "best point for damage" line
     "hints_items": True,        # item tooltips: against the worn item (damage, armor, bonuses)
-    "apply_from_app": True,     # «Вложить в игре»: the app's plan is spent in the game (the host can refuse)
     "bridge_export": True,      # party.json for the builder (live link)
     "hints_report": False,      # hints_report.txt for checking (developer)
 }
@@ -197,42 +196,6 @@ def save_settings(settings: dict, game: str | None = None) -> None:
     game = game or assets_setup.find_game()
     if game and os.path.isdir(game_bin(game)):
         write_extender_settings(game, settings.get("achievements", True), settings.get("debug", False))
-
-
-# ---------- self-test of the in-game mod (the mod's server runs it on a loaded game, see BootstrapServer.lua) ----
-SELFTEST_PATH = os.path.join(MOD_DATA_DIR, "selftest.txt")
-
-
-def selftest_start() -> str:
-    """Ask the mod to test itself on the next loaded game; returns the run id."""
-    import uuid
-    run = uuid.uuid4().hex[:8]
-    s = load_settings()
-    s["selftest"] = run
-    save_settings(s)
-    return run
-
-
-def selftest_pending() -> str:
-    return str(load_settings().get("selftest") or "")
-
-
-def selftest_result() -> str | None:
-    """The report of the pending run, once the mod wrote it; the request is then cleared."""
-    run = selftest_pending()
-    if not run:
-        return None
-    try:
-        with open(SELFTEST_PATH, encoding="utf-8") as f:
-            text = f.read()
-    except OSError:
-        return None
-    if run not in text:
-        return None
-    s = load_settings()
-    s.pop("selftest", None)
-    save_settings(s)
-    return text
 
 
 EXTENDER_SETTINGS = "OsirisExtenderSettings.json"  # the name the extender DLL reads (checked in v60)

@@ -6,7 +6,7 @@ from PySide6.QtCore import QEasingCurve, QEvent, QObject, QRectF, QSize, Qt, QTi
 from shiboken6 import isValid
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
+                               QLineEdit, QMainWindow, QMenu, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
                                QToolButton, QVBoxLayout, QWidget)
 
 from .. import __version__, bridge, updater
@@ -527,14 +527,6 @@ class MainWindow(QMainWindow):
         hl.addWidget(self.level)
         hl.addSpacing(20)
         hl.addWidget(self.summary, 1)
-        # the plan into the game: shown when the hero is linked to the running game and has planned points
-        self.apply_btn = QPushButton("Вложить в игре", objectName="primary")
-        self.apply_btn.setToolTip("Вложить очки из плана в игре: из свободных очков героя, вне боя.\n"
-                                  "Нужна запущенная игра с модом; в кооперативе мод у всех.")
-        self.apply_btn.clicked.connect(self.apply_plan)
-        self.apply_btn.hide()
-        hl.addWidget(self.apply_btn)
-        self._pending_apply = None
         pv.addWidget(head)
 
         self.tabs = GameTabs()
@@ -648,8 +640,6 @@ class MainWindow(QMainWindow):
             return []
 
     def _poll_game(self):
-        self._check_apply()
-        self._check_selftest()
         m = bridge.mtime()
         if m == self._game_mtime:
             return
@@ -660,78 +650,6 @@ class MainWindow(QMainWindow):
         if not game:
             return
         self._apply_game(game, "Из игры")
-
-    # ---------- the plan into the game -----------------------------------------------------------
-    def _plan_text(self, cmd: dict) -> str:
-        names = {**{v: k for k, v in bridge._ATTR_TO_GAME.items()}, **{v: k for k, v in bridge._ABILITY_TO_GAME.items()},
-                 **{v: k for k, v in bridge._CIVIL_TO_GAME.items()}}
-        parts = [f"{self.gd.name(names.get(k, k))} +{n}" for f in ("attributes", "abilities", "civil")
-                 for k, n in cmd.get(f, {}).items()]
-        talents = {v: k for k, v in bridge._TALENT_TO_GAME.items()}
-        parts += [f"талант «{self.gd.name(talents.get(t, t))}»" for t in cmd.get("talents", [])]
-        return ", ".join(parts)
-
-    def apply_plan(self):
-        b = self.build
-        if not b or self._pending_apply:
-            return
-        cmd, unknown = bridge.apply_command(b)
-        if not cmd:
-            self.notify("Нечего вкладывать: план совпадает с игрой")
-            return
-        what = self._plan_text(cmd)
-        extra = ("\n\nНе получится передать: " + ", ".join(self.gd.name(t) for t in unknown)) if unknown else ""
-        box = QMessageBox(QMessageBox.Question, "Вложить в игре",
-                          f"«{b.name}»: {what}.\n\nОчки возьмутся из свободных очков героя. "
-                          f"Работает вне боя и только для своих героев.{extra}", parent=self)
-        yes = box.addButton("Вложить", QMessageBox.AcceptRole)
-        box.addButton("Отмена", QMessageBox.RejectRole)
-        box.exec()
-        if box.clickedButton() is not yes:
-            return
-        try:
-            cid = bridge.send_commands([cmd])
-        except OSError as e:
-            self.notify(f"Не вышло передать в игру: {e}")
-            return
-        import time
-        self._pending_apply = (cid, time.time())
-        self.apply_btn.setEnabled(False)
-        self.apply_btn.setText("Жду игру…")
-        self.notify("Передаю в игру…")
-
-    def _check_selftest(self):
-        """The mod's self-test report arrived (the settings window may be closed): say so once."""
-        from .. import mod_install
-        if not mod_install.selftest_pending():
-            return
-        if any(isinstance(w, QDialog) and w.isVisible() and type(w).__name__ == "SettingsDialog"
-               for w in QApplication.topLevelWidgets()):
-            return   # the settings window shows it itself
-        text = mod_install.selftest_result()
-        if text is not None:
-            self.herald.say("Проверка мода готова. Выйдите из игры без сохранения.", ms=7000)
-
-    def _check_apply(self):
-        """The game's answer to «Вложить в игре», or give up after 20 s."""
-        if not self._pending_apply:
-            return
-        import time
-        cid, sent = self._pending_apply
-        ans = bridge.read_answer(cid)
-        if ans is None and time.time() - sent < 20:
-            return
-        self._pending_apply = None
-        bridge.clear_command()
-        if ans is None:
-            self.notify("Игра не ответила. Она запущена, игра загружена, мод обновлён у всех?")
-        else:
-            lines = []
-            for r in ans.get("results") or []:
-                name = bridge.ru_name(str(r.get("name") or "герой"))
-                lines.append(f"{name}: вложено" if r.get("ok") else f"{name}: {r.get('error') or 'не вышло'}")
-            self.notify("В игре: " + "; ".join(lines) if lines else "Игра ответила без результата")
-        self.refresh()
 
     def _poll_saves(self):
         import time
@@ -1172,11 +1090,6 @@ class MainWindow(QMainWindow):
             self.level.set_value(b.level)
             self.portrait.setPixmap(icons.framed(icons.hero(b, 0), 64, active=True))
             s = self.rules.summary(b)
-            plan = bridge.planned(b)
-            n = sum(sum(v.values()) if isinstance(v, dict) else len(v) for v in plan.values())
-            self.apply_btn.setVisible(bridge.can_apply(b) and n > 0)
-            self.apply_btn.setText(f"Вложить в игре ({n})")
-            self.apply_btn.setEnabled(self._pending_apply is None)
 
             rows = [("Атрибуты", s.attr_used, s.attr_total, 0), ("Боевые", s.combat_used, s.combat_total, 0),
                     ("Гражданские", s.civil_used, s.civil_total, 0), ("Таланты", s.talent_used, s.talent_total, 1),
