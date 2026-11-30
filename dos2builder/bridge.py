@@ -283,3 +283,67 @@ def game_totals(path: str = PARTY_PATH) -> dict[str, dict]:
         out[h.get("name")] = {**{k.lower(): v for k, v in (h.get("attributes") or {}).items()},
                               **(h.get("derived") or {})}
     return out
+
+
+# ---------- the plan into the game: the app leaves a command, the mod spends the points -------------------
+# Flow: commands.json (here) -> this player's mod client -> the host's mod server (checks owner, combat, free
+# points; spends them) -> answer -> this player's client saves commands_ack.json -> the app shows it.
+# On the host the same path runs on one machine.
+COMMANDS_PATH = os.path.join(os.path.dirname(PARTY_PATH), "commands.json")
+ANSWER_PATH = os.path.join(os.path.dirname(PARTY_PATH), "commands_ack.json")
+_ATTR_TO_GAME = dict(zip(ATTRS, GAME_ATTRS))
+_ABILITY_TO_GAME = {v: k for k, v in si.ABILITY_MAP.items()}
+_CIVIL_TO_GAME = {v: k for k, v in si.CIVIL_MAP.items()}
+_TALENT_TO_GAME = {v: k for k, v in TALENT_NAMES.items()}
+
+
+def can_apply(b: Build) -> bool:
+    """Linked to a character of the running game (a GUID from the mod), not just to saves."""
+    return bool(b.game_link) and not b.game_link.startswith("save:")
+
+
+def apply_command(b: Build) -> tuple[dict | None, list[str]]:
+    """The plan as a command for the game, and the planned talents the game has no name for (left out)."""
+    plan = planned(b) if can_apply(b) else {}
+    if not plan:
+        return None, []
+    cmd = {"guid": b.game_link, "name": b.name}
+    for field, table in (("attributes", _ATTR_TO_GAME), ("abilities", _ABILITY_TO_GAME), ("civil", _CIVIL_TO_GAME)):
+        part = {table[k]: n for k, n in plan.get(field, {}).items() if k in table and n > 0}
+        if part:
+            cmd[field] = part
+    talents = plan.get("talents", [])
+    unknown = [t for t in talents if t not in _TALENT_TO_GAME]
+    if talents and len(unknown) < len(talents):
+        cmd["talents"] = [_TALENT_TO_GAME[t] for t in talents if t in _TALENT_TO_GAME]
+    if len(cmd) == 2:
+        return None, unknown
+    return cmd, unknown
+
+
+def send_commands(cmds: list[dict]) -> str:
+    """Leave the command for the mod; returns its id."""
+    import uuid
+    cid = uuid.uuid4().hex
+    os.makedirs(os.path.dirname(COMMANDS_PATH), exist_ok=True)
+    tmp = COMMANDS_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"id": cid, "heroes": cmds}, f, ensure_ascii=False)
+    os.replace(tmp, COMMANDS_PATH)   # the mod never reads half a file
+    return cid
+
+
+def read_answer(cid: str) -> dict | None:
+    try:
+        with open(ANSWER_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) and data.get("id") == cid else None
+
+
+def clear_command() -> None:
+    try:
+        os.remove(COMMANDS_PATH)
+    except OSError:
+        pass

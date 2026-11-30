@@ -21,6 +21,8 @@ FEATURES = [
     ]),
     ("Связь с приложением", [
         ("bridge_export", "Передавать отряд", "Герои из игры обновляются здесь сами. В кооперативе данные шлёт хост"),
+        ("apply_from_app", "Вложение очков", "Кнопка «Вложить в игре» тратит свободные очки по плану. "
+                                                      "У хоста этот переключатель решает за всю игру"),
     ]),
     ("Прочее", [
         ("achievements", "Достижения Steam", "Не отключать достижения в сохранениях с модами"),
@@ -86,6 +88,23 @@ class ModPanel(QWidget):
                 line.addWidget(cb, 0, Qt.AlignTop)
                 line.addWidget(hint, 1)
                 v.addLayout(line)
+        v.addWidget(caption("Проверка"))
+        trow = QHBoxLayout()
+        self.test_btn = QPushButton("Проверить мод в игре")
+        self.test_btn.setToolTip("Мод сам проверит вложение очков и связь с программой на загруженной игре "
+                                 "и всё вернёт назад. Друг не нужен.")
+        self.test_btn.clicked.connect(self._selftest)
+        trow.addWidget(self.test_btn)
+        self.test_note = QLabel()
+        self.test_note.setObjectName("muted")
+        self.test_note.setWordWrap(True)
+        trow.addWidget(self.test_note, 1)
+        v.addLayout(trow)
+        self._test_timer = QTimer(self, interval=2000)
+        self._test_timer.timeout.connect(self._selftest_check)
+        if mi.selftest_pending():
+            self._selftest_wait()
+
         self.saved_note = QLabel("")
         self.saved_note.setObjectName("muted")
         self.saved_note.setWordWrap(True)
@@ -124,6 +143,35 @@ class ModPanel(QWidget):
         busy = self._job is not None
         self.install_btn.setEnabled(bool(st["game"]) and not st["running"] and not busy)
         self.remove_btn.setEnabled(installed and not st["running"] and not busy)
+
+    # ---------- self-test -------------------------------------------------------------------
+    def _selftest(self):
+        try:
+            mi.selftest_start()
+        except OSError as e:
+            self.test_note.setText(f"Не удалось: {e}")
+            return
+        self.settings = mi.load_settings()
+        self._selftest_wait()
+
+    def _selftest_wait(self):
+        self.test_btn.setEnabled(False)
+        self.test_note.setStyleSheet("")
+        self.test_note.setText("Запустите игру и загрузите любое сохранение. Когда появится сообщение "
+                               "«проверка готова», выйдите БЕЗ сохранения.")
+        self._test_timer.start()
+
+    def _selftest_check(self):
+        text = mi.selftest_result()
+        if text is None:
+            return
+        self._test_timer.stop()
+        self.settings = mi.load_settings()
+        self.test_btn.setEnabled(True)
+        bad = [line for line in text.splitlines() if "FAILED" in line or "crashed" in line]
+        self.test_note.setStyleSheet(f"color: {theme.BAD if bad else theme.OK};")
+        self.test_note.setText("Готово, есть ошибки: подробности в отчёте" if bad else "Готово: отчёт записан")
+        self.test_note.setToolTip(text)
 
     # ---------- settings --------------------------------------------------------------------
     def _settings_changed(self, *_):
