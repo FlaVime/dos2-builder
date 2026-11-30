@@ -297,9 +297,14 @@ _CIVIL_TO_GAME = {v: k for k, v in si.CIVIL_MAP.items()}
 _TALENT_TO_GAME = {v: k for k, v in TALENT_NAMES.items()}
 
 
+# «Вложить в игре» waits for the mod's self-test: the game's own add-attribute call gives a bonus outside the
+# upgrade record (a Magic Mirror refund would not take it back). Back on once a proper way is confirmed.
+APPLY_ENABLED = False
+
+
 def can_apply(b: Build) -> bool:
     """Linked to a character of the running game (a GUID from the mod), not just to saves."""
-    return bool(b.game_link) and not b.game_link.startswith("save:")
+    return APPLY_ENABLED and bool(b.game_link) and not b.game_link.startswith("save:")
 
 
 def apply_command(b: Build) -> tuple[dict | None, list[str]]:

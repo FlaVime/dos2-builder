@@ -846,6 +846,28 @@ end
 local okPingTick = pcall(function() Ext.Events.Tick:Subscribe(function() pcall(maybePing) end) end)
 if not okPingTick then pcall(Ext.RegisterListener, "Tick", function() pcall(maybePing) end) end
 
+-- self-test v3: the server changed a hero; what does this client see?
+local function onLook(_, payload)
+    local parse = (Ext.Json and Ext.Json.Parse) or Ext.JsonParse
+    local ok, data = pcall(parse, payload)
+    if not ok or type(data) ~= "table" then return end
+    local ch = getCharC(data.guid)
+    local stats = get(ch, "Stats")
+    local attrs = {}
+    pcall(function()
+        for i, x in pairs(get(get(ch, "PlayerUpgrade"), "Attributes") or {}) do attrs[#attrs + 1] = tostring(x) end
+    end)
+    log(string.format("self-test look (%s): client sees BaseStrength %s Strength %s upgrade [%s]", tostring(data.tag),
+        tostring(get(stats, "BaseStrength")), tostring(get(stats, "Strength")), table.concat(attrs, ",")))
+end
+if not pcall(Ext.RegisterNetListener, "DOS2B_Look", onLook) then
+    pcall(function()
+        Ext.Events.NetMessageReceived:Subscribe(function(e)
+            if e.Channel == "DOS2B_Look" then onLook(e.Channel, e.Payload) end
+        end)
+    end)
+end
+
 register()
 if not registered and Ext.Events and Ext.Events.SessionLoaded then
     Ext.Events.SessionLoaded:Subscribe(register)

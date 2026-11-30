@@ -399,9 +399,17 @@ local function sameUser(a, b)
     return a == b or math.floor(a / 65536) == math.floor(b / 65536)
 end
 
+-- Off until a proper way is known: the game's add-attribute call gives a bonus outside the upgrade record
+-- (self-test v2), which a Magic Mirror refund would not take back. Talents and points are fine but wait too.
+local APPLY_READY = false
+
 local function applyHero(cmd, userId)
     local guid = cmd.guid
     local res = {guid = guid, name = cmd.name, ok = false, applied = {}}
+    if not APPLY_READY and cmd.name ~= "selftest" then
+        res.error = "вложение из программы пока выключено: проверяем, как игра его сохраняет"
+        return res
+    end
     if type(guid) ~= "string" or getChar(guid) == nil then
         res.error = "герой не найден в игре"
         return res
@@ -572,7 +580,6 @@ local function diff(a, b)
 end
 
 DELAYED = nil
-local DELAY_A, DELAY_B, DELAY_MS = "DOS2B_SelfTestA", "DOS2B_SelfTestB", 1500
 
 local selftestDone = nil
 local function selftest(runId)
@@ -655,6 +662,83 @@ if not pcall(Ext.RegisterNetListener, "DOS2B_Ping", onPing) then
     end)
 end
 
+-- v3: the game's "add attribute" call makes a bonus outside the upgrade record (v2), so a refund in the
+-- Magic Mirror would not see it. The right place is PlayerUpgrade itself (v2: writable). What is unknown is
+-- what makes the game recalculate the stats from it and send them to the players. Each step below tries one
+-- trigger, then the server and the player's client both report what they see.
+local V3 = nil
+local V3_TIMER, V3_MS = "DOS2B_SelfTestV3", 800
+
+local function upgradeAttr(g, i, delta)
+    local a = get(getChar(g), "PlayerUpgrade").Attributes
+    a[i] = a[i] + delta
+end
+
+local function askClient(g, tag)
+    local msg = json({guid = g, tag = tag})
+    local okU, uid = pcall(Osi.CharacterGetReservedUserID, g)
+    if okU and uid then
+        if not pcall(function() Ext.Net.PostMessageToUser(uid, "DOS2B_Look", msg) end) then
+            pcall(Ext.PostMessageToUser, uid, "DOS2B_Look", msg)
+        end
+    end
+end
+
+local V3_STEPS = {
+    {"wait only", function(g) end},
+    {"CharacterAddAttributePoint(0)", function(g) Osi.CharacterAddAttributePoint(g, 0) end},
+    {"CharacterLevelUpTo(same level)", function(g)
+        local okL, lvl = pcall(Osi.CharacterGetLevel, g)
+        if okL and type(lvl) == "number" then Osi.CharacterLevelUpTo(g, lvl) end
+    end},
+    {"status WET on/off", function(g)
+        Osi.ApplyStatus(g, "WET", 6.0, 1)
+        Osi.RemoveStatus(g, "WET")
+    end},
+}
+
+function startV3(g)
+    V3 = {guid = g, step = 0, before = snapshot(g)}
+    st("v3: Strength +1 written straight into PlayerUpgrade (a point added, then spent)")
+    local ok, err = pcall(function()
+        Osi.CharacterAddAttributePoint(g, 1)
+        upgradeAttr(g, 1, 1)
+        Osi.CharacterAddAttributePoint(g, -1)
+    end)
+    st("   write: " .. (ok and "ok" or ("FAILED " .. tostring(err))) .. "; right after: " .. diff(V3.before, snapshot(g)))
+    askClient(g, "after write")
+    pcall(Osi.TimerLaunch, V3_TIMER, V3_MS)
+end
+
+Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
+    if name ~= V3_TIMER or not V3 then return end
+    local g = V3.guid
+    V3.step = V3.step + 1
+    local step = V3_STEPS[V3.step]
+    if step then
+        local ok, err = pcall(step[2], g)
+        st("   trigger " .. V3.step .. " " .. step[1] .. ": " .. (ok and "ok" or ("FAILED " .. tostring(err)))
+            .. " -> " .. diff(V3.before, snapshot(g)))
+        askClient(g, "after trigger " .. V3.step .. " " .. step[1])
+        pcall(Osi.TimerLaunch, V3_TIMER, V3_MS)
+        return
+    end
+    if not V3.undone then   -- undo with the same triggers, look once more
+        V3.undone = true
+        pcall(upgradeAttr, g, 1, -1)
+        for _, st_ in ipairs(V3_STEPS) do pcall(st_[2], g) end
+        pcall(Osi.TimerLaunch, V3_TIMER, V3_MS)
+        return
+    end
+    local back = diff(V3.before, snapshot(g))
+    st("   undone: " .. back .. "; back to the start: " .. tostring(back == "nothing changed"))
+    askClient(g, "after undo")
+    V3 = nil
+    DELAYED = nil
+    st("done: quit WITHOUT saving")
+    selftestFinish()
+end)
+
 local SELFTEST_TIMER = "DOS2B_SelfTest"
 Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
     if name ~= SELFTEST_TIMER then return end
@@ -666,48 +750,9 @@ Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
     if okL and type(prev) == "string" and string.find(prev, runId, 1, true) then return end   -- this run is done
     local ok, err = pcall(selftest, runId)
     if not ok then st("self-test crashed: " .. tostring(err)) end
-    if DELAYED then   -- the attribute / ability part: add now, look in 1.5 s
-        local g = DELAYED.guid
-        st("attribute/ability (delayed): adding Strength +1, WarriorLore +1, Loremaster +1")
-        for _, call in ipairs({{"CharacterAddAttribute", "Strength"}, {"CharacterAddAbility", "WarriorLore"},
-                               {"CharacterAddAbility", "Loremaster"}}) do
-            local okC, errC = pcall(Osi[call[1]], g, call[2], 1)
-            if not okC then st("   " .. call[1] .. " " .. call[2] .. " FAILED " .. tostring(errC)) end
-        end
-        st("   right after: " .. diff(DELAYED.before, snapshot(g)))
-        pcall(Osi.TimerLaunch, DELAY_A, DELAY_MS)
+    if DELAYED then
+        startV3(DELAYED.guid)
     else
-        selftestFinish()
-    end
-end)
-
-Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
-    if not DELAYED then return end
-    local g = DELAYED.guid
-    if name == DELAY_A then
-        local mid = snapshot(g)
-        DELAYED.mid = mid
-        st("   after 1.5 s: " .. diff(DELAYED.before, mid))
-        -- the fallback path: is the upgrade record writable directly?
-        local okW, errW = pcall(function()
-            local pu = get(getChar(g), "PlayerUpgrade")
-            local a = pu.Attributes
-            a[1] = a[1] + 1
-        end)
-        st("   direct write of PlayerUpgrade.Attributes[1]: " .. (okW and "accepted" or ("refused: " .. tostring(errW))))
-        st("   after the direct write: " .. diff(mid, snapshot(g)))
-        if okW then pcall(function() local a = get(getChar(g), "PlayerUpgrade").Attributes; a[1] = a[1] - 1 end) end
-        for _, call in ipairs({{"CharacterAddAttribute", "Strength"}, {"CharacterAddAbility", "WarriorLore"},
-                               {"CharacterAddAbility", "Loremaster"}}) do
-            pcall(Osi[call[1]], g, call[2], -1)
-        end
-        pcall(Osi.TimerLaunch, DELAY_B, DELAY_MS)
-    elseif name == DELAY_B then
-        local after = snapshot(g)
-        st("   undone, after 1.5 s: " .. diff(DELAYED.before, after))
-        st("   back to the start: " .. tostring(diff(DELAYED.before, after) == "nothing changed"))
-        DELAYED = nil
-        st("done: quit WITHOUT saving")
         selftestFinish()
     end
 end)

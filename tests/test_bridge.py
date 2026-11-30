@@ -140,6 +140,7 @@ def test_plan_becomes_a_game_command(tmp_path, monkeypatch):
     import json
     from dos2builder import bridge
     from dos2builder.model import Build
+    monkeypatch.setattr(bridge, "APPLY_ENABLED", True)   # off in the app until the mod confirms a proper way
     b = Build(name="Лоусе", game_link="guid-1")
     b.attributes = {"intelligence": 8}
     b.abilities = {"pyrokinetic": 4}
