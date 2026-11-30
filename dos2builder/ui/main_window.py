@@ -327,6 +327,9 @@ class _GearButton(QPushButton):
             self.dot.move(self.width() - 15, 5)
 
 
+SIDE_W = 296   # the hero cards need about 250 px inside the framed panel
+
+
 class UpdateState(QObject):
     """What the update button says now; the settings window follows it while open."""
     changed = Signal(str, str, bool, bool)   # button text, status line, enabled, highlight
@@ -368,50 +371,38 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(4000, updater.boot_ok)
         QApplication.instance().aboutToQuit.connect(updater.boot_ok)
         QTimer.singleShot(4000, lambda: self.check_update(silent=True))
+        # a newer in-game mod comes with the app: offered after the update check, copied only on "Обновить";
+        # while the game holds the file, retried every 30 s until it is closed
+        self._mod_timer = QTimer(self, interval=30000)
+        self._mod_timer.timeout.connect(self._update_mod)
         self.setWindowTitle("DOS2 Builder")
-        # fit the screen: the window must never reach under the taskbar
+        # a first guess; _fit_to_content sizes the window to the widest tab once everything is built
         avail = QApplication.primaryScreen().availableGeometry()
         self.resize(min(1600, avail.width() - 40), min(960, avail.height() - 60))
-        self.move(avail.center() - self.rect().center())
-        if avail.height() < 900 or avail.width() < 1400:
-            self.setWindowState(Qt.WindowMaximized)
 
         central = ornate.Vignette()
         root = QHBoxLayout(central)
 
-        # ---------- sidebar ----------
-        side = QVBoxLayout()
-        head_row = QHBoxLayout()
-        self.side_title = QLabel("Отряд", objectName="title")
-        self.collapse_btn = QPushButton("‹")
+        # ---------- sidebar: one framed panel «Отряд» ----------
+        from .emblems import Tiles, WaxSeal
+        self.side_panel = ornate.Panel("Отряд")
+        side = QVBoxLayout(self.side_panel)
+        side.setContentsMargins(8, 50, 8, 10)
+        side.setSpacing(8)
+        self.collapse_btn = QPushButton("‹", self.side_panel)   # top right inside the frame, out of the flow
         self.collapse_btn.setToolTip("Свернуть панель героев")
-        self.collapse_btn.setFixedSize(28, 28)
-        self.collapse_btn.setStyleSheet(f"QPushButton {{ font-size: 15pt; padding: 0; background: transparent; "
-                                        f"border: 1px solid {theme.BORDER}; border-radius: 14px; color: {theme.GOLD}; }}"
+        self.collapse_btn.setFixedSize(26, 26)
+        self.collapse_btn.setStyleSheet(f"QPushButton {{ font-size: 14pt; padding: 0; background: transparent; "
+                                        f"border: 1px solid {theme.BORDER}; border-radius: 13px; color: {theme.GOLD}; }}"
                                         f"QPushButton:hover {{ border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
         self.collapse_btn.clicked.connect(self.toggle_sidebar)
-        head_row.addWidget(self.side_title)
-        head_row.addStretch()
-        head_row.addWidget(self.collapse_btn)
-        side.addLayout(head_row)
-        add = QPushButton("+ Новый герой", objectName="primary")
-        self.add_btn = add
-        add.clicked.connect(self.new_hero)
-        side.addWidget(add)
-        quiet = (f"QPushButton {{ background: transparent; border: 1px solid transparent; color: {theme.GOLD};"
-                 f" text-align: left; padding: 4px 8px; }} QPushButton:hover {{ border-color: {theme.BORDER}; }}")
-        imp = QPushButton("Загрузить из сохранения")
-        imp.setStyleSheet(quiet)
-        imp.setToolTip("Перенести героев отряда из сохранения игры")
-        imp.clicked.connect(self.import_from_save)
-        side.addWidget(imp)
-        self.side_extra = [imp]
-        code = QPushButton("Добавить по коду от друга")
-        code.setStyleSheet(quiet)
-        code.setToolTip("Вставить код героя, который прислал друг")
-        code.clicked.connect(self.add_by_code)
-        side.addWidget(code)
-        self.side_extra.append(code)
+        self.tiles = Tiles([("new", "Новый", "Создать нового героя"),
+                            ("save", "Сохранение", "Перенести героев отряда из сохранения игры"),
+                            ("code", "По коду", "Вставить код героя, который прислал друг")])
+        self.tiles.triggered.connect(lambda k: {"new": self.new_hero, "save": self.import_from_save,
+                                                "code": self.add_by_code}[k]())
+        side.addWidget(self.tiles)
+        self.side_extra = []
         self.cards_host = QWidget()
         self.cards = QVBoxLayout(self.cards_host)
         self.cards.setContentsMargins(0, 4, 0, 0)
@@ -436,6 +427,9 @@ class MainWindow(QMainWindow):
         self.hotkey = GlobalHotkey(self)
         self.hotkey.pressed.connect(self.toggle_visible)
         self.overlay_bar = OverlayBar(self, self.hotkey.ok)
+        rule = ornate.Rule()
+        side.addWidget(rule)
+        self.side_extra.append(rule)
         side.addWidget(self.overlay_bar)
         self.side_extra.append(self.overlay_bar)
         # settings live apart from the heroes: updates and the in-game mod behind one gear
@@ -454,17 +448,22 @@ class MainWindow(QMainWindow):
         self.gear_dot.setStyleSheet(f"background: {theme.GOLD_HI}; border-radius: 4px;")
         self.gear.dot = self.gear_dot
         self.gear_dot.hide()
-        side.addWidget(self.gear)
+        foot = QHBoxLayout()
+        foot.setSpacing(8)
+        foot.addWidget(self.gear, 1)
+        self.seal = WaxSeal(34)
+        foot.addWidget(self.seal)
+        side.addLayout(foot)
         self._set_update("Проверить")
-        sw = QWidget()
-        sw.setLayout(side)
-        sw.setFixedWidth(280)
+        sw = self.side_panel
+        sw.setFixedWidth(SIDE_W)
+        self._place_collapse(SIDE_W)
         self.sidebar = sw
         self.side_compact = False
         self.side_anim = QVariantAnimation(self)
         self.side_anim.setDuration(260)
         self.side_anim.setEasingCurve(QEasingCurve.InOutCubic)
-        self.side_anim.valueChanged.connect(lambda v: self.sidebar.setFixedWidth(int(v)))
+        self.side_anim.valueChanged.connect(self._side_width)
         self.side_anim.finished.connect(self._after_expand)
         root.addWidget(sw)
         self.card_widgets: dict[str, HeroCard] = {}
@@ -561,6 +560,26 @@ class MainWindow(QMainWindow):
             self.select(self.heroes[0].id)
         else:
             self.refresh()
+        self._fit_to_content()
+
+    # around the character tab: the sidebar's margins, the hero header, the tab bar, page padding
+    CHROME_W, CHROME_H = 64, 200
+    FRAME_W, FRAME_H = 16, 40   # the Windows frame and title bar around the client area
+
+    def _fit_to_content(self):
+        """Open big enough for every tab without scrolling (the character tab is the widest), centred.
+        A screen too small for that gets the window maximized. hotswap restores the old geometry instead."""
+        avail = QApplication.primaryScreen().availableGeometry()
+        hint = self.char_tab.sizeHint()
+        w = SIDE_W + hint.width() + self.CHROME_W
+        h = hint.height() + self.CHROME_H
+        if w + self.FRAME_W > avail.width() or h + self.FRAME_H > avail.height():
+            self.resize(min(w, avail.width() - self.FRAME_W), min(h, avail.height() - self.FRAME_H))
+            self.setWindowState(Qt.WindowMaximized)
+            return
+        self.resize(w, h)
+        self.move(avail.x() + (avail.width() - w - self.FRAME_W) // 2,
+                  avail.y() + (avail.height() - h - self.FRAME_H) // 2)
 
     # ---------- sidebar ---------------------------------------------------------------------
     def toggle_sidebar(self):
@@ -568,22 +587,29 @@ class MainWindow(QMainWindow):
         compact = self.side_compact
         self.side_anim.stop()
         self.side_anim.setStartValue(self.sidebar.width())
-        self.side_anim.setEndValue(92 if compact else 280)
+        self.side_anim.setEndValue(92 if compact else SIDE_W)
         if compact:   # hide text first, then shrink
             self._apply_compact(True)
         self.side_anim.start()   # expanding: text appears in _after_expand once the width is reached
         self.collapse_btn.setText("›" if compact else "‹")
         self.collapse_btn.setToolTip("Развернуть панель героев" if compact else "Свернуть панель героев")
 
+    def _side_width(self, v):
+        self.sidebar.setFixedWidth(int(v))
+        self._place_collapse(int(v))
+
+    def _place_collapse(self, w: int):
+        self.collapse_btn.move(w - self.collapse_btn.width() - 10, 18)
+
     def _after_expand(self):
         if not self.side_compact:   # a fast second click may have collapsed it again
             self._apply_compact(False)
 
     def _apply_compact(self, on: bool):
-        self.side_title.setVisible(not on)
-        self.add_btn.setText("+" if on else "+ Новый герой")
+        self.side_panel.setTitle("" if on else "Отряд")
+        self.tiles.set_compact(on)
         self.gear.setText("" if on else "Настройки")
-        self.add_btn.setToolTip("Новый герой" if on else "")
+        self.seal.setVisible(not on)
         for w in self.side_extra:
             w.setVisible(not on)
         for c in self.card_widgets.values():
@@ -689,7 +715,9 @@ class MainWindow(QMainWindow):
                 self.herald.say(f"Вышла версия {rel.version}! Пора обновиться.", "Обновить", self.open_update)
                 return
             self._set_update("Проверить", "Нет связи с GitHub" if err else "Последняя версия")
-            if not silent:
+            if silent:
+                self._check_mod()
+            else:
                 self.notify("Нет связи с GitHub" if err else "У вас последняя версия")
         if not silent:
             self._set_update("Проверяю…", enabled=False)
@@ -698,6 +726,37 @@ class MainWindow(QMainWindow):
     def announce_updated(self, version: str):
         """Called on the new window right after an in-place update."""
         self.herald.say(f"Готово! Теперь версия {version}.", ms=5000)
+        QTimer.singleShot(5500, self._check_mod)
+
+    def _check_mod(self):
+        """Offer the newer in-game mod that came with this version of the app."""
+        from .update import run_in_background
+        from .. import mod_install
+
+        def done(state, err):
+            if isValid(self.gear) and not err and state == "outdated" and not self._mod_timer.isActive():
+                self.herald.say("Мод для игры обновился. Поставить?", "Обновить", self._update_mod)
+        run_in_background(mod_install.pak_state, done)
+
+    def _update_mod(self):
+        from .update import run_in_background
+        from .. import mod_install
+
+        def done(res, err):
+            if not isValid(self.gear):
+                return
+            if err:
+                self._mod_timer.stop()
+                self.herald.say("Не вышло обновить мод.", ms=4000)
+            elif res == "wait":
+                if not self._mod_timer.isActive():
+                    self._mod_timer.start()
+                    self.herald.say("Закройте игру, и мод обновится.", ms=5000)
+            else:
+                self._mod_timer.stop()
+                if res == "updated":
+                    self.herald.say("Мод для игры обновлён.", ms=4000)
+        run_in_background(mod_install.refresh_pak, done)
 
     def open_update(self):
         """One click: download the new code and switch to it without closing (restart if that fails)."""
@@ -750,8 +809,7 @@ class MainWindow(QMainWindow):
         SettingsDialog(self).exec()
 
     def open_mod_dialog(self):
-        from .mod_dialog import ModDialog
-        ModDialog(self).exec()
+        self.open_settings()   # the mod lives in «Настройки» now
 
     def toggle_game_link(self, hid: str):
         hero = next((h for h in self.heroes if h.id == hid), None)

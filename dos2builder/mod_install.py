@@ -272,6 +272,30 @@ def install(game: str | None = None, log=print) -> None:
     log("Мод включён в профилях: " + (", ".join(on) if on else "уже был включён"))
 
 
+def pak_state() -> str:
+    """"outdated" when the installed mod .pak differs from the one this app version ships, else "none"
+    (not installed, nothing shipped, or the same file)."""
+    installed = os.path.join(MODS_DIR, PAK_NAME)
+    src = bundled_pak()
+    if not os.path.isfile(installed) or not os.path.isfile(src):
+        return "none"
+    return "none" if _md5(src) == _md5(installed) else "outdated"
+
+
+def refresh_pak() -> str:
+    """Put the mod .pak this app version ships in place of the installed one (the player agreed).
+    Returns "none" (nothing to do), "updated", or "wait" (game running, the file is busy)."""
+    try:
+        if pak_state() != "outdated":
+            return "none"
+        if game_running():
+            return "wait"
+        shutil.copyfile(bundled_pak(), os.path.join(MODS_DIR, PAK_NAME))
+    except OSError:
+        return "wait"
+    return "updated"
+
+
 def uninstall(game: str | None = None, remove_extender: bool = False, log=print) -> None:
     game = game or assets_setup.find_game()
     if game_running():

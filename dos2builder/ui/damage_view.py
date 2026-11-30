@@ -233,12 +233,24 @@ class BudgetBar(QWidget):
     def set_points(self, used: int, total: int, animate: bool):
         self.used, self.total = used, total
         self.tw.go({"used": float(used)}, animate)
-        if total > used:
+        self._breathe()
+
+    def _breathe(self):
+        """Free pips glow only while there are free points and the bar can be seen (not on a hidden tab)."""
+        if self.total > self.used and self.isVisible():
             if self.breathe.state() != QVariantAnimation.Running:
                 self.breathe.start()
         else:
             self.breathe.stop()
             self.phase = 0.0
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._breathe()
+
+    def hideEvent(self, e):
+        super().hideEvent(e)
+        self.breathe.stop()
 
     def paintEvent(self, e):
         p = QPainter(self)

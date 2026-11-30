@@ -114,7 +114,8 @@ def main() -> int:
     subprocess.run(["git", "tag", tag], cwd=ROOT, check=True)
     subprocess.run(["git", "push", "origin", tag], cwd=ROOT, check=True)
     rel = api(f"https://api.github.com/repos/{REPO}/releases", tok,
-              json.dumps({"tag_name": tag, "name": f"DOS2 Builder {__version__}", "body": notes}).encode())
+              json.dumps({"tag_name": tag, "name": f"DOS2 Builder {__version__}", "body": notes,
+                         "make_latest": "true"}).encode())
     base = rel["upload_url"].split("{")[0]
     for path, kind in ((spath, "text/plain"), (zpath, "application/zip")):   # the signature first
         with open(path, "rb") as f:

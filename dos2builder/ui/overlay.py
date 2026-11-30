@@ -93,18 +93,19 @@ class OverlayBar(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 6, 0, 0)
         lay.setSpacing(4)
-        self.pin = QPushButton("Поверх игры")
-        self.pin.setCheckable(True)
-        self.pin.setCursor(Qt.PointingHandCursor)
-        self.pin.setToolTip("Окно будет поверх остальных, в том числе поверх игры.\n"
-                            "Игра должна быть в оконном режиме или «окно без рамки».")
-        self.pin.setStyleSheet(
-            f"QPushButton {{ background: transparent; border: 1px solid {theme.BORDER}; border-radius: 4px;"
-            f" color: {theme.MUTED}; padding: 5px 8px; text-align: left; }}"
-            f"QPushButton:hover {{ border-color: {theme.GOLD}; color: {theme.TEXT}; }}"
-            f"QPushButton:checked {{ background: #33281a; border-color: {theme.GOLD}; color: {theme.GOLD_HI}; }}")
+        from .emblems import Switch
+        top = QHBoxLayout()
+        top.setContentsMargins(2, 0, 2, 0)
+        cap = QLabel("Поверх игры")
+        cap.setToolTip("Окно будет поверх остальных, в том числе поверх игры.\n"
+                       "Игра должна быть в оконном режиме или «окно без рамки».")
+        self.pin = Switch()
+        self.pin.setToolTip(cap.toolTip())
         self.pin.toggled.connect(self._pin)
-        lay.addWidget(self.pin)
+        top.addWidget(cap)
+        top.addStretch()
+        top.addWidget(self.pin)
+        lay.addLayout(top)
 
         self.op_row = QWidget()
         orow = QHBoxLayout(self.op_row)
@@ -119,10 +120,11 @@ class OverlayBar(QWidget):
         orow.addWidget(self.slider, 1)
         lay.addWidget(self.op_row)
 
-        hint = QLabel(f"{HOTKEY_TEXT}: показать или спрятать окно" if hotkey_ok else
-                      f"Клавиша {HOTKEY_TEXT} занята другой программой")
+        hint = QLabel(f"{HOTKEY_TEXT}: показать окно" if hotkey_ok else f"{HOTKEY_TEXT} занята")
+        hint.setToolTip("Показать или спрятать окно из игры" if hotkey_ok else
+                        "Эту клавишу уже заняла другая программа (или вторая копия этой)")
         hint.setObjectName("muted")
-        hint.setWordWrap(True)
+        hint.setStyleSheet("padding-left: 2px; font-size: 10pt;")
         lay.addWidget(hint)
 
         on = self.settings.value("on_top", False, type=bool)

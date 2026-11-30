@@ -11,7 +11,7 @@ from __future__ import annotations
 import sys
 import traceback
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication
 
 PKG = "dos2builder"
@@ -45,6 +45,7 @@ def swap(old_window, folder: str, version: str, on_fail) -> None:
             theme.apply(QApplication.instance())
             QApplication.instance().removeEventFilter(old_window)
             new = MainWindow()
+            new.setWindowState(Qt.WindowNoState)   # undo _fit_to_content: keep the old window's place
             new.restoreGeometry(state["geometry"])
             if state["hero"]:
                 new.select(state["hero"])

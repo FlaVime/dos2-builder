@@ -1,94 +1,96 @@
-"""«Мод для игры»: install / update / remove the in-game mod and switch its features on and off."""
+"""The in-game mod part of «Настройки»: install / update / remove it and switch its features on and off."""
 from __future__ import annotations
 
 import threading
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
 from .. import mod_install as mi
 from . import theme
+from .emblems import StatusRow
 
+# (group, [(setting, label, what it does)])
 FEATURES = [
-    ("hints_attributes", "Подсказки на атрибутах",
-     "Урон сейчас и после +1 очка, реальный прирост урона"),
-    ("hints_abilities", "Подсказки на боевых способностях",
-     "Сколько даст +1 очко в школу или оружейную способность"),
-    ("hints_skills", "Подсказки на навыках",
-     "Сколько урона заклинанию даст +1 Интеллект и +1 в его школу"),
-    ("hints_best", "«Лучшее вложение для урона»",
-     "Золотая строка: куда выгоднее всего вложить следующее очко"),
-    ("bridge_export", "Связь с билдером",
-     "Отряд из игры попадает в приложение и обновляется сам"),
-    ("achievements", "Достижения Steam с модами",
-     "Script Extender снимает запрет на достижения в сохранениях с модами"),
-    ("debug", "Режим отладки",
-     "Консоль и логи Script Extender, файл проверки подсказок. Обычно не нужен"),
+    ("Подсказки в игре", [
+        ("hints_attributes", "Атрибуты", "Урон сейчас и после +1 очка"),
+        ("hints_abilities", "Боевые способности", "Что даст +1 в школу или оружие"),
+        ("hints_skills", "Навыки", "Прирост урона заклинания от +1 Интеллекта и +1 в школу"),
+        ("hints_best", "Лучшее вложение", "Золотая строка: куда выгоднее вложить следующее очко"),
+    ]),
+    ("Связь с приложением", [
+        ("bridge_export", "Передавать отряд", "Герои из игры обновляются здесь сами. В кооперативе данные шлёт хост"),
+    ]),
+    ("Прочее", [
+        ("achievements", "Достижения Steam", "Не отключать достижения в сохранениях с модами"),
+        ("debug", "Отладка", "Консоль Script Extender и файл проверки подсказок"),
+    ]),
 ]
 
 
-class ModDialog(QDialog):
+def caption(text: str) -> QLabel:
+    lab = QLabel(text)
+    lab.setStyleSheet(f"color: {theme.GOLD}; font-weight: 700; margin-top: 8px;")
+    return lab
+
+
+class ModPanel(QWidget):
+    installed = Signal()   # the mod was installed, updated or removed
+
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Мод для игры")
-        self.setMinimumWidth(620)
         v = QVBoxLayout(self)
-        v.setSpacing(4)
-        intro = QLabel("Мод DOS2 Builder Bridge показывает подсказки прямо в тултипах игры и передаёт отряд в "
-                       "приложение. Для него нужен Script Extender: установка скачает его с GitHub автора "
-                       "(Norbyte). В совместной игре мод нужен у всех игроков.")
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(3)
+        intro = QLabel("Подсказки в тултипах игры и связь отряда с приложением. "
+                       "В кооперативе мод одной версии нужен у всех игроков.")
         intro.setWordWrap(True)
+        intro.setObjectName("muted")
         v.addWidget(intro)
 
-        box = QWidget(objectName="modState")
-        box.setStyleSheet(f"#modState {{ border: 1px solid {theme.BORDER}; border-radius: 4px; }}")
-        self.state = QVBoxLayout(box)
-        self.state.setContentsMargins(10, 8, 10, 8)
+        self.state = QVBoxLayout()
         self.state.setSpacing(2)
-        v.addWidget(box)
+        self.state.setContentsMargins(0, 6, 0, 4)
+        v.addLayout(self.state)
 
         row = QHBoxLayout()
         self.install_btn = QPushButton("Установить мод", objectName="primary")
         self.install_btn.clicked.connect(self._install)
-        self.remove_btn = QPushButton("Удалить мод")
+        self.remove_btn = QPushButton("Удалить")
         self.remove_btn.clicked.connect(self._remove)
         row.addWidget(self.install_btn)
         row.addWidget(self.remove_btn)
         row.addStretch()
         v.addLayout(row)
 
-        cap = QLabel("Что включено")
-        cap.setStyleSheet(f"color: {theme.GOLD}; font-weight: 700; margin-top: 6px;")
-        v.addWidget(cap)
-        self.settings = mi.load_settings()
-        self.boxes: dict[str, QCheckBox] = {}
-        for key, label, tip in FEATURES:
-            cb = QCheckBox(label)
-            cb.setToolTip(tip)
-            cb.setChecked(bool(self.settings.get(key)))
-            cb.toggled.connect(self._settings_changed)
-            self.boxes[key] = cb
-            v.addWidget(cb)
-            hint = QLabel(tip)
-            hint.setObjectName("muted")
-            hint.setStyleSheet("margin-left: 26px; margin-bottom: 2px;")
-            v.addWidget(hint)
-        self.saved_note = QLabel("")
-        self.saved_note.setObjectName("muted")
-        v.addWidget(self.saved_note)
-
         self.log = QPlainTextEdit(readOnly=True)
-        self.log.setFixedHeight(110)
+        self.log.setFixedHeight(90)
         self.log.setVisible(False)
         v.addWidget(self.log)
 
-        close = QPushButton("Закрыть")
-        close.clicked.connect(self.accept)
-        bottom = QHBoxLayout()
-        bottom.addStretch()
-        bottom.addWidget(close)
-        v.addLayout(bottom)
+        self.settings = mi.load_settings()
+        self.boxes: dict[str, QCheckBox] = {}
+        for group, items in FEATURES:
+            v.addWidget(caption(group))
+            for key, label, tip in items:
+                line = QHBoxLayout()
+                line.setSpacing(10)
+                cb = QCheckBox(label)
+                cb.setMinimumWidth(170)
+                cb.setChecked(bool(self.settings.get(key)))
+                cb.toggled.connect(self._settings_changed)
+                self.boxes[key] = cb
+                hint = QLabel(tip)
+                hint.setObjectName("muted")
+                hint.setWordWrap(True)
+                line.addWidget(cb, 0, Qt.AlignTop)
+                line.addWidget(hint, 1)
+                v.addLayout(line)
+        self.saved_note = QLabel("")
+        self.saved_note.setObjectName("muted")
+        self.saved_note.setWordWrap(True)
+        v.addWidget(self.saved_note)
+        v.addStretch()
 
         self._job = None
         self._poll = QTimer(self, interval=100)
@@ -98,33 +100,24 @@ class ModDialog(QDialog):
     # ---------- status ----------------------------------------------------------------------
     def _refresh(self):
         st = mi.status()
-        ok, bad, muted = theme.SOURCE, theme.BAD, theme.MUTED
-
-        def line(good: bool, text: str, fix: str = "") -> str:
-            out = f"<span style='color:{ok if good else bad}'>{text}</span>"
-            return out + (f" <span style='color:{muted}'>({fix})</span>" if fix and not good else "")
-
-        mod_text = {"current": "Мод установлен, последняя версия", "outdated": "Мод установлен, есть новая версия",
-                    "missing": "Мод не установлен"}[st["mod"]]
+        mod = {"current": (True, "Мод установлен", "последняя версия"),
+               "outdated": (False, "Мод установлен", "есть новая версия"),
+               "missing": (False, "Мод не установлен", "")}[st["mod"]]
         on = [p for p, e in st["profiles"].items() if e]
-        lines = [
-            line(bool(st["game"]), f"Игра: {st['game']}" if st["game"] else "Игра не найдена",
-                 "Steam или GOG, Definitive Edition"),
-            line(st["extender"], "Script Extender установлен" if st["extender"] else "Script Extender не установлен"),
-            line(st["mod"] == "current", mod_text),
-            line(bool(on), "Включён в профилях: " + ", ".join(on) if on else "Мод не включён ни в одном профиле"),
+        rows = [
+            (bool(st["game"]), "Игра", st["game"] or "не найдена: нужна Definitive Edition"),
+            (st["extender"], "Script Extender", "стоит" if st["extender"] else "не установлен"),
+            mod,
+            (bool(on), "Профили", ", ".join(on) if on else "мод нигде не включён"),
         ]
         if st["running"]:
-            lines.append(f"<span style='color:{bad}'>Игра запущена: закройте её, чтобы установить или удалить мод</span>")
+            rows.append((None, "Игра запущена", "закройте её, чтобы поставить или удалить мод"))
         while self.state.count():
             w = self.state.takeAt(0).widget()
             if w:
                 w.deleteLater()
-        for text in lines:
-            lab = QLabel(text)
-            lab.setTextFormat(Qt.RichText)
-            lab.setMinimumHeight(lab.fontMetrics().height() + 6)
-            self.state.addWidget(lab)
+        for row in rows:
+            self.state.addWidget(StatusRow(*row))
         installed = st["mod"] != "missing"
         self.install_btn.setText("Обновить мод" if st["mod"] == "outdated" else
                                  ("Переустановить" if installed else "Установить мод"))
@@ -139,8 +132,7 @@ class ModDialog(QDialog):
         self.settings["hints_report"] = self.settings.get("debug", False)
         try:
             mi.save_settings(self.settings)
-            self.saved_note.setText("Сохранено. Подсказки применятся сразу, достижения и отладка — "
-                                    "при следующем запуске игры.")
+            self.saved_note.setText("Сохранено. Подсказки сразу, достижения и отладка после перезапуска игры.")
         except OSError as e:
             self.saved_note.setText(f"Не удалось сохранить: {e}")
 
@@ -173,6 +165,7 @@ class ModDialog(QDialog):
         self._job = None
         self.log.appendPlainText(f"Ошибка: {job['error']}" if job["error"] else "Готово.")
         self._refresh()
+        self.installed.emit()
 
     def _install(self):
         self._run(lambda log: mi.install(log=log))

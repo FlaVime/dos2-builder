@@ -1,7 +1,7 @@
 """Entry point for PyInstaller (and `python run_app.py`).
 
 This file is frozen into the exe and is never updated, so keep it small and careful. In the exe it loads
-the app code from the newest installed patch (%LOCALAPPDATA%/DOS2 Builder/app/<version>, see
+the app code from the newest installed patch (%LOCALAPPDATA%/DOS2 Builder/beta/<version>, see
 dos2builder/updater.py) when that is newer than the code inside the exe, and falls back to the
 built-in code if the patch fails to import or crashed on its previous start.
 """
@@ -36,7 +36,7 @@ class _PatchFinder(importlib.abc.MetaPathFinder):
 
 
 def _app_root():
-    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "DOS2 Builder", "app")
+    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "DOS2 Builder", "beta")
 
 
 def _bundled_version():

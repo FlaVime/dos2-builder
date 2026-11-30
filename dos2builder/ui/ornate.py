@@ -189,6 +189,19 @@ def divider(p: QPainter, x1: float, x2: float, y: float):
     p.restore()
 
 
+class Rule(QWidget):
+    """The fading bronze divider with a stud, as a widget."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedHeight(12)
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        divider(p, 4, self.width() - 4, self.height() / 2)
+        p.end()
+
+
 class OrnateFrame(QFrame):
     """QFrame with the painted panel as background."""
 
@@ -261,5 +274,5 @@ class Vignette(QWidget):
             q.end()
             self._cache = pm
         p = QPainter(self)
-        p.drawPixmap(0, 0, self._cache)
+        p.drawPixmap(e.rect(), self._cache, e.rect())   # only the part that changed (an animation's square)
         p.end()

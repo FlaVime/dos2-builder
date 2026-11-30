@@ -2,7 +2,7 @@
 
 The exe a friend gets once by hand carries the Python runtime, Qt and the game art. A release carries
 only the logic: DOS2Builder-patch-r<N>.zip with dos2builder/*.py, data/game/*.json and the mod .pak
-(tools/release.py). The app unpacks it into %LOCALAPPDATA%/DOS2 Builder/app/<version>/ and run_app.py
+(tools/release.py). The app unpacks it into %LOCALAPPDATA%/DOS2 Builder/beta/<version>/ and run_app.py
 loads the code from there on the next start, ahead of the code inside the exe.
 
 r<N> is the exe runtime the patch needs (NEEDS_RUNTIME in __init__). Bump it when the code starts using
@@ -36,7 +36,7 @@ MAX_PATCH = 30 * 2 ** 20
 
 
 def app_root() -> str:
-    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "DOS2 Builder", "app")
+    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "DOS2 Builder", "beta")
 
 
 def exe_runtime() -> int:
@@ -181,7 +181,11 @@ def boot_ok() -> None:
 def cleanup() -> None:
     """Remove patch folders other than the one in use (older ones and leftovers of a failed install)."""
     root = app_root()
-    if not can_self_update() or not os.path.isdir(root):
+    if not can_self_update():
+        return
+    # patches of the old 1.0.x numbering (before the 0.x beta) lived in "app": the beta exe never uses them
+    shutil.rmtree(os.path.join(os.path.dirname(root), "app"), ignore_errors=True)
+    if not os.path.isdir(root):
         return
     keep = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     for name in os.listdir(root):
