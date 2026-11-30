@@ -276,7 +276,8 @@ class Medallion(QWidget):
 
     def __init__(self, caption: str, color: str = theme.TEXT, parent=None):
         super().__init__(parent)
-        self.setFixedSize(104, 70)
+        self.setMinimumSize(84, 70)   # four in a row: they narrow with the column instead of overlapping
+        self.setMaximumSize(104, 70)
         self.caption, self.color, self.value = caption, color, "—"
 
     def set_value(self, v: str):

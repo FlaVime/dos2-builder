@@ -486,6 +486,10 @@ end
 local function addBlock(tooltip, lines, descType)
     if #lines == 0 then return end
     local text = color("DOS2 Builder", BEST) .. "<br>" .. color(table.concat(lines, "<br>"), GOOD)
+    if descType == "SkillDescription" or descType == "ItemDescription" then
+        -- appended to the game's own description: an empty line and a title rule keep the two apart
+        text = "<br>" .. color("— DOS2 Builder —", BEST) .. "<br>" .. color(table.concat(lines, "<br>"), GOOD)
+    end
     if descType == nil then
         local ok = pcall(function() tooltip:AppendElement({Type = "StatsPercentageBoost", Label = text}) end)
         if ok then return end

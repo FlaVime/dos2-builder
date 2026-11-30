@@ -548,6 +548,32 @@ local function roundTrip(guid, label, add, undo, probe)
     if before ~= mid then st("   before " .. before .. "\n   added  " .. mid) end
 end
 
+-- what an attribute / ability point may change: the upgrade record, the base value, the total
+local function snapshot(guid)
+    local ch = getChar(guid)
+    local stats = get(ch, "Stats")
+    return {
+        upgradeAttrs = upgradeOfGuid(guid).attrs,
+        upgradeAbilities = upgradeOfGuid(guid).abilities,
+        baseStrength = tostring(get(stats, "BaseStrength")),
+        strength = tostring(get(stats, "Strength")),
+        warfare = tostring(get(stats, "WarriorLore")),
+        loremaster = tostring(get(stats, "Loremaster")),
+        attrPoints = tostring(osiGet("CharacterGetAttributePoints", guid)),
+    }
+end
+
+local function diff(a, b)
+    local out = {}
+    for k, v in pairs(a) do
+        if b[k] ~= v then out[#out + 1] = k .. ": " .. tostring(v) .. " -> " .. tostring(b[k]) end
+    end
+    return #out > 0 and table.concat(out, "; ") or "nothing changed"
+end
+
+DELAYED = nil
+local DELAY_A, DELAY_B, DELAY_MS = "DOS2B_SelfTestA", "DOS2B_SelfTestB", 1500
+
 local selftestDone = nil
 local function selftest(runId)
     ST = {}
@@ -565,18 +591,9 @@ local function selftest(runId)
     st("owner user id " .. tostring(uid) .. " name " .. tostring(okN and uname or "?"))
     st("in combat: " .. tostring(select(2, pcall(Osi.CharacterIsInCombat, guid))))
 
-    roundTrip(guid, "attribute Strength +1",
-        function() Osi.CharacterAddAttribute(guid, "Strength", 1) end,
-        function() Osi.CharacterAddAttribute(guid, "Strength", -1) end,
-        function() return upgradeOfGuid(guid).attrs end)
-    roundTrip(guid, "ability WarriorLore +1",
-        function() Osi.CharacterAddAbility(guid, "WarriorLore", 1) end,
-        function() Osi.CharacterAddAbility(guid, "WarriorLore", -1) end,
-        function() return upgradeOfGuid(guid).abilities end)
-    roundTrip(guid, "civil Loremaster +1",
-        function() Osi.CharacterAddAbility(guid, "Loremaster", 1) end,
-        function() Osi.CharacterAddAbility(guid, "Loremaster", -1) end,
-        function() return upgradeOfGuid(guid).abilities end)
+    -- attributes and abilities: v1 saw no change right after the call; the game may apply them a moment
+    -- later, so this part runs over two timers (see selftestDelayed) and reports at the end
+    DELAYED = {guid = guid, before = snapshot(guid)}
     roundTrip(guid, "attribute points +1",
         function() Osi.CharacterAddAttributePoint(guid, 1) end,
         function() Osi.CharacterAddAttributePoint(guid, -1) end,
@@ -608,7 +625,6 @@ local function selftest(runId)
     else
         st("full apply skipped: no free attribute point (the add/undo tests above cover the calls)")
     end
-    st("done: quit WITHOUT saving")
 end
 
 local function selftestFinish()
@@ -650,7 +666,50 @@ Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
     if okL and type(prev) == "string" and string.find(prev, runId, 1, true) then return end   -- this run is done
     local ok, err = pcall(selftest, runId)
     if not ok then st("self-test crashed: " .. tostring(err)) end
-    selftestFinish()
+    if DELAYED then   -- the attribute / ability part: add now, look in 1.5 s
+        local g = DELAYED.guid
+        st("attribute/ability (delayed): adding Strength +1, WarriorLore +1, Loremaster +1")
+        for _, call in ipairs({{"CharacterAddAttribute", "Strength"}, {"CharacterAddAbility", "WarriorLore"},
+                               {"CharacterAddAbility", "Loremaster"}}) do
+            local okC, errC = pcall(Osi[call[1]], g, call[2], 1)
+            if not okC then st("   " .. call[1] .. " " .. call[2] .. " FAILED " .. tostring(errC)) end
+        end
+        st("   right after: " .. diff(DELAYED.before, snapshot(g)))
+        pcall(Osi.TimerLaunch, DELAY_A, DELAY_MS)
+    else
+        selftestFinish()
+    end
+end)
+
+Ext.Osiris.RegisterListener("TimerFinished", 1, "after", function(name)
+    if not DELAYED then return end
+    local g = DELAYED.guid
+    if name == DELAY_A then
+        local mid = snapshot(g)
+        DELAYED.mid = mid
+        st("   after 1.5 s: " .. diff(DELAYED.before, mid))
+        -- the fallback path: is the upgrade record writable directly?
+        local okW, errW = pcall(function()
+            local pu = get(getChar(g), "PlayerUpgrade")
+            local a = pu.Attributes
+            a[1] = a[1] + 1
+        end)
+        st("   direct write of PlayerUpgrade.Attributes[1]: " .. (okW and "accepted" or ("refused: " .. tostring(errW))))
+        st("   after the direct write: " .. diff(mid, snapshot(g)))
+        if okW then pcall(function() local a = get(getChar(g), "PlayerUpgrade").Attributes; a[1] = a[1] - 1 end) end
+        for _, call in ipairs({{"CharacterAddAttribute", "Strength"}, {"CharacterAddAbility", "WarriorLore"},
+                               {"CharacterAddAbility", "Loremaster"}}) do
+            pcall(Osi[call[1]], g, call[2], -1)
+        end
+        pcall(Osi.TimerLaunch, DELAY_B, DELAY_MS)
+    elseif name == DELAY_B then
+        local after = snapshot(g)
+        st("   undone, after 1.5 s: " .. diff(DELAYED.before, after))
+        st("   back to the start: " .. tostring(diff(DELAYED.before, after) == "nothing changed"))
+        DELAYED = nil
+        st("done: quit WITHOUT saving")
+        selftestFinish()
+    end
 end)
 for _, ev in ipairs({{"SavegameLoaded", 4}, {"GameStarted", 2}}) do
     pcall(Ext.Osiris.RegisterListener, ev[1], ev[2], "after", function()

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QPointF, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QPainter, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QWidget
 
 
@@ -43,13 +43,24 @@ class _Overlay(QWidget):
 
 
 class Crossfade(_Overlay):
+    """Fade through the dark: the old page sinks into the background, then the new one rises out of it.
+    The two pages are never seen at once (a dissolve showed both texts on top of each other)."""
+
+    BG = QColor(15, 12, 9)
+
     def __init__(self, parent: QWidget, old: QPixmap, ms: int = 260):
         super().__init__(parent)
         self.old = old
-        self.run(ms, QEasingCurve.OutCubic)
+        self.run(ms, QEasingCurve.Linear)
 
     def paintEvent(self, e):
         p = QPainter(self)
-        p.setOpacity(1 - self.t)
-        p.drawPixmap(QPointF(0, 0), self.old)
+        if self.t < 0.5:   # the old page darkens
+            p.drawPixmap(QPointF(0, 0), self.old)
+            k = self.t * 2
+        else:              # the new page (live, under this overlay) brightens
+            k = (1 - self.t) * 2
+        c = QColor(self.BG)
+        c.setAlphaF(max(0.0, min(1.0, k * k * (3 - 2 * k))))   # smoothstep: soft at both ends
+        p.fillRect(self.rect(), c)
         p.end()

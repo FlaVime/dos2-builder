@@ -7,6 +7,8 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QVBoxLayout, QWidget)
+
+from .anim import fit_window
 from shiboken6 import isValid
 
 from .. import cloud, share
@@ -155,6 +157,7 @@ class ShareCodeDialog(QDialog):
             self.note.setStyleSheet(f"color: {theme.BAD};")
             self.copy.setText("Скопировать длинный код")
             self.copy.setEnabled(True)
+            fit_window(self)
             return
         self.code = code
         self.plate.set_code(code)
@@ -176,7 +179,6 @@ class AddByCodeDialog(QDialog):
         super().__init__(parent)
         self.result_build: Build | None = None
         self.setWindowTitle("Герой от друга")
-        self.setMinimumWidth(520)
         v = QVBoxLayout(self)
         v.setContentsMargins(22, 18, 22, 16)
         v.setSpacing(10)
@@ -186,9 +188,10 @@ class AddByCodeDialog(QDialog):
         self.err = QLabel()
         self.code = QLineEdit()
         self.code.setPlaceholderText("482 917")
+        self.code.setMinimumWidth(480)
         self.code.setAlignment(Qt.AlignCenter)
         self.code.setStyleSheet(f"font-size: 24pt; color: {theme.GOLD_HI}; padding: 8px; letter-spacing: 4px;")
-        self.code.textChanged.connect(lambda: self.err.setText(""))
+        self.code.textChanged.connect(lambda: (self.err.setText(""), fit_window(self)))
         self.code.returnPressed.connect(self._accept)
         clip = QApplication.clipboard().text().strip()   # read once, because the player opened this window
         if cloud.looks_like_code(clip) or share.find(clip):
@@ -226,6 +229,7 @@ class AddByCodeDialog(QDialog):
             self.result_build = share.decode(text)
         except Exception as e:  # noqa: BLE001
             self.err.setText(str(e) if isinstance(e, ValueError) else f"Не удалось прочитать: {e}")
+            fit_window(self)
             return
         self.accept()
 
@@ -236,6 +240,7 @@ class AddByCodeDialog(QDialog):
             return
         if not cloud.looks_like_code(text):
             self.err.setText("Код из 6 цифр, например: 482 917")
+            fit_window(self)
             return
         self.ok.setEnabled(False)
         self.ok.setText("Ищу…")
@@ -249,6 +254,7 @@ class AddByCodeDialog(QDialog):
         self.ok.setText("Найти героя")
         if err:
             self.err.setText(str(err))
+            fit_window(self)
             return
         self.result_build = b
         self.accept()

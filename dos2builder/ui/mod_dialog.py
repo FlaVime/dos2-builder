@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QVBox
 
 from .. import mod_install as mi
 from . import theme
+from .anim import fit_window
 from .emblems import StatusRow
 
 # (group, [(setting, label, what it does)])
@@ -95,11 +96,13 @@ class ModPanel(QWidget):
                                  "и всё вернёт назад. Друг не нужен.")
         self.test_btn.clicked.connect(self._selftest)
         trow.addWidget(self.test_btn)
+        trow.addStretch()
+        v.addLayout(trow)
         self.test_note = QLabel()
         self.test_note.setObjectName("muted")
         self.test_note.setWordWrap(True)
-        trow.addWidget(self.test_note, 1)
-        v.addLayout(trow)
+        self.test_note.hide()
+        v.addWidget(self.test_note)
         self._test_timer = QTimer(self, interval=2000)
         self._test_timer.timeout.connect(self._selftest_check)
         if mi.selftest_pending():
@@ -137,6 +140,7 @@ class ModPanel(QWidget):
                 w.deleteLater()
         for row in rows:
             self.state.addWidget(StatusRow(*row))
+        fit_window(self)
         installed = st["mod"] != "missing"
         self.install_btn.setText("Обновить мод" if st["mod"] == "outdated" else
                                  ("Переустановить" if installed else "Установить мод"))
@@ -156,9 +160,11 @@ class ModPanel(QWidget):
 
     def _selftest_wait(self):
         self.test_btn.setEnabled(False)
+        self.test_note.show()
         self.test_note.setStyleSheet("")
         self.test_note.setText("Запустите игру и загрузите любое сохранение. Когда появится сообщение "
                                "«проверка готова», выйдите БЕЗ сохранения.")
+        fit_window(self)
         self._test_timer.start()
 
     def _selftest_check(self):
@@ -168,10 +174,12 @@ class ModPanel(QWidget):
         self._test_timer.stop()
         self.settings = mi.load_settings()
         self.test_btn.setEnabled(True)
+        self.test_note.show()
         bad = [line for line in text.splitlines() if "FAILED" in line or "crashed" in line]
         self.test_note.setStyleSheet(f"color: {theme.BAD if bad else theme.OK};")
         self.test_note.setText("Готово, есть ошибки: подробности в отчёте" if bad else "Готово: отчёт записан")
         self.test_note.setToolTip(text)
+        fit_window(self)
 
     # ---------- settings --------------------------------------------------------------------
     def _settings_changed(self, *_):
@@ -181,6 +189,7 @@ class ModPanel(QWidget):
         try:
             mi.save_settings(self.settings)
             self.saved_note.setText("Сохранено. Подсказки сразу, достижения и отладка после перезапуска игры.")
+            fit_window(self)
         except OSError as e:
             self.saved_note.setText(f"Не удалось сохранить: {e}")
 
@@ -218,6 +227,7 @@ class ModPanel(QWidget):
             self.log.setStyleSheet(f"color: {theme.BAD};")
             self.log.setText(job["error"])
             self.log.setWordWrap(True)
+            fit_window(self)
         else:
             self.log.setText("Готово")
         self._refresh()

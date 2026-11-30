@@ -150,3 +150,25 @@ def fade_in_dialog(dlg: QDialog) -> None:
     a.setEndValue(1.0)
     a.setEasingCurve(QEasingCurve.OutCubic)
     a.start(QPropertyAnimation.DeleteWhenStopped)
+
+
+def fit_window(widget) -> None:
+    """Text appeared or grew inside a dialog: let its window take the size it now needs (wrapped lines
+    included) instead of squeezing the new text over its neighbours. Never shrinks a window the player sized."""
+    from PySide6.QtCore import QTimer
+
+    def fit():
+        from shiboken6 import isValid
+        if not isValid(widget):
+            return
+        win = widget.window()
+        lay = win.layout()
+        if lay is None:
+            return
+        lay.activate()
+        w = max(win.width(), lay.totalMinimumSize().width(), win.sizeHint().width())
+        h = lay.totalHeightForWidth(w) if lay.hasHeightForWidth() else lay.totalSizeHint().height()
+        h = max(h, lay.totalMinimumSize().height())
+        if w > win.width() or h > win.height():
+            win.resize(max(w, win.width()), max(h, win.height()))
+    QTimer.singleShot(0, fit)

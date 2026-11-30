@@ -39,8 +39,9 @@ class SettingsDialog(QDialog):
         super().__init__(window)
         self.window_ = window
         self.setWindowTitle("Настройки")
-        self.setMinimumWidth(900)
         v = QVBoxLayout(self)
+        # no minimum width on the dialog itself: that stopped Qt from tracking the height, and notes that
+        # appear later were squeezed over their neighbours. The panels carry the width; see ModPanel.relayout
         v.setContentsMargins(16, 14, 16, 12)
         cols = QHBoxLayout()
         cols.setSpacing(16)
@@ -92,6 +93,7 @@ class SettingsDialog(QDialog):
             row.addWidget(b)
         row.addStretch()
         a.addLayout(row)
+        app.setMinimumWidth(380)
         cols.addWidget(app, 2)
 
         # ---- the mod ----
@@ -101,6 +103,7 @@ class SettingsDialog(QDialog):
         self.mod = ModPanel()
         self.mod.installed.connect(self._show_link)
         m.addWidget(self.mod)
+        mod.setMinimumWidth(540)
         cols.addWidget(mod, 3)
 
         close = QPushButton("Закрыть")
