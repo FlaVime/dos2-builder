@@ -427,6 +427,8 @@ class MainWindow(QMainWindow):
         QApplication.instance().installEventFilter(self)
         self.hotkey = GlobalHotkey(self)
         self.hotkey.pressed.connect(self.toggle_visible)
+        from .hud import MiniHud
+        self.hud = MiniHud(self)   # the strip over the game; switched on in the overlay bar
         self.overlay_bar = OverlayBar(self, self.hotkey.ok)
         rule = ornate.Rule()
         side.addWidget(rule)
@@ -1075,6 +1077,8 @@ class MainWindow(QMainWindow):
     def refresh(self):
         b = self.build
         self.stack.setCurrentIndex(1 if b else 0)
+        if self.hud.isVisible():
+            self.hud.show_hero(b)
         if not b:
             return
         self._updating = True
@@ -1205,6 +1209,7 @@ class MainWindow(QMainWindow):
         self._journey.start()
 
     def closeEvent(self, e):
+        self.hud.close()   # a tool window of its own: it would outlive the main one
         QApplication.instance().removeEventFilter(self)
         self.hotkey.stop()
         self._save_now()

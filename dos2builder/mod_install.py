@@ -44,6 +44,7 @@ DEFAULT_SETTINGS = {
     "hints_abilities": True,    # combat ability tooltips
     "hints_skills": True,       # skill tooltips: gain of +1 Intelligence / school
     "hints_best": True,         # "best point for damage" line
+    "hints_items": True,        # item tooltips: against the worn item (damage, armor, bonuses)
     "bridge_export": True,      # party.json for the builder (live link)
     "hints_report": False,      # hints_report.txt for checking (developer)
 }

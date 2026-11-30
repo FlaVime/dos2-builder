@@ -120,6 +120,19 @@ class OverlayBar(QWidget):
         orow.addWidget(self.slider, 1)
         lay.addWidget(self.op_row)
 
+        mini = QHBoxLayout()
+        mini.setContentsMargins(2, 0, 2, 0)
+        cap = QLabel("Мини-панель")
+        cap.setToolTip("Узкая полоска поверх игры: свободные очки, лучшее вложение, урон.\n"
+                       "Перетаскивается мышью, двойной клик открывает программу.")
+        self.mini = Switch()
+        self.mini.setToolTip(cap.toolTip())
+        self.mini.toggled.connect(self._mini)
+        mini.addWidget(cap)
+        mini.addStretch()
+        mini.addWidget(self.mini)
+        lay.addLayout(mini)
+
         hint = QLabel(f"{HOTKEY_TEXT}: показать окно" if hotkey_ok else f"{HOTKEY_TEXT} занята")
         hint.setToolTip("Показать или спрятать окно из игры" if hotkey_ok else
                         "Эту клавишу уже заняла другая программа (или вторая копия этой)")
@@ -131,6 +144,15 @@ class OverlayBar(QWidget):
         self.slider.setValue(self.settings.value("opacity", 100, type=int))
         self.pin.setChecked(on)
         self._pin(on)
+        self.mini.setChecked(self.settings.value("hud_on", False, type=bool))
+
+    def _mini(self, on: bool):
+        self.win.hud.set_on(on)
+
+    def showEvent(self, e):   # the hero is known only once the window is up
+        super().showEvent(e)
+        if self.mini.isChecked() and not self.win.hud.isVisible():
+            self.win.hud.set_on(True)
 
     def _pin(self, on: bool):
         self.settings.setValue("on_top", on)

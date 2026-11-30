@@ -11,7 +11,7 @@ local save = (Ext.IO and Ext.IO.SaveFile) or Ext.SaveFile
 
 -- Settings written by the DOS2 Builder app ("Мод для игры" window): Osiris Data/DOS2Builder/settings.json
 local DEFAULTS = {hints_attributes = true, hints_abilities = true, hints_skills = true, hints_best = true,
-    bridge_export = true, hints_report = false}
+    hints_items = true, bridge_export = true, hints_report = false}
 local SETTINGS = {}
 local settingsAt = -1e9
 local function now()
@@ -48,6 +48,8 @@ local function get(obj, key)
     if ok then return v end
     return nil
 end
+
+local lastCharacter = nil   -- the hero of the last sheet tooltip (item tooltips do not name one)
 
 local function extra(name, default)
     local v = get(Ext.ExtraData, name)
@@ -488,9 +490,9 @@ local function addBlock(tooltip, lines, descType)
         local ok = pcall(function() tooltip:AppendElement({Type = "StatsPercentageBoost", Label = text}) end)
         if ok then return end
         descType = "StatsDescription"
-    elseif descType == "SkillDescription" then
-        -- a second description element at the end of the skill tooltip, below properties and range
-        local ok = pcall(function() tooltip:AppendElement({Type = "SkillDescription", Label = text}) end)
+    elseif descType == "SkillDescription" or descType == "ItemDescription" then
+        -- a second description element at the end of the tooltip, below properties and range
+        local ok = pcall(function() tooltip:AppendElement({Type = descType, Label = text}) end)
         if ok then return end
     end
     local okD, err = pcall(function()
@@ -528,6 +530,7 @@ local function guarded(kind, fn, character, key, tooltip, descType)
 end
 
 local function onStatTooltip(character, stat, tooltip)
+    lastCharacter = character
     if not setting("hints_attributes") then return end
     local key = tostring(stat)
     if ATTR_RU[key] == nil then return end
@@ -535,13 +538,149 @@ local function onStatTooltip(character, stat, tooltip)
 end
 
 local function onAbilityTooltip(character, ability, tooltip)
+    lastCharacter = character
     if not setting("hints_abilities") then return end
     guarded("ability", abilityLines, character, tostring(ability), tooltip)
 end
 
 local function onSkillTooltip(character, skill, tooltip)
+    lastCharacter = character
     if not setting("hints_skills") then return end
     guarded("skill", skillLines, character, tostring(skill), tooltip, "SkillDescription")
+end
+
+
+-- ---------- items: what a piece of gear changes against the one worn in the same slot ----------
+-- The item tooltip does not say for whom it is shown: the hero picked in the hotbar, else the last hero
+-- whose sheet tooltip was open.
+local getCharC = (Ext.Entity and Ext.Entity.GetCharacter) or Ext.GetCharacter
+local loggedActive = false
+
+local function activeCharacter()
+    local ok, ch = pcall(function()
+        local getUI = (Ext.UI and Ext.UI.GetByType) or Ext.GetUIByType
+        local id = (Ext.UI and Ext.UI.TypeID and Ext.UI.TypeID.hotBar) or 40
+        local h = getUI(id):GetRoot().hotbar_mc.characterHandle
+        local toHandle = (Ext.UI and Ext.UI.DoubleToHandle) or Ext.DoubleToHandle
+        return getCharC(toHandle(h))
+    end)
+    if ok and ch ~= nil then return ch end
+    if not loggedActive then
+        loggedActive = true
+        log("active character from the hotbar failed: " .. tostring(ch) .. "; using the last sheet tooltip's hero")
+    end
+    return lastCharacter
+end
+
+local ITEM_ATTRS = {{"StrengthBoost", "Strength"}, {"FinesseBoost", "Finesse"}, {"IntelligenceBoost", "Intelligence"},
+    {"ConstitutionBoost", "Constitution"}, {"MemoryBoost", "Memory"}, {"WitsBoost", "Wits"}}
+local ITEM_ABILITIES = {"WarriorLore", "RangerLore", "RogueLore", "SingleHanded", "TwoHanded", "Ranged",
+    "DualWielding", "FireSpecialist", "WaterSpecialist", "AirSpecialist", "EarthSpecialist", "Necromancy",
+    "Summoning", "Polymorph", "Leadership", "Perseverance", "PainReflection"}
+local SLOT_RU = {Helmet = "шлем", Breast = "доспех", Leggings = "поножи", Weapon = "оружие", Shield = "щит",
+    Ring = "кольцо", Belt = "пояс", Boots = "сапоги", Gloves = "перчатки", Amulet = "амулет"}
+local BAD = "#FF8A7A"
+
+-- Armor and bonuses of an item: the sum over its stats blocks (base + generated boosts + runes).
+local function itemTotals(st)
+    local t = {}
+    local function add(k, v) if type(v) == "number" and v ~= 0 then t[k] = (t[k] or 0) + v end end
+    pcall(function()
+        for _, ds in pairs(get(st, "DynamicStats") or {}) do
+            add("ArmorValue", get(ds, "ArmorValue"))
+            add("MagicArmorValue", get(ds, "MagicArmorValue"))
+            add("VitalityBoost", get(ds, "VitalityBoost"))
+            add("CriticalChance", get(ds, "CriticalChance"))
+            for _, a in ipairs(ITEM_ATTRS) do add(a[2], get(ds, a[1])) end
+            for _, a in ipairs(ITEM_ABILITIES) do add(a, get(ds, a)) end
+        end
+    end)
+    return t
+end
+
+local function signed(n, unit)
+    local text = string.format("%+d%s", round(n), unit or "")
+    return color(text, n > 0 and GOOD or BAD)
+end
+
+local loggedSlot = false
+local function wornIn(stats, slot)
+    local ok, it = pcall(function() return stats:GetItemBySlot(slot) end)
+    if ok then return it end
+    if not loggedSlot then
+        loggedSlot = true
+        log("GetItemBySlot failed: " .. tostring(it) .. "; weapons only")
+    end
+    if slot == "Weapon" then return get(stats, "MainWeapon") end
+    if slot == "Shield" then return get(stats, "OffHandWeapon") end
+    return false   -- unknown: no comparison at all
+end
+
+local NAMES = {ArmorValue = "физ. броня", MagicArmorValue = "маг. броня", VitalityBoost = "здоровье",
+    CriticalChance = "шанс крита"}
+
+local function itemLines(character, item)
+    local stats = get(character, "Stats")
+    local cand = get(item, "Stats")
+    if stats == nil or cand == nil then return {} end
+    local slot = tostring(get(cand, "ItemSlot"))
+    if SLOT_RU[slot] == nil then return {} end
+    local worn = wornIn(stats, slot)
+    if worn == false then return {} end
+    local lines = {}
+    local name = tostring(get(character, "DisplayName") or get(stats, "Name") or "")
+    lines[#lines + 1] = (worn and "Против надетого (" .. SLOT_RU[slot] .. ")" or "Слот пуст (" .. SLOT_RU[slot] .. ")")
+        .. (name ~= "" and ", " .. name or "") .. ":"
+
+    if slot == "Weapon" or (slot == "Shield" and get(cand, "WeaponType") ~= "Shield") then
+        local cmn, cmx = oneWeapon(stats, cand, "cand")
+        if cmn then
+            local wmn, wmx = 0, 0
+            if worn then wmn, wmx = oneWeapon(stats, worn, "worn") end
+            wmn, wmx = wmn or 0, wmx or 0
+            local now, new = (wmn + wmx) / 2, (cmn + cmx) / 2
+            local pct = now > 0 and (new / now - 1) or 0
+            lines[#lines + 1] = string.format("урон %d-%d против %d-%d", round(cmn), round(cmx), round(wmn), round(wmx))
+                .. (now > 0 and (": " .. color(fmtPct(pct), pct >= 0 and GOOD or BAD)) or "")
+        end
+    end
+
+    local a, b = itemTotals(cand), worn and itemTotals(worn) or {}
+    local diffs = {}
+    for _, k in ipairs({"ArmorValue", "MagicArmorValue", "VitalityBoost", "CriticalChance"}) do
+        local d = (a[k] or 0) - (b[k] or 0)
+        if d ~= 0 then diffs[#diffs + 1] = NAMES[k] .. " " .. signed(d, (k == "VitalityBoost" or k == "CriticalChance") and "%" or "") end
+    end
+    for _, at in ipairs(ITEM_ATTRS) do
+        local d = (a[at[2]] or 0) - (b[at[2]] or 0)
+        if d ~= 0 then diffs[#diffs + 1] = ATTR_RU[at[2]] .. " " .. signed(d) end
+    end
+    for _, ab in ipairs(ITEM_ABILITIES) do
+        local d = (a[ab] or 0) - (b[ab] or 0)
+        if d ~= 0 then diffs[#diffs + 1] = (ABILITY_RU[ab] or ab) .. " " .. signed(d) end
+    end
+    if #diffs > 0 then
+        for i = 1, #diffs, 3 do   -- three per line keeps the tooltip narrow
+            lines[#lines + 1] = table.concat({diffs[i], diffs[i + 1], diffs[i + 2]}, ", ")
+        end
+    elseif #lines == 1 then
+        return {}   -- the very item worn now, or nothing to compare
+    end
+    return lines
+end
+
+local function onItemTooltip(item, tooltip)
+    if not setting("hints_items") then return end
+    local ch = activeCharacter()
+    if ch == nil then return end
+    local key = tostring(get(get(item, "Stats"), "Name") or "item")
+    logLayout("item", key, tooltip)
+    local ok, lines = pcall(itemLines, ch, item)
+    if not ok then
+        log("item hint failed for " .. key .. ": " .. tostring(lines))
+        return
+    end
+    addBlock(tooltip, lines, "ItemDescription")
 end
 
 local registered = false
@@ -555,6 +694,8 @@ local function register()
         if not okA then log("ability listener failed: " .. tostring(errA)) end
         local okS, errS = pcall(function() Game.Tooltip.RegisterListener("Skill", nil, onSkillTooltip) end)
         if not okS then log("skill listener failed: " .. tostring(errS)) end
+        local okI, errI = pcall(function() Game.Tooltip.RegisterListener("Item", nil, onItemTooltip) end)
+        log(okI and "item listener registered" or ("item listener failed: " .. tostring(errI)))
     end
 end
 
