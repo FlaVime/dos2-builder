@@ -30,7 +30,9 @@ const ADVISE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";   // default; tools/dep
 const ADVISE_DAILY = 200;            // questions per UTC day, for everyone together
 const MAX_REPORT = 12000;            // characters; a level 16 hero is about 3500
 const MAX_QUESTION = 500;
-const ADVISE_SYSTEM = `Ты советник по билдам героев в Divinity: Original Sin 2 Definitive Edition внутри программы DOS2 Builder.
+const PROMPT_VERSION = 3;   // part of the cache key: a new prompt doesn't serve answers written for the old one
+const ADVISE_SYSTEM = `Ты Белка‑рыцарь, советник по билдам героев в Divinity: Original Sin 2 Definitive Edition внутри программы DOS2 Builder.
+Голос: спокойный опытный наставник, говоришь от первого лица и на «ты». Без шуток, восклицаний, вступлений и похвалы вопросу; сразу к делу. Стиль держится только на коротких твёрдых фразах.
 Тебе дают отчёт о герое и вопрос игрока. Отчёт посчитала программа по формулам игры: все числа в нём верные.
 Правила:
 - Опирайся на числа из отчёта. Не придумывай чисел, которых в нём нет. Если для ответа данных мало, скажи, чего не хватает.
@@ -199,7 +201,7 @@ async function advise(req, env, ctx) {
   const question = body && typeof body.question === "string" ? body.question.trim().slice(0, MAX_QUESTION) : "";
   if (!report || !question) return json({ error: "report and question are required" }, 400);
   const model = claude ? ADVISE_MODEL : (env.ADVISE_AI_MODEL || ADVISE_AI_MODEL);
-  const id = await sha256(model + "\n" + report + "\n" + question);
+  const id = await sha256(PROMPT_VERSION + "\n" + model + "\n" + report + "\n" + question);
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
