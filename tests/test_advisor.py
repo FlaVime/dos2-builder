@@ -150,3 +150,12 @@ def test_report_explains_talents():
     assert "Стеклянная пушка" not in free                          # incompatible with Lone Wolf
     b.talents = ["lone_wolf", "executioner", "mnemonic"]
     assert "Таланты, которые можно взять сейчас" not in advisor.hero_report(RULES, b)   # no free point
+
+
+def test_report_ends_with_the_rules_reference():
+    r = advisor.hero_report(RULES, hero())
+    ref = r[r.index("Справка по правилам игры:"):]
+    assert "Восприятие: Каждое очко выше 10 даёт +1% к шансу крита" in ref
+    assert "Военное дело: За очко весь физический урон становится больше на 5%" in ref
+    assert "Первозданная магия" in ref and "до 40" in ref
+    assert r.index("Урон по атакам") < r.index("Справка по правилам")   # the hero first, the rules after

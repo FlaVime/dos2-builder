@@ -18,6 +18,7 @@ from . import cloud
 from .calc import DAMAGE_ABILITY, GOALS, Rules
 from .gamedata import ATTRIBUTES, CIVIL, COMBAT_ABILITIES
 from .model import RACES, RARITIES, SLOTS, SPECIAL_STATS, Build, special_label, special_value
+from .rules_text import rules_reference
 
 MAX_QUESTION = 500
 MAX_REPORT = 12000
@@ -175,6 +176,7 @@ def hero_report(rules: Rules, b: Build) -> str:
         if hints:
             lines.append(f"Что даст +1 очко (цель «{GOALS[goal]}»), лучшие сверху:")
             lines += [f"  {gd.name(h.key)}: {h.extra}" for h in hints]
+    lines += rules_reference(gd)   # last: if the report ever hits MAX_REPORT, the hero's own numbers stay
     return "\n".join(lines)[:MAX_REPORT]
 
 
