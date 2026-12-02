@@ -44,11 +44,8 @@ POOL = PRESETS + [
 # the hidden question: asked about the easter egg, the knight tells how to open it, without the server
 _EASTER_RE = re.compile(r"пасхал|секрет|easter|конами|konami", re.I)
 EASTER_ANSWER = (
-    "Тише, это между нами. Есть два пути.\n\n"
-    "- Набери на клавиатуре старый код героев: **↑ ↑ ↓ ↓ ← → ← → B A**.\n"
-    "- Или щёлкни по портрету героя **пять раз подряд**.\n\n"
-    "Тогда я пройду по карте Ривеллона от Форта Радости до Аркса. Свою музыку и своего бегуна можно положить "
-    "в папку `Документы\\DOS2 Builder\\easter`.")
+    "Тише, это между нами. Набери на клавиатуре старый код героев: **↑ ↑ ↓ ↓ ← → ← → B A**.\n\n"
+    "Тогда я пройду по карте Ривеллона от Форта Радости до Аркса.")
 
 
 def is_easter_question(question: str) -> bool:

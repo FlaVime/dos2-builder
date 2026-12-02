@@ -132,4 +132,5 @@ def test_easter_question_is_answered_without_the_server(server):
     assert advisor.is_easter_question("а есть секрет?")
     assert not advisor.is_easter_question("Почему у меня мало урона?")
     assert all(not advisor.is_easter_question(q) for q in advisor.POOL)   # hidden: never offered
-    assert "↑ ↑ ↓ ↓ ← → ← → B A" in advisor.EASTER_ANSWER and "пять раз" in advisor.EASTER_ANSWER
+    assert "↑ ↑ ↓ ↓ ← → ← → B A" in advisor.EASTER_ANSWER
+    assert "портрет" not in advisor.EASTER_ANSWER and "easter" not in advisor.EASTER_ANSWER
