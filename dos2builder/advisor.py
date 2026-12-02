@@ -10,9 +10,10 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 
 from . import cloud
-from .calc import GOALS, Rules
+from .calc import DAMAGE_ABILITY, GOALS, Rules
 from .gamedata import ATTRIBUTES, CIVIL, COMBAT_ABILITIES
 from .model import RACES, RARITIES, SLOTS, SPECIAL_STATS, Build, special_label, special_value
 
@@ -29,6 +30,18 @@ class AdvisorError(Exception):
 
 def _fmt(x: float) -> str:
     return f"{x:.0f}" if abs(x) >= 10 else f"{x:.1f}"
+
+
+def _sources(gd, d) -> str:
+    """What an attack's damage grows from: bonuses that add up (attribute, weapon ability, items), then the school.
+    Zeros too: "Интеллект +0%" still tells that the attack grows from Intelligence."""
+    parts = [f"{n} +{p * 100:.0f}%" for n, p in d.add_parts]
+    school = d.school_part
+    if not school and d.damage_type in DAMAGE_ABILITY:   # no points in the school yet
+        school = (gd.name(DAMAGE_ABILITY[d.damage_type]), 0.0)
+    if school:
+        parts.append(f"{school[0]} +{school[1] * 100:.0f}% (школа, умножает сверху)")
+    return ", ".join(parts) or "нет бонусов"
 
 
 def hero_report(rules: Rules, b: Build) -> str:
@@ -70,7 +83,7 @@ def hero_report(rules: Rules, b: Build) -> str:
     lines.append("Проблемы билда: " + ("; ".join(s.problems) if s.problems else "нет"))
     lines.append(f"Здоровье {rules.max_hp(b):.0f}, инициатива {rules.initiative(b)}.")
 
-    lines.append("Урон по атакам (в среднем с учётом критов; за 1 ОД):")
+    lines.append("Урон по атакам (в среднем с учётом критов; за 1 ОД; от чего растёт):")
     attacks = [""] + [sid for sid in b.skills if sid in gd.skill_by_id
                       and (gd.skill_by_id[sid]["damage_multiplier"] or gd.skill_by_id[sid]["uses_weapon"])]
     rows = []
@@ -82,14 +95,11 @@ def hero_report(rules: Rules, b: Build) -> str:
         ap = max(1, sk["ap"]) if sk else 2
         rows.append((d.expected, f"  {d.label}: {_fmt(d.expected)} ({_fmt(d.expected / ap)} за ОД), "
                                  f"обычный удар {d.lo:.0f}-{d.hi:.0f}, крит {d.crit_hit:.0f}, "
-                                 f"шанс крита {d.crit_chance:.0f}%"))
+                                 f"шанс крита {d.crit_chance:.0f}%; растёт от: {_sources(gd, d)}"))
     lines += [r for _v, r in sorted(rows, key=lambda r: -r[0])]
 
     d = rules.damage(b)
-    lines.append(f"Выбранная атака «{d.label}»: бонусы, которые складываются: "
-                 + (", ".join(f"{n} +{p * 100:.0f}%" for n, p in d.add_parts) or "нет")
-                 + (f"; школа {d.school_part[0]} +{d.school_part[1] * 100:.0f}% сверху" if d.school_part else "")
-                 + (". " + " ".join(d.notes) if d.notes else "."))
+    lines.append(f"Выбранная сейчас атака: «{d.label}»." + (" " + " ".join(d.notes) if d.notes else ""))
 
     for goal in ("damage", "crit_hit", "hp"):
         hints = [h for h in rules.next_point_hints(b, goal) if h.gain_pct > 0][:5]
@@ -103,8 +113,25 @@ def available() -> bool:
     return cloud.available()
 
 
-def ask(rules: Rules, b: Build, question: str, timeout: float = 60) -> str:
-    """The advisor's answer (Markdown). Raises AdvisorError with a message for the player."""
+@dataclass
+class Answer:
+    text: str        # Markdown
+    id: str          # for vote(); "" if the server gave none
+    model: str       # the model that answered
+    cached: bool     # the same question about the same hero was answered before
+
+
+def _http_error(e: urllib.error.HTTPError) -> AdvisorError:
+    if e.code == 429:
+        return AdvisorError("Советник занят: слишком много вопросов. Подождите немного.")
+    if e.code == 503:
+        return AdvisorError("Советник сейчас выключен.")
+    return AdvisorError(f"Советник ответил ошибкой {e.code}")
+
+
+def ask(rules: Rules, b: Build, question: str, on_text=None, timeout: float = 120) -> Answer:
+    """Ask the advisor. The answer streams in: on_text(text so far) after every piece (from this thread).
+    Raises AdvisorError with a message for the player."""
     question = (question or "").strip()[:MAX_QUESTION]
     if not question:
         raise AdvisorError("Напишите вопрос")
@@ -113,18 +140,47 @@ def ask(rules: Rules, b: Build, question: str, timeout: float = 60) -> str:
     body = json.dumps({"report": hero_report(rules, b), "question": question}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(cloud.SERVER + "/advise", data=body, method="POST",
                                  headers={"User-Agent": cloud.UA, "Content-Type": "application/json"})
+    text, end = "", None
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            data = json.load(r)
+            for raw in r:   # NDJSON: {"t": piece}..., then {"done": ...} or {"error": ...}
+                try:
+                    msg = json.loads(raw.decode("utf-8"))
+                except ValueError:
+                    continue
+                if not isinstance(msg, dict):
+                    continue
+                if isinstance(msg.get("t"), str):
+                    text += msg["t"]
+                    if on_text:
+                        on_text(text)
+                elif msg.get("done") or msg.get("error"):
+                    end = msg
+                    break
     except urllib.error.HTTPError as e:
-        if e.code == 429:
-            raise AdvisorError("Советник занят: слишком много вопросов. Подождите немного.") from e
-        if e.code == 503:
-            raise AdvisorError("Советник сейчас выключен.") from e
-        raise AdvisorError(f"Советник ответил ошибкой {e.code}") from e
-    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise _http_error(e) from e
+    except (urllib.error.URLError, OSError) as e:
         raise AdvisorError("Нет связи с советником. Проверьте интернет.") from e
-    answer = data.get("answer") if isinstance(data, dict) else None
-    if not isinstance(answer, str) or not answer.strip():
-        raise AdvisorError("Советник не смог ответить. Попробуйте спросить иначе.")
-    return answer.strip()
+    if not end or end.get("error") or not text.strip():
+        if end and end.get("error") == "refused":
+            raise AdvisorError("Советник не стал отвечать на этот вопрос. Спросите иначе.")
+        raise AdvisorError("Советник не смог ответить. Попробуйте ещё раз.")
+    return Answer(text.strip(), str(end.get("id") or ""), str(end.get("model") or ""), bool(end.get("cached")))
+
+
+def vote(answer_id: str, up: bool, source: str = "player", timeout: float = 15) -> None:
+    """👍 or 👎 for an answer. The server keeps the rated example to compare models and improve the advisor."""
+    if not answer_id:
+        raise AdvisorError("Этот ответ нельзя оценить")
+    body = json.dumps({"id": answer_id, "vote": "up" if up else "down", "source": source}).encode("utf-8")
+    req = urllib.request.Request(cloud.SERVER + "/feedback", data=body, method="POST",
+                                 headers={"User-Agent": cloud.UA, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout):
+            pass
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            raise AdvisorError("Ответ уже устарел, оценку не сохранить") from e
+        raise _http_error(e) from e
+    except (urllib.error.URLError, OSError) as e:
+        raise AdvisorError("Нет связи с советником. Проверьте интернет.") from e

@@ -1,7 +1,13 @@
-"""«Советник»: ask about the current hero, a language model answers from the calculator's numbers (advisor.py)."""
+"""«Советник»: ask about the current hero, a language model answers from the calculator's numbers (advisor.py).
+
+The answer streams in as the model writes it. Under it: which model answered and 👍 / 👎, which the server
+keeps with the question to compare models and improve the advisor.
+"""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+import threading
+
+from PySide6.QtCore import QObject, Qt, Signal, Slot
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextBrowser,
                                QVBoxLayout)
 from shiboken6 import isValid
@@ -10,15 +16,57 @@ from .. import advisor
 from ..calc import Rules
 from ..model import Build
 from . import ornate, theme
-from .update import run_in_background
+
+
+class _Stream(QObject):
+    """Lives in the UI thread; its bound slots make the worker thread's emits queued calls (see ui/update.py),
+    so the callbacks always run in the UI thread."""
+    text = Signal(str)
+    done = Signal(object, str)
+
+    def __init__(self, on_text, on_done):
+        super().__init__()
+        self.on_text, self.on_done = on_text, on_done
+        self.text.connect(self._text)
+        self.done.connect(self._done)
+        _pending.add(self)   # keep it alive until the thread answers
+
+    @Slot(str)
+    def _text(self, text):
+        self.on_text(text)
+
+    @Slot(object, str)
+    def _done(self, value, err):
+        _pending.discard(self)
+        self.on_done(value, err)
+
+    def run(self, fn):
+        """fn(emit_text) in a thread; its result or error goes to on_done."""
+        def work():
+            try:
+                self.done.emit(fn(self.text.emit), "")
+            except advisor.AdvisorError as e:
+                self.done.emit(None, str(e))
+            except Exception as e:  # noqa: BLE001  the thread must always answer
+                self.done.emit(None, str(e) or type(e).__name__)
+        threading.Thread(target=work, daemon=True).start()
+
+
+_pending: set[_Stream] = set()
+
+
+def _model_name(model: str) -> str:
+    """@cf/google/gemma-4-26b-a4b-it -> gemma-4-26b-a4b-it"""
+    return model.rsplit("/", 1)[-1] if model else ""
 
 
 class AdvisorDialog(QDialog):
     def __init__(self, rules: Rules, build: Build, parent=None):
         super().__init__(parent)
         self.rules, self.build = rules, build.copy()   # a snapshot: edits while waiting don't mix in
+        self.answer_id = ""
         self.setWindowTitle(f"Советник: {build.name}")
-        self.resize(620, 560)
+        self.resize(640, 580)
         v = QVBoxLayout(self)
         v.setContentsMargins(16, 14, 16, 12)
 
@@ -56,17 +104,43 @@ class AdvisorDialog(QDialog):
         self.answer.setPlaceholderText("Ответ появится здесь. Числа советник берёт из расчётов программы.")
         p.addWidget(self.answer, 1)
 
+        foot = QHBoxLayout()
+        self.model_lbl = QLabel()
+        self.model_lbl.setObjectName("muted")
+        foot.addWidget(self.model_lbl, 1)
+        self.vote_lbl = QLabel("Полезно?")
+        self.vote_lbl.setObjectName("muted")
+        foot.addWidget(self.vote_lbl)
+        self.up = QPushButton("👍")
+        self.down = QPushButton("👎")
+        for btn, good in ((self.up, True), (self.down, False)):
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setFixedWidth(44)
+            btn.setToolTip("Хороший ответ" if good else "Плохой или неверный ответ")
+            btn.clicked.connect(lambda _=False, g=good: self.rate(g))
+            foot.addWidget(btn)
+        p.addLayout(foot)
+        self._show_votes(False)
+
         note = QLabel("Данные героя и вопрос уходят на сервер DOS2 Builder и в языковую модель "
-                      "(Claude от Anthropic или открытую модель Cloudflare). "
-                      "Советник может ошибаться: проверяйте его советы в программе.")
+                      "(Claude от Anthropic или открытую модель Cloudflare). Оценённые ответы сохраняются, "
+                      "чтобы улучшать советника. Советник может ошибаться: проверяйте его советы в программе.")
         note.setObjectName("muted")
         note.setWordWrap(True)
         p.addWidget(note)
         v.addWidget(panel)
 
+    # ---- asking ----------------------------------------------------------------------------------
     def _busy(self, on: bool):
         for w in self.preset_buttons + [self.send, self.question]:
             w.setEnabled(not on)
+
+    def _show_votes(self, on: bool):
+        for w in (self.vote_lbl, self.up, self.down):
+            w.setVisible(on)
+        self.up.setEnabled(on)
+        self.down.setEnabled(on)
+        self.vote_lbl.setText("Полезно?")
 
     def ask(self, question: str):
         question = question.strip()
@@ -74,21 +148,41 @@ class AdvisorDialog(QDialog):
             self.question.setFocus()
             return
         self._busy(True)
-        self.answer.setMarkdown(f"**{question}**\n\nДумаю…")
+        self._show_votes(False)
+        self.answer_id = ""
+        self.model_lbl.setText("")
+        head = f"**{question}**\n\n"
+        self.answer.setMarkdown(head + "Думаю…")
         rules, build = self.rules, self.build
 
-        def done(text, err):
-            if not isValid(self):   # the dialog was closed while waiting
-                return
-            self._busy(False)
-            body = text if text else (err or "Не получилось спросить советника.")
-            self.answer.setMarkdown(f"**{question}**\n\n{body}")
+        def on_text(text):
+            if isValid(self):
+                self.answer.setMarkdown(head + text)
 
-        run_in_background(lambda: self._ask(rules, build, question), done)
+        _Stream(on_text, lambda ans, err: self._done(head, ans, err)).run(
+            lambda emit: advisor.ask(rules, build, question, on_text=emit))
 
-    @staticmethod
-    def _ask(rules: Rules, build: Build, question: str) -> str:
-        try:
-            return advisor.ask(rules, build, question)
-        except advisor.AdvisorError as e:
-            return str(e)
+    def _done(self, head: str, ans, err: str):
+        if not isValid(self):   # the dialog was closed while waiting
+            return
+        self._busy(False)
+        if ans is None:
+            self.answer.setMarkdown(head + (err or "Не получилось спросить советника."))
+            return
+        self.answer.setMarkdown(head + ans.text)
+        self.answer_id = ans.id
+        name = _model_name(ans.model)
+        self.model_lbl.setText(f"Ответила модель {name}" + (" · из кэша" if ans.cached else "") if name else "")
+        self._show_votes(bool(ans.id))
+
+    # ---- 👍 / 👎 ----------------------------------------------------------------------------------
+    def rate(self, good: bool):
+        answer_id = self.answer_id
+        self.up.setEnabled(False)
+        self.down.setEnabled(False)
+        self.vote_lbl.setText("Отправляю…")
+        def done(_value, err):
+            if isValid(self) and self.answer_id == answer_id:
+                self.vote_lbl.setText(err or "Спасибо за оценку!")
+
+        _Stream(lambda _t: None, done).run(lambda _emit: advisor.vote(answer_id, good))

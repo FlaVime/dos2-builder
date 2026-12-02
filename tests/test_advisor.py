@@ -1,4 +1,5 @@
-"""The hero advisor: the report carries the calculator's numbers, and every server answer becomes a clear message."""
+"""The hero advisor: the report carries the calculator's numbers, the answer streams in, every server answer
+becomes a clear message, and votes reach the server."""
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -10,12 +11,14 @@ from dos2builder.calc import Rules
 from dos2builder.model import Build, Item
 
 RULES = Rules()
+ID = "a" * 64
 
 
 def hero() -> Build:
     b = Build(name="Тест", level=10)
     b.attributes["strength"] = 10
     b.abilities["warfare"] = 3
+    b.skills = ["Projectile_Fireball"] if "Projectile_Fireball" in RULES.gd.skill_by_id else []
     b.equipment["main_hand"] = Item(kind="sword_2h", name="Меч", level=10, min=40, max=44, rarity="epic",
                                     bonuses={"strength": 2, "crit_chance": 3})
     return b
@@ -32,17 +35,27 @@ def test_report_has_the_calculators_numbers():
     assert len(r) <= advisor.MAX_REPORT
 
 
-class _Advise(BaseHTTPRequestHandler):
-    status, reply, seen = 200, {"answer": "Поднимите Военное дело."}, {}
+def test_report_says_what_each_attack_grows_from():
+    r = advisor.hero_report(RULES, hero())
+    attacks = {ln.split(":")[0].strip(): ln for ln in r.splitlines() if "растёт от:" in ln}
+    assert "Сила" in attacks["Обычная атака"].split("растёт от:")[1]
+    assert "(школа, умножает сверху)" in attacks["Обычная атака"]
+    if "Огненный шар" in attacks:   # a spell grows from Intelligence, not from the weapon's Strength
+        grows = attacks["Огненный шар"].split("растёт от:")[1]
+        assert "Интеллект" in grows and "Сила" not in grows
+
+
+class _Server(BaseHTTPRequestHandler):
+    status, lines, seen = 200, [], {}
 
     def log_message(self, *a):
         pass
 
     def do_POST(self):
-        _Advise.seen = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        data = json.dumps(self.reply).encode()
+        _Server.seen = {"path": self.path, **json.loads(self.rfile.read(int(self.headers["Content-Length"])))}
+        data = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in self.lines).encode()
         self.send_response(self.status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -50,29 +63,37 @@ class _Advise(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def server(monkeypatch):
-    srv = HTTPServer(("127.0.0.1", 0), _Advise)
+    srv = HTTPServer(("127.0.0.1", 0), _Server)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setattr(cloud, "SERVER", f"http://127.0.0.1:{srv.server_port}")
-    yield _Advise
+    yield _Server
     srv.shutdown()
 
 
-def test_ask_sends_report_and_question(server):
-    server.status, server.reply = 200, {"answer": "Поднимите Военное дело."}
-    assert advisor.ask(RULES, hero(), "  Куда вложить очки?  ") == "Поднимите Военное дело."
-    assert server.seen["question"] == "Куда вложить очки?"
-    assert "Атрибуты" in server.seen["report"]
+def test_answer_streams_in(server):
+    server.status = 200
+    server.lines = [{"t": "Поднимите "}, {"t": "Военное дело."},
+                    {"done": True, "id": ID, "model": "@cf/google/gemma-4-26b-a4b-it", "cached": False}]
+    seen = []
+    ans = advisor.ask(RULES, hero(), "  Куда вложить очки?  ", on_text=seen.append)
+    assert seen == ["Поднимите ", "Поднимите Военное дело."]
+    assert (ans.text, ans.id, ans.cached) == ("Поднимите Военное дело.", ID, False)
+    assert ans.model.endswith("gemma-4-26b-a4b-it")
+    assert server.seen["path"] == "/advise" and server.seen["question"] == "Куда вложить очки?"
+    assert "растёт от" in server.seen["report"]
 
 
-@pytest.mark.parametrize("status,reply,message", [
-    (429, {"error": "too many requests"}, "Подождите"),
-    (503, {"error": "advisor is off"}, "выключен"),
-    (502, {"error": "refused"}, "ошибкой 502"),
-    (200, {"answer": "  "}, "не смог ответить"),
-    (200, ["not", "a", "dict"], "не смог ответить"),
+@pytest.mark.parametrize("status,lines,message", [
+    (429, [{"error": "too many requests"}], "Подождите"),
+    (503, [{"error": "advisor is off"}], "выключен"),
+    (502, [{"error": "bad"}], "ошибкой 502"),
+    (200, [{"t": "Начал"}, {"error": "advisor failed"}], "не смог ответить"),
+    (200, [{"error": "refused"}], "не стал отвечать"),
+    (200, [{"t": "оборвалось на полуслове"}], "не смог ответить"),      # the stream ended without "done"
+    (200, [{"t": "   "}, {"done": True, "id": ID, "model": "m"}], "не смог ответить"),
 ])
-def test_server_errors_become_messages(server, status, reply, message):
-    server.status, server.reply = status, reply
+def test_server_errors_become_messages(server, status, lines, message):
+    server.status, server.lines = status, lines
     with pytest.raises(advisor.AdvisorError, match=message):
         advisor.ask(RULES, hero(), "Почему мало урона?")
 
@@ -82,3 +103,14 @@ def test_empty_question_is_not_sent(server):
     with pytest.raises(advisor.AdvisorError, match="Напишите вопрос"):
         advisor.ask(RULES, hero(), "   ")
     assert server.seen == {}
+
+
+def test_vote(server):
+    server.status, server.lines = 200, [{"ok": True}]
+    advisor.vote(ID, False)
+    assert server.seen == {"path": "/feedback", "id": ID, "vote": "down", "source": "player"}
+    server.status = 404
+    with pytest.raises(advisor.AdvisorError, match="устарел"):
+        advisor.vote(ID, True)
+    with pytest.raises(advisor.AdvisorError):
+        advisor.vote("", True)
