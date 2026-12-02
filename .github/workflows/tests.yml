@@ -1,9 +1,11 @@
-# Runs the test suite on every push and pull request, or by hand: Actions tab, "Run workflow".
+# Runs the test suite on pushes to master, on pull requests, or by hand: Actions tab, "Run workflow".
+# Branch pushes are tested through their pull request, not twice.
 # tools/release.py checks this run before it publishes an update.
 name: tests
 
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
