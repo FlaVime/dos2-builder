@@ -114,3 +114,22 @@ def test_vote(server):
         advisor.vote(ID, True)
     with pytest.raises(advisor.AdvisorError):
         advisor.vote("", True)
+
+
+def test_suggestions_fit_the_hero_and_vary():
+    b = hero()   # level 10, little spent, a skill it can't use, 8% crit: four questions fit it
+    fit = {"Есть ли в билде ошибки?", "Куда вложить следующие очки?", "Какой талант взять следующим?",
+           "Стоит ли качать криты?"}
+    for seed in range(5):
+        qs = advisor.suggestions(RULES, b, 3, seed=seed)
+        assert len(qs) == 3 and len(set(qs)) == 3 and all(q in advisor.POOL for q in qs)
+        assert len(fit & set(qs)) >= 2   # the fitting ones lead, one place stays for variety
+    assert len({tuple(advisor.suggestions(RULES, b, 3, seed=s)) for s in range(10)}) > 1
+
+
+def test_easter_question_is_answered_without_the_server(server):
+    assert advisor.is_easter_question("Как открыть пасхалку?")
+    assert advisor.is_easter_question("а есть секрет?")
+    assert not advisor.is_easter_question("Почему у меня мало урона?")
+    assert all(not advisor.is_easter_question(q) for q in advisor.POOL)   # hidden: never offered
+    assert "↑ ↑ ↓ ↓ ← → ← → B A" in advisor.EASTER_ANSWER and "пять раз" in advisor.EASTER_ANSWER

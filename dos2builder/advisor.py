@@ -8,6 +8,8 @@ those numbers. The API key lives on the server; the app sends only the report an
 from __future__ import annotations
 
 import json
+import random
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -22,6 +24,57 @@ MAX_REPORT = 12000
 
 # ready-made questions for the dialog
 PRESETS = ["Почему у меня мало урона?", "Куда вложить следующие очки?", "Есть ли в билде ошибки?"]
+
+# what the dialog offers to click: a few at a time, the ones that fit this hero first (suggestions)
+POOL = PRESETS + [
+    "Какой атакой бить чаще всего?",
+    "Стоит ли качать криты?",
+    "Хватит ли мне здоровья?",
+    "Подходит ли снаряжение под билд?",
+    "Какой талант взять следующим?",
+    "Что качать к следующему уровню?",
+    "Какая школа у меня сильнее?",
+    "Нужно ли Восприятие?",
+    "Хватает ли ячеек памяти?",
+    "Как поднять инициативу?",
+    "Что делать с гражданскими очками?",
+    "Как играть этим героем в бою?",
+]
+
+# the hidden question: asked about the easter egg, the knight tells how to open it, without the server
+_EASTER_RE = re.compile(r"пасхал|секрет|easter|конами|konami", re.I)
+EASTER_ANSWER = (
+    "Тише, это между нами. Есть два пути.\n\n"
+    "- Набери на клавиатуре старый код героев: **↑ ↑ ↓ ↓ ← → ← → B A**.\n"
+    "- Или щёлкни по портрету героя **пять раз подряд**.\n\n"
+    "Тогда я пройду по карте Ривеллона от Форта Радости до Аркса. Свою музыку и своего бегуна можно положить "
+    "в папку `Документы\\DOS2 Builder\\easter`.")
+
+
+def is_easter_question(question: str) -> bool:
+    return bool(_EASTER_RE.search(question or ""))
+
+
+def suggestions(rules: Rules, b: Build, n: int = 3, seed: int | None = None) -> list[str]:
+    """n questions to offer: first those this hero's numbers call for, the rest at random from POOL."""
+    s = rules.summary(b)
+    fit = []
+    if s.problems:
+        fit.append("Есть ли в билде ошибки?")
+    if (s.attr_total - s.attr_used) + (s.combat_total - s.combat_used) > 0:
+        fit.append("Куда вложить следующие очки?")
+    if s.talent_total > s.talent_used:
+        fit.append("Какой талант взять следующим?")
+    if s.memory_used > s.memory_total:
+        fit.append("Хватает ли ячеек памяти?")
+    d = rules.damage(b)
+    if d.crit_multiplier and d.crit_chance < 10:
+        fit.append("Стоит ли качать криты?")
+    rnd = random.Random(seed)
+    rest = [q for q in POOL if q not in fit]
+    rnd.shuffle(rest)
+    rnd.shuffle(fit)
+    return (fit[:max(1, n - 1)] + rest)[:n] if fit else rest[:n]
 
 
 class AdvisorError(Exception):

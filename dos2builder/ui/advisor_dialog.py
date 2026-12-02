@@ -8,7 +8,7 @@ from __future__ import annotations
 import threading
 
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt, Signal, Slot
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextBrowser,
                                QVBoxLayout)
 from shiboken6 import isValid
@@ -22,6 +22,7 @@ from .squirrel import SquirrelKnight
 
 INK = "#3b2712"          # as on the update herald's scroll
 KNIGHT = 104
+VOTE_ASK = "Оцени ответ Белки:"
 GREETING = ("Я Белка‑рыцарь. Спроси меня о герое: почему мало урона, куда вложить очки, что не так в билде. "
             "Числа беру из расчётов программы.")
 
@@ -106,6 +107,25 @@ class _Stream(QObject):
 _pending: set[_Stream] = set()
 
 
+def _refresh_icon(size: int = 18) -> QIcon:
+    """A gold circular arrow: «другие вопросы»."""
+    pm = QPixmap(size * 2, size * 2)   # drawn at 2x, crisp on high-DPI screens
+    pm.setDevicePixelRatio(2)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor("#ecd296"), 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    r = QRectF(3, 3, size - 6, size - 6)
+    p.drawArc(r, 60 * 16, 280 * 16)
+    tip = QPointF(r.center().x() + r.width() / 2 * 0.5, r.top() + r.height() / 2 * 0.134)   # the arc's start
+    head = QPainterPath(tip + QPointF(-4.5, -1.5))
+    head.lineTo(tip)
+    head.lineTo(tip + QPointF(-1.0, 4.5))
+    p.drawPath(head)
+    p.end()
+    return QIcon(pm)
+
+
 def _model_name(model: str) -> str:
     """@cf/google/gemma-4-26b-a4b-it -> gemma-4-26b-a4b-it"""
     return model.rsplit("/", 1)[-1] if model else ""
@@ -126,27 +146,42 @@ class AdvisorDialog(QDialog):
         p.setContentsMargins(18, 34, 18, 16)
         p.setSpacing(8)
 
+        # three questions from the pool, the ones this hero's numbers call for first; ↻ deals new ones
         presets = QHBoxLayout()
         presets.setSpacing(6)
         self.preset_buttons = []
-        for text in advisor.PRESETS:
-            b = QPushButton(text)
+        for _ in range(3):
+            b = QPushButton()
             b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _=False, t=text: self.ask(t))
-            presets.addWidget(b)
+            b.clicked.connect(lambda _=False, btn=b: self.ask(btn.text()))
+            presets.addWidget(b, 1)
             self.preset_buttons.append(b)
+        self.shuffle = QPushButton()
+        self.shuffle.setIcon(_refresh_icon())   # the app font has no ↻
+        self.shuffle.setFixedWidth(36)
+        self.shuffle.setCursor(Qt.PointingHandCursor)
+        self.shuffle.setToolTip("Другие вопросы")
+        self.shuffle.clicked.connect(self._deal)
+        presets.addWidget(self.shuffle)
         p.addLayout(presets)
+        self._deal()
 
         row = QHBoxLayout()
         self.question = QLineEdit()
         self.question.setPlaceholderText("Или спроси Белку‑рыцаря о своём")
         self.question.setMaxLength(advisor.MAX_QUESTION)
+        self.question.setClearButtonEnabled(True)
         self.question.returnPressed.connect(lambda: self.ask(self.question.text()))
         row.addWidget(self.question, 1)
         self.send = QPushButton("Спросить", objectName="primary")
         self.send.setCursor(Qt.PointingHandCursor)
         self.send.clicked.connect(lambda: self.ask(self.question.text()))
         row.addWidget(self.send)
+        self.clear = QPushButton("Очистить")
+        self.clear.setCursor(Qt.PointingHandCursor)
+        self.clear.setToolTip("Стереть вопрос и ответ")
+        self.clear.clicked.connect(self.reset)
+        row.addWidget(self.clear)
         p.addLayout(row)
 
         talk = QHBoxLayout()
@@ -167,7 +202,7 @@ class AdvisorDialog(QDialog):
         self.model_lbl = QLabel()
         self.model_lbl.setObjectName("muted")
         foot.addWidget(self.model_lbl, 1)
-        self.vote_lbl = QLabel("Полезно?")
+        self.vote_lbl = QLabel(VOTE_ASK)
         self.vote_lbl.setObjectName("muted")
         foot.addWidget(self.vote_lbl)
         self.up = VoteMedal(True)
@@ -178,9 +213,8 @@ class AdvisorDialog(QDialog):
         p.addLayout(foot)
         self._show_votes(False)
 
-        note = QLabel("Данные героя и вопрос уходят на сервер DOS2 Builder и в языковую модель "
-                      "(Claude от Anthropic или открытую модель Cloudflare). Оценённые ответы сохраняются, "
-                      "чтобы улучшать советника. Советник может ошибаться: проверяйте его советы в программе.")
+        note = QLabel("Белка учится на твоих оценках: ставь их честно. "
+                      "Вопрос и данные героя уходят на наш сервер и в ИИ‑модель.")
         note.setObjectName("muted")
         note.setWordWrap(True)
         p.addWidget(note)
@@ -188,8 +222,21 @@ class AdvisorDialog(QDialog):
 
     # ---- asking ----------------------------------------------------------------------------------
     def _busy(self, on: bool):
-        for w in self.preset_buttons + [self.send, self.question]:
+        for w in self.preset_buttons + [self.shuffle, self.send, self.clear, self.question]:
             w.setEnabled(not on)
+
+    def _deal(self):
+        for b, q in zip(self.preset_buttons, advisor.suggestions(self.rules, self.build, len(self.preset_buttons))):
+            b.setText(q)
+
+    def reset(self):
+        """Back to the greeting: no question, no answer, no votes."""
+        self.question.clear()
+        self.answer_id = ""
+        self.model_lbl.setText("")
+        self._show_votes(False)
+        self.answer.setMarkdown(GREETING)
+        self.question.setFocus()
 
     def _show_votes(self, on: bool):
         for w in (self.vote_lbl, self.up, self.down):
@@ -198,7 +245,7 @@ class AdvisorDialog(QDialog):
         self.down.setEnabled(on)
         self.up.set_chosen(False)
         self.down.set_chosen(False)
-        self.vote_lbl.setText("Полезно?")
+        self.vote_lbl.setText(VOTE_ASK)
 
     def ask(self, question: str):
         question = question.strip()
@@ -210,6 +257,10 @@ class AdvisorDialog(QDialog):
         self.answer_id = ""
         self.model_lbl.setText("")
         head = f"**{question}**\n\n"
+        if advisor.is_easter_question(question):   # the hidden question: she knows this one by heart
+            self._busy(False)
+            self.answer.setMarkdown(head + advisor.EASTER_ANSWER)
+            return
         self.answer.setMarkdown(head + "*Белка‑рыцарь листает книгу правил…*")
         self.knight.anim.setDuration(900)   # quick hops while she thinks
         rules, build = self.rules, self.build
@@ -244,6 +295,6 @@ class AdvisorDialog(QDialog):
         self.vote_lbl.setText("Отправляю…")
         def done(_value, err):
             if isValid(self) and self.answer_id == answer_id:
-                self.vote_lbl.setText(err or "Спасибо за оценку!")
+                self.vote_lbl.setText(err or "Спасибо! Белка запомнит.")
 
         _Stream(lambda _t: None, done).run(lambda _emit: advisor.vote(answer_id, good))
