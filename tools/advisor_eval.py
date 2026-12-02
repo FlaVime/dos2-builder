@@ -62,7 +62,7 @@ def vote(path: str) -> None:
                 print("voted", e["vote"], e["hero"], "|", e["question"])
             except advisor.AdvisorError as err:
                 print("not voted:", err, e["hero"], "|", e["question"])
-            time.sleep(1)
+            time.sleep(13)   # the server takes 5 votes a minute from one IP
 
 
 if __name__ == "__main__":

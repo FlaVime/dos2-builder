@@ -159,3 +159,13 @@ def test_report_ends_with_the_rules_reference():
     assert "Военное дело: За очко весь физический урон становится больше на 5%" in ref
     assert "Первозданная магия" in ref and "до 40" in ref
     assert r.index("Урон по атакам") < r.index("Справка по правилам")   # the hero first, the rules after
+
+
+def test_point_hints_follow_the_strongest_attacks_not_the_picked_one():
+    b = hero()
+    b.attributes["intelligence"] = 20
+    b.abilities["pyrokinetic"] = 5
+    b.attack = ""   # the app shows the basic attack, but this hero also has a strong spell
+    heads = [ln for ln in advisor.hero_report(RULES, b).splitlines() if ln.startswith("Что даст +1 очко для атаки")]
+    assert any("«Огненный шар»" in h for h in heads)   # the spell gets its own hints
+    assert any("«Обычная атака»" in h for h in heads)  # and the weapon its own

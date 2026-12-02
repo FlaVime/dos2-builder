@@ -163,19 +163,34 @@ def hero_report(rules: Rules, b: Build) -> str:
         d = rules.damage(t)
         sk = gd.skill_by_id.get(sid)
         ap = max(1, sk["ap"]) if sk else 2
-        rows.append((d.expected, f"  {d.label}: {_fmt(d.expected)} ({_fmt(d.expected / ap)} за ОД), "
-                                 f"обычный удар {d.lo:.0f}-{d.hi:.0f}, крит {d.crit_hit:.0f}, "
-                                 f"шанс крита {d.crit_chance:.0f}%; растёт от: {_sources(gd, d)}"))
-    lines += [r for _v, r in sorted(rows, key=lambda r: -r[0])]
+        rows.append((d.expected, sid, d.uses_weapon,
+                     f"  {d.label}: {_fmt(d.expected)} ({_fmt(d.expected / ap)} за ОД), "
+                     f"обычный удар {d.lo:.0f}-{d.hi:.0f}, крит {d.crit_hit:.0f}, "
+                     f"шанс крита {d.crit_chance:.0f}%; растёт от: {_sources(gd, d)}"))
+    rows.sort(key=lambda r: -r[0])
+    lines += [r[3] for r in rows]
 
-    d = rules.damage(b)
-    lines.append(f"Выбранная сейчас атака: «{d.label}»." + (" " + " ".join(d.notes) if d.notes else ""))
-
-    for goal in ("damage", "crit_hit", "hp"):
-        hints = [h for h in rules.next_point_hints(b, goal) if h.gain_pct > 0][:5]
-        if hints:
-            lines.append(f"Что даст +1 очко (цель «{GOALS[goal]}»), лучшие сверху:")
-            lines += [f"  {gd.name(h.key)}: {h.extra}" for h in hints]
+    # what one more point gives, for the hero's strongest weapon attack and strongest spell: not for the attack
+    # picked in the app (usually the basic one), or a mage gets "raise Two-Handed" because of the staff
+    mains = []
+    for weapon in (True, False):
+        best = next((r for r in rows if r[2] == weapon and r[0] > 0), None)
+        if best:
+            mains.append(best)
+    mains = [r[1] for r in sorted(mains, key=lambda r: -r[0])]   # the stronger one first
+    for sid in mains:
+        t = b.copy()
+        t.attack = sid
+        label = rules.damage(t).label
+        for goal in ("damage", "crit_hit"):
+            hints = [h for h in rules.next_point_hints(t, goal) if h.gain_pct > 0][:5]
+            if hints:
+                lines.append(f"Что даст +1 очко для атаки «{label}» (цель «{GOALS[goal]}»), лучшие сверху:")
+                lines += [f"  {gd.name(h.key)}: {h.extra}" for h in hints]
+    hp = [h for h in rules.next_point_hints(b, "hp") if h.gain_pct > 0][:3]
+    if hp:
+        lines.append("Что даст +1 очко для здоровья:")
+        lines += [f"  {gd.name(h.key)}: {h.extra}" for h in hp]
     lines += rules_reference(gd)   # last: if the report ever hits MAX_REPORT, the hero's own numbers stay
     return "\n".join(lines)[:MAX_REPORT]
 
