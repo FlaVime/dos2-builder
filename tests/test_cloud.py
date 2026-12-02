@@ -110,3 +110,23 @@ def test_crafted_hero_is_tamed():
     assert b.equipment["main_hand"].min == 0 and b.equipment["main_hand"].bonuses == {}
     assert len(b.notes) <= 2000 and b.owner == ""
     assert callable(b.to_dict)
+
+
+def test_rate_limited_server_says_wait(monkeypatch):
+    class _Busy(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            self.send_response(429)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    srv = HTTPServer(("127.0.0.1", 0), _Busy)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(cloud, "SERVER", f"http://127.0.0.1:{srv.server_port}")
+    try:
+        with pytest.raises(cloud.CodeError, match="Подождите минуту"):
+            cloud.fetch("482917", retries=0)
+    finally:
+        srv.shutdown()

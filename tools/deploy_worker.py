@@ -22,6 +22,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "dos2b-heroes"
 API = "https://api.cloudflare.com/client/v4"
 UA = "DOS2Builder-deploy"
+# per-IP limits (Workers Rate Limiting; period is 10 or 60 s). A player shares a hero or opens a code a few
+# times a minute at most; cloud.fetch asks up to 3 times for a fresh code.
+# namespace_id: any number, unique within the Cloudflare account.
+RATE_LIMITS = [
+    {"type": "ratelimit", "name": "SHARE_LIMIT", "namespace_id": "4801", "simple": {"limit": 5, "period": 60}},
+    {"type": "ratelimit", "name": "LOOKUP_LIMIT", "namespace_id": "4802", "simple": {"limit": 30, "period": 60}},
+]
 
 
 def env(name: str) -> str:
@@ -74,7 +81,7 @@ def main():
     with open(os.path.join(ROOT, "server", "worker.js"), "rb") as f:
         script = f.read()
     meta = {"main_module": "worker.js", "compatibility_date": "2024-11-01",
-            "bindings": [{"type": "kv_namespace", "name": "HEROES", "namespace_id": ns}]}
+            "bindings": [{"type": "kv_namespace", "name": "HEROES", "namespace_id": ns}] + RATE_LIMITS}
     b = uuid.uuid4().hex
     body = (f"--{b}\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n"
             + json.dumps(meta) + "\r\n"

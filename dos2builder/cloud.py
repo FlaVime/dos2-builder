@@ -51,6 +51,8 @@ def _open(req: urllib.request.Request, timeout: float):
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise CodeError("Такого кода нет. Проверьте цифры; код живёт 90 дней.") from e
+        if e.code == 429:   # the server's per-IP limit (server/worker.js)
+            raise CodeError("Слишком много запросов к серверу кодов. Подождите минуту.") from e
         raise CodeError(f"Сервер кодов ответил ошибкой {e.code}") from e
     except (urllib.error.URLError, OSError) as e:
         raise CodeError("Нет связи с сервером кодов. Проверьте интернет.") from e
