@@ -8,7 +8,9 @@ Creates the KV namespace "dos2b-heroes" if missing, uploads the worker with it b
 its workers.dev address, writes that address into dos2builder/cloud.py (SERVER) and checks a round trip.
 Run it again after changing server/worker.js.
 
-The hero advisor (/advise) needs the Worker secret ANTHROPIC_API_KEY. Set it once in the Cloudflare dashboard
+The hero advisor (/advise) answers with a free Workers AI model (ADVISE_AI_MODEL below, any text model from
+https://developers.cloudflare.com/workers-ai/models/ that the account's plan allows). With the Worker secret
+ANTHROPIC_API_KEY it answers with Claude Haiku instead. Set it once in the Cloudflare dashboard
 (Workers -> dos2b-heroes -> Settings -> Variables and Secrets -> Add, type Secret), or set ANTHROPIC_API_KEY
 in the environment and this script uploads it. Redeploys keep the secret (keep_bindings).
 """
@@ -29,10 +31,13 @@ UA = "DOS2Builder-deploy"
 # per-IP limits (Workers Rate Limiting; period is 10 or 60 s). A player shares a hero or opens a code a few
 # times a minute at most; cloud.fetch asks up to 3 times for a fresh code.
 # namespace_id: any number, unique within the Cloudflare account.
+# the free advisor model (Workers AI, 10 000 Neurons a day free); change it here and redeploy
+ADVISE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
 RATE_LIMITS = [
     {"type": "ratelimit", "name": "SHARE_LIMIT", "namespace_id": "4801", "simple": {"limit": 5, "period": 60}},
     {"type": "ratelimit", "name": "LOOKUP_LIMIT", "namespace_id": "4802", "simple": {"limit": 30, "period": 60}},
-    # the advisor costs money per question: a few a minute from one player is plenty
+    # the advisor costs money (or the free daily allowance) per question: a few a minute from one player is plenty
     {"type": "ratelimit", "name": "ADVISE_LIMIT", "namespace_id": "4803", "simple": {"limit": 3, "period": 60}},
 ]
 
@@ -87,7 +92,9 @@ def main():
     with open(os.path.join(ROOT, "server", "worker.js"), "rb") as f:
         script = f.read()
     meta = {"main_module": "worker.js", "compatibility_date": "2024-11-01",
-            "bindings": [{"type": "kv_namespace", "name": "HEROES", "namespace_id": ns}] + RATE_LIMITS,
+            "bindings": [{"type": "kv_namespace", "name": "HEROES", "namespace_id": ns},
+                         {"type": "ai", "name": "AI"},
+                         {"type": "plain_text", "name": "ADVISE_AI_MODEL", "text": ADVISE_AI_MODEL}] + RATE_LIMITS,
             "keep_bindings": ["secret_text"]}   # the API key set in the dashboard survives a redeploy
     b = uuid.uuid4().hex
     body = (f"--{b}\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n"

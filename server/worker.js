@@ -15,15 +15,17 @@
 //   POST /advise        body: {"report": "...", "question": "..."}  ->  {"answer": "..."}
 //
 // The hero advisor (dos2builder/advisor.py). The app sends a text report the calculator wrote about the hero;
-// Claude Haiku explains it. The Anthropic API key is the Worker secret ANTHROPIC_API_KEY and never leaves
-// the server; without it /advise answers 503. ADVISE_LIMIT caps questions per IP, and a KV counter caps them
-// per day for everyone (ADVISE_DAILY), so a script can't spend the API balance. Raw fetch, not the SDK:
+// a model explains it: Claude Haiku when the Worker secret ANTHROPIC_API_KEY is set (it never leaves the
+// server), otherwise a free Workers AI model (the AI binding, ADVISE_AI_MODEL); with neither, 503.
+// ADVISE_LIMIT caps questions per IP, and a KV counter caps them per day for everyone (ADVISE_DAILY),
+// so a script can't spend the API balance or the free allowance. Raw fetch, not the SDK:
 // the Worker is deployed as one file without a bundler (tools/deploy_worker.py).
 
 const TTL_DAYS = 90;
 const MAX_BYTES = 32 * 1024;   // a hero is about 2 KB
 
 const ADVISE_MODEL = "claude-haiku-5-5";
+const ADVISE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it";   // default; tools/deploy_worker.py sets ADVISE_AI_MODEL
 const ADVISE_DAILY = 200;            // questions per UTC day, for everyone together
 const MAX_REPORT = 12000;            // characters; a level 16 hero is about 3500
 const MAX_QUESTION = 500;
@@ -76,25 +78,8 @@ function todayKey() {
   return "advise:" + new Date().toISOString().slice(0, 10);
 }
 
-async function advise(req, env) {
-  if (!env.ANTHROPIC_API_KEY) return json({ error: "advisor is off" }, 503);
-  if (await limited(env.ADVISE_LIMIT, req)) return tooMany();
-  let body;
-  try {
-    body = await req.json();
-  } catch (e) {
-    return json({ error: "bad json" }, 400);
-  }
-  const report = body && typeof body.report === "string" ? body.report.slice(0, MAX_REPORT) : "";
-  const question = body && typeof body.question === "string" ? body.question.trim().slice(0, MAX_QUESTION) : "";
-  if (!report || !question) return json({ error: "report and question are required" }, 400);
-
-  // a shared daily cap: approximate (KV is eventually consistent), the Console spend limit is the hard one
-  const key = todayKey();
-  const used = parseInt((await env.HEROES.get(key)) || "0", 10);
-  if (used >= (parseInt(env.ADVISE_DAILY || "", 10) || ADVISE_DAILY)) return tooMany();
-  await env.HEROES.put(key, String(used + 1), { expirationTtl: 2 * 86400 });
-
+// Claude Haiku: the answer, or a Response with the error
+async function askClaude(env, user) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -107,10 +92,7 @@ async function advise(req, env) {
       max_tokens: 8000,
       output_config: { effort: "medium" },
       system: ADVISE_SYSTEM,
-      messages: [{
-        role: "user",
-        content: `<report>\n${report}\n</report>\n\n<question>${question}</question>`,
-      }],
+      messages: [{ role: "user", content: user }],
     }),
   });
   if (!r.ok) {
@@ -118,11 +100,60 @@ async function advise(req, env) {
     return json({ error: "advisor failed" }, r.status === 429 || r.status === 529 ? 503 : 502);
   }
   const msg = await r.json();
-  console.log("advise", msg.stop_reason, JSON.stringify(msg.usage || {}));
+  console.log("advise claude", msg.stop_reason, JSON.stringify(msg.usage || {}));
   if (msg.stop_reason === "refusal") return json({ error: "refused" }, 502);
-  const answer = (msg.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+  return (msg.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+}
+
+// Workers AI (free daily allowance): an open model from the Cloudflare catalog, ADVISE_AI_MODEL
+async function askWorkersAI(env, user) {
+  const model = env.ADVISE_AI_MODEL || ADVISE_AI_MODEL;
+  let out;
+  try {
+    out = await env.AI.run(model, {
+      messages: [{ role: "system", content: ADVISE_SYSTEM }, { role: "user", content: user }],
+      max_tokens: 2048,
+    });
+  } catch (e) {
+    console.log("workers ai error", model, String(e).slice(0, 500));
+    return json({ error: "advisor failed" }, 502);
+  }
+  // older models answer {response}, newer ones the OpenAI chat shape
+  let text = out && typeof out.response === "string" ? out.response : "";
+  if (!text && out && out.choices && out.choices[0] && out.choices[0].message) {
+    text = out.choices[0].message.content || "";
+  }
+  console.log("advise workers-ai", model, JSON.stringify((out && out.usage) || {}));
+  // reasoning models may put their thinking in <think>...</think>: the player gets only the answer
+  return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+}
+
+async function advise(req, env) {
+  // Claude when the key is set, otherwise the free Workers AI model, otherwise off
+  const provider = env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "workers-ai" : "";
+  if (!provider) return json({ error: "advisor is off" }, 503);
+  if (await limited(env.ADVISE_LIMIT, req)) return tooMany();
+  let body;
+  try {
+    body = await req.json();
+  } catch (e) {
+    return json({ error: "bad json" }, 400);
+  }
+  const report = body && typeof body.report === "string" ? body.report.slice(0, MAX_REPORT) : "";
+  const question = body && typeof body.question === "string" ? body.question.trim().slice(0, MAX_QUESTION) : "";
+  if (!report || !question) return json({ error: "report and question are required" }, 400);
+
+  // a shared daily cap: approximate (KV is eventually consistent); for Claude the Console spend limit is the hard one
+  const key = todayKey();
+  const used = parseInt((await env.HEROES.get(key)) || "0", 10);
+  if (used >= (parseInt(env.ADVISE_DAILY || "", 10) || ADVISE_DAILY)) return tooMany();
+  await env.HEROES.put(key, String(used + 1), { expirationTtl: 2 * 86400 });
+
+  const user = `<report>\n${report}\n</report>\n\n<question>${question}</question>`;
+  const answer = provider === "claude" ? await askClaude(env, user) : await askWorkersAI(env, user);
+  if (answer instanceof Response) return answer;
   if (!answer) return json({ error: "empty answer" }, 502);
-  return json({ answer });
+  return json({ answer, model: provider === "claude" ? ADVISE_MODEL : (env.ADVISE_AI_MODEL || ADVISE_AI_MODEL) });
 }
 
 export default {

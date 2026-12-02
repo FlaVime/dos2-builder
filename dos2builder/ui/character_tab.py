@@ -324,7 +324,7 @@ class CharacterTab(QWidget):
         right.addWidget(abox)
         if advisor.available():
             ask = QPushButton("Спросить советника")
-            ask.setToolTip("Claude объяснит цифры этого героя: почему мало урона, куда вложить очки, "
+            ask.setToolTip("Советник объяснит цифры этого героя: почему мало урона, куда вложить очки, "
                            "что не так в билде")
             ask.setCursor(Qt.PointingHandCursor)
             ask.clicked.connect(self._open_advisor)

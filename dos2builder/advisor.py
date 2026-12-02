@@ -1,4 +1,5 @@
-"""Hero advisor: a question about the hero, answered by Claude through our code server (server/worker.js, /advise).
+"""Hero advisor: a question about the hero, answered by a language model through our code server
+(server/worker.js, /advise: Claude Haiku with an Anthropic key on the server, a free Workers AI model without).
 
 The app does the math. hero_report() writes the hero and everything the calculator knows about it (damage of
 every attack, what one more point gives, point budgets, problems) as plain text, and the model only explains

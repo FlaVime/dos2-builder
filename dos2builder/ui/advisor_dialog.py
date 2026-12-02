@@ -1,4 +1,4 @@
-"""«Советник»: ask about the current hero, Claude answers from the calculator's numbers (dos2builder/advisor.py)."""
+"""«Советник»: ask about the current hero, a language model answers from the calculator's numbers (advisor.py)."""
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
@@ -56,7 +56,8 @@ class AdvisorDialog(QDialog):
         self.answer.setPlaceholderText("Ответ появится здесь. Числа советник берёт из расчётов программы.")
         p.addWidget(self.answer, 1)
 
-        note = QLabel("Данные героя и вопрос уходят на сервер DOS2 Builder и в Claude (Anthropic). "
+        note = QLabel("Данные героя и вопрос уходят на сервер DOS2 Builder и в языковую модель "
+                      "(Claude от Anthropic или открытую модель Cloudflare). "
                       "Советник может ошибаться: проверяйте его советы в программе.")
         note.setObjectName("muted")
         note.setWordWrap(True)
