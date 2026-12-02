@@ -65,6 +65,9 @@ try:
         errors.append("a hero code made by the app did not open in the app")
     else:
         w._add_shared(friend)
+    from dos2builder.ui.advisor_dialog import AdvisorDialog
+    AdvisorDialog(w.rules, hero, w).show()   # opens without the network; asking is tested in test_advisor
+    app.processEvents()
     if len(w.heroes) != 2:
         errors.append(f"expected 2 heroes, the window has {len(w.heroes)}")
 

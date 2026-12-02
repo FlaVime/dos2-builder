@@ -4,7 +4,7 @@ from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from .. import bridge
+from .. import advisor, bridge
 from ..calc import GOALS, Rules, effect_text
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
@@ -322,6 +322,13 @@ class CharacterTab(QWidget):
         self.weapon_lbl.linkActivated.connect(lambda _l: self.go_equipment.emit())
         av.addWidget(self.weapon_lbl)
         right.addWidget(abox)
+        if advisor.available():
+            ask = QPushButton("Спросить советника")
+            ask.setToolTip("Claude объяснит цифры этого героя: почему мало урона, куда вложить очки, "
+                           "что не так в билде")
+            ask.setCursor(Qt.PointingHandCursor)
+            ask.clicked.connect(self._open_advisor)
+            right.addWidget(ask)
 
         hv = QVBoxLayout(self.hints_box)
         hv.setSpacing(0)
@@ -492,6 +499,12 @@ class CharacterTab(QWidget):
         hidden = sum(1 for r in self.attack_rows if not r.isVisibleTo(self))
         self.more_attacks.setVisible(len(self.attack_rows) > self.SHOWN)
         self.more_attacks.setText("Свернуть" if self._all_attacks else f"Показать все ({hidden} ещё)")
+
+    def _open_advisor(self):
+        from .advisor_dialog import AdvisorDialog
+        b = self._get()
+        if b:
+            AdvisorDialog(self.rules, b, self.window()).show()
 
     def _goal_changed(self, _i):
         if self._updating:

@@ -7,6 +7,10 @@
 Creates the KV namespace "dos2b-heroes" if missing, uploads the worker with it bound as HEROES, turns on
 its workers.dev address, writes that address into dos2builder/cloud.py (SERVER) and checks a round trip.
 Run it again after changing server/worker.js.
+
+The hero advisor (/advise) needs the Worker secret ANTHROPIC_API_KEY. Set it once in the Cloudflare dashboard
+(Workers -> dos2b-heroes -> Settings -> Variables and Secrets -> Add, type Secret), or set ANTHROPIC_API_KEY
+in the environment and this script uploads it. Redeploys keep the secret (keep_bindings).
 """
 from __future__ import annotations
 
@@ -28,10 +32,12 @@ UA = "DOS2Builder-deploy"
 RATE_LIMITS = [
     {"type": "ratelimit", "name": "SHARE_LIMIT", "namespace_id": "4801", "simple": {"limit": 5, "period": 60}},
     {"type": "ratelimit", "name": "LOOKUP_LIMIT", "namespace_id": "4802", "simple": {"limit": 30, "period": 60}},
+    # the advisor costs money per question: a few a minute from one player is plenty
+    {"type": "ratelimit", "name": "ADVISE_LIMIT", "namespace_id": "4803", "simple": {"limit": 3, "period": 60}},
 ]
 
 
-def env(name: str) -> str:
+def env(name: str, required: bool = True) -> str:
     v = os.environ.get(name, "").strip()
     if not v and sys.platform == "win32":   # set with setx after this terminal started
         import winreg
@@ -40,7 +46,7 @@ def env(name: str) -> str:
                 v = str(winreg.QueryValueEx(k, name)[0]).strip()
         except OSError:
             pass
-    if not v:
+    if not v and required:
         raise SystemExit(f"{name} is not set (setx {name} ...)")
     return v
 
@@ -81,7 +87,8 @@ def main():
     with open(os.path.join(ROOT, "server", "worker.js"), "rb") as f:
         script = f.read()
     meta = {"main_module": "worker.js", "compatibility_date": "2024-11-01",
-            "bindings": [{"type": "kv_namespace", "name": "HEROES", "namespace_id": ns}] + RATE_LIMITS}
+            "bindings": [{"type": "kv_namespace", "name": "HEROES", "namespace_id": ns}] + RATE_LIMITS,
+            "keep_bindings": ["secret_text"]}   # the API key set in the dashboard survives a redeploy
     b = uuid.uuid4().hex
     body = (f"--{b}\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n"
             + json.dumps(meta) + "\r\n"
@@ -89,6 +96,11 @@ def main():
             "Content-Type: application/javascript+module\r\n\r\n").encode() + script + f"\r\n--{b}--\r\n".encode()
     call("PUT", f"{base}/workers/scripts/{NAME}", token, body, f"multipart/form-data; boundary={b}")
     print("worker uploaded")
+    key = env("ANTHROPIC_API_KEY", required=False)
+    if key:
+        call("PUT", f"{base}/workers/scripts/{NAME}/secrets", token,
+             json.dumps({"name": "ANTHROPIC_API_KEY", "text": key, "type": "secret_text"}).encode())
+        print("advisor key uploaded")
     call("POST", f"{base}/workers/scripts/{NAME}/subdomain", token, json.dumps({"enabled": True}).encode())
     url = f"https://{NAME}.{sub['subdomain']}.workers.dev"
     print("address:", url)
