@@ -132,7 +132,7 @@ async function readSSE(stream, onData) {
 }
 
 // Claude Haiku, streamed: onText(piece) for the answer text; throws on an API error or a refusal
-async function streamClaude(env, user, thinking, onText) {
+async function streamClaude(env, system, msgs, thinking, onText) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -145,8 +145,8 @@ async function streamClaude(env, user, thinking, onText) {
       max_tokens: 8000,
       output_config: { effort: thinking ? "medium" : "low" },   // Haiku always thinks; effort sets how much
       stream: true,
-      system: ADVISE_SYSTEM,
-      messages: [{ role: "user", content: user }],
+      system,
+      messages: msgs,
     }),
   });
   if (!r.ok) {
@@ -165,9 +165,9 @@ async function streamClaude(env, user, thinking, onText) {
 }
 
 // Workers AI (free daily allowance), streamed; older models send {response}, newer ones OpenAI deltas
-async function streamWorkersAI(env, user, model, thinking, onText) {
+async function streamWorkersAI(env, system, msgs, model, thinking, onText) {
   const stream = await env.AI.run(model, {
-    messages: [{ role: "system", content: ADVISE_SYSTEM }, { role: "user", content: user }],
+    messages: [{ role: "system", content: system }].concat(msgs),
     max_tokens: thinking ? 4000 : 1500,
     max_completion_tokens: thinking ? 4000 : 1500,   // thinking needs room left for the answer
     // reasoning models (gemma 4, glm 4.7) think first by default. The player picks: the quick mode answers at
@@ -207,8 +207,17 @@ async function advise(req, env, ctx) {
   if (!report || !question) return json({ error: "report and question are required" }, 400);
   const model = claude ? ADVISE_MODEL : (env.ADVISE_AI_MODEL || ADVISE_AI_MODEL);
   const thinking = !!(body && body.thinking === true);   // the «мудрец» mode in the app
+  // few-shot: hand-picked liked answers (tools/advisor_dataset.py fewshot), shown before the real question
+  const shotsRaw = (await env.HEROES.get("fewshot")) || "";
+  let shots = [];
+  try {
+    shots = shotsRaw ? JSON.parse(shotsRaw) : [];
+  } catch (e) {
+    shots = [];
+  }
+  if (!Array.isArray(shots)) shots = [];
   const id = await sha256(PROMPT_VERSION + "\n" + model + "\n" + (thinking ? "think" : "quick") + "\n" +
-                          report + "\n" + question);
+                          shotsRaw + "\n" + report + "\n" + question);
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
@@ -232,7 +241,15 @@ async function advise(req, env, ctx) {
   if (used >= (parseInt(env.ADVISE_DAILY || "", 10) || ADVISE_DAILY)) return tooMany();
   await env.HEROES.put(key, String(used + 1), { expirationTtl: 2 * 86400 });
 
-  const user = `<report>\n${report}\n</report>\n\n<question>${question}</question>`;
+  // the examples go into the system prompt as question -> answer pairs, without their heroes' reports:
+  // they show tone and shape, and a whole report per example would multiply the cost of every question
+  const examples = shots.slice(0, 5).filter(s => s && typeof s.question === "string" && typeof s.answer === "string")
+    .map(s => `Вопрос: ${s.question.slice(0, MAX_QUESTION)}\nОтвет: ${s.answer.slice(0, 1500)}`);
+  const system = examples.length
+    ? ADVISE_SYSTEM + "\n\nПримеры хороших ответов другим героям (числа в них про тех героев, бери только подачу):\n\n" +
+      examples.join("\n\n")
+    : ADVISE_SYSTEM;
+  const msgs = [{ role: "user", content: `<report>\n${report}\n</report>\n\n<question>${question}</question>` }];
   const work = (async () => {
     let answer = "";
     const onText = piece => {
@@ -240,8 +257,8 @@ async function advise(req, env, ctx) {
       send({ t: piece });
     };
     try {
-      if (claude) await streamClaude(env, user, thinking, onText);
-      else await streamWorkersAI(env, user, model, thinking, onText);
+      if (claude) await streamClaude(env, system, msgs, thinking, onText);
+      else await streamWorkersAI(env, system, msgs, model, thinking, onText);
       answer = answer.trim();
       if (!answer) {
         await send({ error: "empty answer" });
