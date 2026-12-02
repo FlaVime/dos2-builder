@@ -169,6 +169,7 @@ class Answer:
     id: str          # for vote(); "" if the server gave none
     model: str       # the model that answered
     cached: bool     # the same question about the same hero was answered before
+    thinking: bool = False   # answered in the «мудрец» mode
 
 
 def _http_error(e: urllib.error.HTTPError) -> AdvisorError:
@@ -179,7 +180,7 @@ def _http_error(e: urllib.error.HTTPError) -> AdvisorError:
     return AdvisorError(f"Советник ответил ошибкой {e.code}")
 
 
-def ask(rules: Rules, b: Build, question: str, on_text=None, timeout: float = 120) -> Answer:
+def ask(rules: Rules, b: Build, question: str, on_text=None, thinking: bool = False, timeout: float = 120) -> Answer:
     """Ask the advisor. The answer streams in: on_text(text so far) after every piece (from this thread).
     Raises AdvisorError with a message for the player."""
     question = (question or "").strip()[:MAX_QUESTION]
@@ -187,7 +188,9 @@ def ask(rules: Rules, b: Build, question: str, on_text=None, timeout: float = 12
         raise AdvisorError("Напишите вопрос")
     if not available():
         raise AdvisorError("Сервер не настроен")
-    body = json.dumps({"report": hero_report(rules, b), "question": question}, ensure_ascii=False).encode("utf-8")
+    # thinking: the «мудрец» mode, the model thinks before it answers (slower)
+    body = json.dumps({"report": hero_report(rules, b), "question": question, "thinking": bool(thinking)},
+                      ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(cloud.SERVER + "/advise", data=body, method="POST",
                                  headers={"User-Agent": cloud.UA, "Content-Type": "application/json"})
     text, end = "", None
@@ -215,7 +218,8 @@ def ask(rules: Rules, b: Build, question: str, on_text=None, timeout: float = 12
         if end and end.get("error") == "refused":
             raise AdvisorError("Советник не стал отвечать на этот вопрос. Спросите иначе.")
         raise AdvisorError("Советник не смог ответить. Попробуйте ещё раз.")
-    return Answer(text.strip(), str(end.get("id") or ""), str(end.get("model") or ""), bool(end.get("cached")))
+    return Answer(text.strip(), str(end.get("id") or ""), str(end.get("model") or ""), bool(end.get("cached")),
+                  bool(end.get("thinking")))
 
 
 def vote(answer_id: str, up: bool, source: str = "player", timeout: float = 15) -> None:

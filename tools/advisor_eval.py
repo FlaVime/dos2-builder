@@ -1,6 +1,6 @@
 """Ask the live advisor a fixed set of questions about every saved hero, to judge a model or a prompt change.
 
-    python tools/advisor_eval.py run answers.json [--per-hero N]
+    python tools/advisor_eval.py run answers.json [--per-hero N] [--thinking]
     python tools/advisor_eval.py vote answers.json
 
 `run` asks each hero (Documents\\DOS2 Builder\\heroes) the questions below, one every 21 s (the server allows
@@ -31,16 +31,16 @@ QUESTIONS = advisor.PRESETS + [
 PAUSE = 21
 
 
-def run(path: str, per_hero: int) -> None:
+def run(path: str, per_hero: int, thinking: bool = False) -> None:
     rules = Rules()
     heroes = ProfileStore().load_all()
     out = []
     for h in heroes:
         for q in QUESTIONS[:per_hero]:
             t = time.time()
-            entry = {"hero": h.name, "level": h.level, "question": q}
+            entry = {"hero": h.name, "level": h.level, "question": q, "thinking": thinking}
             try:
-                a = advisor.ask(rules, h, q)
+                a = advisor.ask(rules, h, q, thinking=thinking)
                 entry.update(answer=a.text, model=a.model, id=a.id, cached=a.cached, seconds=round(time.time() - t, 1))
             except advisor.AdvisorError as e:
                 entry.update(error=str(e), seconds=round(time.time() - t, 1))
@@ -71,6 +71,6 @@ if __name__ == "__main__":
         raise SystemExit(__doc__)
     if sys.argv[1] == "run":
         n = int(sys.argv[sys.argv.index("--per-hero") + 1]) if "--per-hero" in sys.argv else len(QUESTIONS)
-        run(sys.argv[2], n)
+        run(sys.argv[2], n, "--thinking" in sys.argv)
     else:
         vote(sys.argv[2])

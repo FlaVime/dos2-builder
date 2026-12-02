@@ -12,7 +12,7 @@
 // (each new hero is 2 writes) or walking through all 900 000 codes. Counters are per Cloudflare location
 // and approximate, which is fine for this. Without the bindings (an old deploy) nothing is limited.
 //
-//   POST /advise        body: {"report": "...", "question": "..."}  ->  the answer as NDJSON lines (below)
+//   POST /advise        body: {"report": "...", "question": "...", "thinking": false}  ->  NDJSON lines (below)
 //   POST /feedback      body: {"id": "...", "vote": "up" | "down"}  ->  {"ok": true}
 //
 // The hero advisor (dos2builder/advisor.py). The app sends a text report the calculator wrote about the hero;
@@ -132,7 +132,7 @@ async function readSSE(stream, onData) {
 }
 
 // Claude Haiku, streamed: onText(piece) for the answer text; throws on an API error or a refusal
-async function streamClaude(env, user, onText) {
+async function streamClaude(env, user, thinking, onText) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -143,7 +143,7 @@ async function streamClaude(env, user, onText) {
     body: JSON.stringify({
       model: ADVISE_MODEL,
       max_tokens: 8000,
-      output_config: { effort: "medium" },
+      output_config: { effort: thinking ? "medium" : "low" },   // Haiku always thinks; effort sets how much
       stream: true,
       system: ADVISE_SYSTEM,
       messages: [{ role: "user", content: user }],
@@ -165,14 +165,14 @@ async function streamClaude(env, user, onText) {
 }
 
 // Workers AI (free daily allowance), streamed; older models send {response}, newer ones OpenAI deltas
-async function streamWorkersAI(env, user, model, onText) {
+async function streamWorkersAI(env, user, model, thinking, onText) {
   const stream = await env.AI.run(model, {
     messages: [{ role: "system", content: ADVISE_SYSTEM }, { role: "user", content: user }],
-    max_tokens: 1500,
-    max_completion_tokens: 1500,
-    // reasoning models (gemma 4, glm 4.7) think first by default and can spend the whole budget on it;
-    // the app already did the math, so the model only has to explain: no thinking, a fast answer
-    chat_template_kwargs: { enable_thinking: false },
+    max_tokens: thinking ? 4000 : 1500,
+    max_completion_tokens: thinking ? 4000 : 1500,   // thinking needs room left for the answer
+    // reasoning models (gemma 4, glm 4.7) think first by default. The player picks: the quick mode answers at
+    // once (the app already did the math), the wise mode thinks first: slower, about twice the Neurons
+    chat_template_kwargs: { enable_thinking: thinking },
     stream: true,
   });
   let full = "", shown = 0, events = 0;
@@ -206,7 +206,9 @@ async function advise(req, env, ctx) {
   const question = body && typeof body.question === "string" ? body.question.trim().slice(0, MAX_QUESTION) : "";
   if (!report || !question) return json({ error: "report and question are required" }, 400);
   const model = claude ? ADVISE_MODEL : (env.ADVISE_AI_MODEL || ADVISE_AI_MODEL);
-  const id = await sha256(PROMPT_VERSION + "\n" + model + "\n" + report + "\n" + question);
+  const thinking = !!(body && body.thinking === true);   // the «мудрец» mode in the app
+  const id = await sha256(PROMPT_VERSION + "\n" + model + "\n" + (thinking ? "think" : "quick") + "\n" +
+                          report + "\n" + question);
 
   const { readable, writable } = new TransformStream();
   const out = writable.getWriter();
@@ -217,7 +219,7 @@ async function advise(req, env, ctx) {
   if (cached && cached.answer) {
     const task = (async () => {
       await send({ t: cached.answer });
-      await send({ done: true, id, model, cached: true });
+      await send({ done: true, id, model, thinking, cached: true });
       await out.close();
     })();
     if (ctx) ctx.waitUntil(task);
@@ -238,15 +240,15 @@ async function advise(req, env, ctx) {
       send({ t: piece });
     };
     try {
-      if (claude) await streamClaude(env, user, onText);
-      else await streamWorkersAI(env, user, model, onText);
+      if (claude) await streamClaude(env, user, thinking, onText);
+      else await streamWorkersAI(env, user, model, thinking, onText);
       answer = answer.trim();
       if (!answer) {
         await send({ error: "empty answer" });
       } else {
-        await env.HEROES.put("ans:" + id, JSON.stringify({ model, report, question, answer, t: Date.now() }),
+        await env.HEROES.put("ans:" + id, JSON.stringify({ model, thinking, report, question, answer, t: Date.now() }),
                              { expirationTtl: CACHE_DAYS * 86400 });
-        await send({ done: true, id, model, cached: false });
+        await send({ done: true, id, model, thinking, cached: false });
       }
     } catch (e) {
       console.log("advise failed", model, String(e).slice(0, 300));

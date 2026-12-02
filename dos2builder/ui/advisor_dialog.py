@@ -5,9 +5,10 @@ keeps with the question to compare models and improve the advisor.
 """
 from __future__ import annotations
 
+import random
 import threading
 
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt, Signal, Slot
+from PySide6.QtCore import QObject, QPointF, QRectF, QSettings, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QTextBrowser,
                                QVBoxLayout)
@@ -16,13 +17,30 @@ from shiboken6 import isValid
 from .. import advisor
 from ..calc import Rules
 from ..model import Build
-from . import ornate
-from .emblems import VoteMedal
+from . import ornate, theme
+from .emblems import Switch, VoteMedal
 from .squirrel import SquirrelKnight
 
 INK = "#3b2712"          # as on the update herald's scroll
 KNIGHT = 104
 VOTE_ASK = "Оцени ответ Белки:"
+
+# the two modes: «Торопыга» answers at once, «Мудрец» thinks first (slower, often sharper).
+# What the knight says when you switch, and while she works on the answer.
+QUICK_QUIPS = [
+    "Ладно, без раздумий. Спрашивай.",
+    "Отвечаю с ходу. Если что, я не виновата.",
+    "Мозги на привале. Работаю на рефлексах.",
+    "Быстро так быстро. Орех в зубы, погнали.",
+]
+WISE_QUIPS = [
+    "Хорошо, подумаю как следует. Дай минутку.",
+    "Включаю голову. Будет дольше.",
+    "Сейчас подумаю. Не торопи белку.",
+    "Ушла думать. Вернусь с ответом.",
+]
+QUICK_WAIT = "*Бегу…*"
+WISE_WAIT = "*Думаю…*"
 GREETING = ("Я Белка‑рыцарь. Спроси меня о герое: почему мало урона, куда вложить очки, что не так в билде. "
             "Числа беру из расчётов программы.")
 
@@ -136,6 +154,7 @@ class AdvisorDialog(QDialog):
         super().__init__(parent)
         self.rules, self.build = rules, build.copy()   # a snapshot: edits while waiting don't mix in
         self.answer_id = ""
+        self.settings = QSettings("DOS2 Builder", "DOS2 Builder")   # remembers the mode, as hud.py does
         self.setWindowTitle(f"Советник: {build.name}")
         self.resize(700, 600)
         v = QVBoxLayout(self)
@@ -184,6 +203,25 @@ class AdvisorDialog(QDialog):
         row.addWidget(self.clear)
         p.addLayout(row)
 
+        mode = QHBoxLayout()
+        mode.setSpacing(8)
+        mode.addStretch()
+        self.quick_lbl = QLabel("Торопыга")
+        self.wise_lbl = QLabel("Мудрец")
+        self.mode = Switch()
+        self.mode.setToolTip("Торопыга отвечает сразу. Мудрец сначала думает: дольше, зато вдумчивее.")
+        self.mode.setChecked(bool(self.settings.value("advisor/wise", False, type=bool)))
+        self.mode.toggled.connect(self._mode_changed)
+        for lbl, wise in ((self.quick_lbl, False), (self.wise_lbl, True)):
+            lbl.setCursor(Qt.PointingHandCursor)
+            lbl.mousePressEvent = lambda _e, w=wise: self.mode.setChecked(w) if self.mode.isChecked() != w \
+                else None
+        mode.addWidget(self.quick_lbl)
+        mode.addWidget(self.mode)
+        mode.addWidget(self.wise_lbl)
+        p.addLayout(mode)
+        self._paint_mode()
+
         talk = QHBoxLayout()
         talk.setSpacing(4)
         knight_col = QVBoxLayout()
@@ -222,8 +260,23 @@ class AdvisorDialog(QDialog):
 
     # ---- asking ----------------------------------------------------------------------------------
     def _busy(self, on: bool):
-        for w in self.preset_buttons + [self.shuffle, self.send, self.clear, self.question]:
+        for w in self.preset_buttons + [self.shuffle, self.send, self.clear, self.question, self.mode]:
             w.setEnabled(not on)
+
+    def _paint_mode(self):
+        """The chosen mode's caption in gold, the other one muted."""
+        wise = self.mode.isChecked()
+        for lbl, on in ((self.quick_lbl, not wise), (self.wise_lbl, wise)):
+            lbl.setStyleSheet(f"color: {theme.GOLD_HI if on else theme.MUTED}; font-weight: {700 if on else 400};")
+
+    def _mode_changed(self, wise: bool):
+        self.settings.setValue("advisor/wise", wise)
+        self._paint_mode()
+        self.answer_id = ""
+        self.model_lbl.setText("")
+        self._show_votes(False)
+        self.answer.setMarkdown(random.choice(WISE_QUIPS if wise else QUICK_QUIPS))
+        self.knight.anim.setCurrentTime(0)   # a hop: she heard you
 
     def _deal(self):
         for b, q in zip(self.preset_buttons, advisor.suggestions(self.rules, self.build, len(self.preset_buttons))):
@@ -261,7 +314,8 @@ class AdvisorDialog(QDialog):
             self._busy(False)
             self.answer.setMarkdown(head + advisor.EASTER_ANSWER)
             return
-        self.answer.setMarkdown(head + "*Белка‑рыцарь листает книгу правил…*")
+        wise = self.mode.isChecked()
+        self.answer.setMarkdown(head + (WISE_WAIT if wise else QUICK_WAIT))
         self.knight.anim.setDuration(900)   # quick hops while she thinks
         rules, build = self.rules, self.build
 
@@ -270,7 +324,7 @@ class AdvisorDialog(QDialog):
                 self.answer.setMarkdown(head + text)
 
         _Stream(on_text, lambda ans, err: self._done(head, ans, err)).run(
-            lambda emit: advisor.ask(rules, build, question, on_text=emit))
+            lambda emit: advisor.ask(rules, build, question, on_text=emit, thinking=wise))
 
     def _done(self, head: str, ans, err: str):
         if not isValid(self):   # the dialog was closed while waiting
@@ -283,7 +337,9 @@ class AdvisorDialog(QDialog):
         self.answer.setMarkdown(head + ans.text)
         self.answer_id = ans.id
         name = _model_name(ans.model)
-        self.model_lbl.setText(f"Белке подсказывает {name}" + (" · из кэша" if ans.cached else "") if name else "")
+        mode = " · мудрец" if ans.thinking else " · торопыга"
+        self.model_lbl.setText(f"Белке подсказывает {name}{mode}" + (" · из кэша" if ans.cached else "")
+                               if name else "")
         self._show_votes(bool(ans.id))
 
     # ---- 👍 / 👎 ----------------------------------------------------------------------------------

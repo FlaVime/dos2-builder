@@ -80,6 +80,10 @@ def test_answer_streams_in(server):
     assert (ans.text, ans.id, ans.cached) == ("Поднимите Военное дело.", ID, False)
     assert ans.model.endswith("gemma-4-26b-a4b-it")
     assert server.seen["path"] == "/advise" and server.seen["question"] == "Куда вложить очки?"
+    assert server.seen["thinking"] is False
+    server.lines[-1]["thinking"] = True
+    assert advisor.ask(RULES, hero(), "Куда вложить очки?", thinking=True).thinking
+    assert server.seen["thinking"] is True
     assert "растёт от" in server.seen["report"]
 
 
