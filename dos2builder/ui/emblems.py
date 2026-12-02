@@ -243,3 +243,69 @@ class Tiles(QWidget):
         self.box.setDirection(QBoxLayout.TopToBottom if on else QBoxLayout.LeftToRight)
         for t in self.tiles:
             t.set_compact(on)
+
+
+# ---------- answer votes: bronze medallions with a check or a cross ------------------------------
+class VoteMedal(QAbstractButton):
+    """👍 / 👎 in the app's style: a round bronze medallion with gold line art, a check («полезно») or a cross
+    («неверно»). The chosen one fills with green or red; once voted, the other one dims."""
+
+    def __init__(self, good: bool, size: int = 34, parent=None):
+        super().__init__(parent)
+        self.good = good
+        self.chosen = False
+        self.setFixedSize(size, size)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("Полезный ответ" if good else "Неверный или бесполезный ответ")
+
+    def set_chosen(self, on: bool):
+        self.chosen = on
+        self.update()
+
+    def enterEvent(self, e):
+        self.update()
+
+    def leaveEvent(self, e):
+        self.update()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        s = self.width()
+        c = QPointF(s / 2, s / 2)
+        r = s / 2 - 1.5
+        hover = self.underMouse() and self.isEnabled()
+        dim = not self.isEnabled() and not self.chosen
+        if dim:
+            p.setOpacity(0.35)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(0, 0, 0, 90))   # drop shadow
+        p.drawEllipse(c + QPointF(0.8, 1.3), r, r)
+        g = QRadialGradient(QPointF(c.x() - r * 0.35, c.y() - r * 0.45), r * 1.6)
+        if self.chosen:
+            hi, lo = (QColor(theme.OK), QColor(34, 64, 24)) if self.good else (QColor(theme.BAD), QColor(92, 20, 14))
+            g.setColorAt(0, hi.lighter(115))
+            g.setColorAt(0.55, hi.darker(160))
+            g.setColorAt(1, lo)
+        else:
+            g.setColorAt(0, QColor("#6a5234" if hover else "#4e3c27"))
+            g.setColorAt(1, QColor("#1c150e"))
+        p.setBrush(g)
+        p.setPen(QPen(QColor(theme.GOLD_HI if (hover or self.chosen) else theme.BORDER), 1.2))
+        p.drawEllipse(c, r, r)
+        p.setPen(QPen(QColor(140, 109, 64, 110), 1))   # inner rim
+        p.setBrush(Qt.NoBrush)
+        p.drawEllipse(c, r - 3, r - 3)
+        u = r * 0.42
+        ink = QColor("#fff4d6") if self.chosen else QColor(theme.GOLD_HI if hover else theme.GOLD)
+        p.setPen(QPen(ink, max(1.6, s * 0.075), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        x, y = c.x(), c.y()
+        if self.good:
+            path = QPainterPath(QPointF(x - u, y + u * 0.05))
+            path.lineTo(QPointF(x - u * 0.25, y + u * 0.8))
+            path.lineTo(QPointF(x + u * 1.0, y - u * 0.75))
+            p.drawPath(path)
+        else:
+            p.drawLine(QPointF(x - u * 0.75, y - u * 0.75), QPointF(x + u * 0.75, y + u * 0.75))
+            p.drawLine(QPointF(x + u * 0.75, y - u * 0.75), QPointF(x - u * 0.75, y + u * 0.75))
+        p.end()

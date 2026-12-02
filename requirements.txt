@@ -3,3 +3,4 @@ lz4>=4.3
 Pillow>=10
 pytest>=8
 luaparser>=4.2   # tests only: the mod's Lua syntax
+esprima>=4.0     # tests only: server/worker.js syntax

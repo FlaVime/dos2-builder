@@ -11,3 +11,5 @@ data/assets/
 data/easter/
 # LSLib ExportTool (Norbyte), packs the bridge mod: tools/build_mod.py
 tools/lslib/
+# Unsloth writes compiled kernels where training runs (tools/train/train_lora.py)
+unsloth_compiled_cache/

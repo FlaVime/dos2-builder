@@ -4,51 +4,14 @@ from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QToolButton, QVBoxLayout, QWidget)
 
-from .. import bridge
+from .. import advisor, bridge
 from ..calc import GOALS, Rules, effect_text
 from ..gamedata import ATTRIBUTES, CIVIL, DEFENCE_ABILITIES, SCHOOLS, WEAPON_ABILITIES
 from ..model import Build
+from ..rules_text import ABILITY_TIPS, ATTR_TIPS
 from . import anim, icons, ornate, skill_text, theme
 from .damage_view import DAMAGE_COLORS, BudgetBar, DamageCard
 from .widgets import InfoDot, PointRow
-
-ATTR_TIPS = {
-    "strength": "Каждое очко выше 10 даёт +5% урона мечами, топорами, булавами и молотами, "
-                "а также навыкам Военного дела и Превращения.",
-    "finesse": "Каждое очко выше 10 даёт +5% урона кинжалами, копьями, луками и арбалетами, "
-               "а также навыкам Охоты и Искусства убийства.",
-    "intelligence": "Каждое очко выше 10 даёт +5% урона посохами, жезлами и заклинаниями стихий.",
-    "constitution": "Каждое очко выше 10 даёт +7% к здоровью.",
-    "memory": "Каждое очко выше 10 даёт ещё одну ячейку памяти для навыков.",
-    "wits": "Каждое очко выше 10 даёт +1% к шансу крита и +1 к инициативе.",
-}
-ABILITY_TIPS = {
-    "warfare": "За очко весь физический урон становится больше на 5%.",
-    "huntsman": "За очко +5% к урону с возвышенности.",
-    "scoundrel": "За очко +5% к критическому урону и чуть выше скорость.",
-    "pyrokinetic": "За очко весь урон огнём становится больше на 5%.",
-    "hydrosophist": "За очко +5% урона водой, лечения и восстановления магической брони.",
-    "aerotheurge": "За очко весь урон воздухом становится больше на 5%.",
-    "geomancer": "За очко +5% урона землёй и ядом и восстановления физической брони.",
-    "necromancer": "За очко герой лечится на 10% урона, нанесённого по здоровью врага.",
-    "summoning": "За очко призванные существа получают +10% ко всем характеристикам.",
-    "polymorph": "За очко даёт одно свободное очко атрибутов.",
-    "single_handed": "За очко +5% урона и +5% точности, если во второй руке щит или ничего.",
-    "two_handed": "За очко +5% урона и +5% к критическому урону с двуручным оружием, посохом или копьём.",
-    "ranged": "За очко +5% урона и +1% к шансу крита с луком или арбалетом.",
-    "dual_wielding": "За очко +5% урона и +1% уклонения с двумя оружиями.",
-    "leadership": "Союзники рядом получают +2% уклонения и +3% к сопротивлениям за очко. На самого героя не действует.",
-    "perseverance": "Восстанавливает броню, когда герой приходит в себя после оглушения или падения.",
-    "retribution": "За очко герой отражает 5% полученного урона обратно.",
-    "bartering": "Цены у торговцев лучше.",
-    "lucky_charm": "В сундуках и на телах чаще попадается добыча.",
-    "persuasion": "Легче уговорить собеседника в диалоге.",
-    "loremaster": "Опознаёт предметы и показывает сведения о врагах.",
-    "telekinesis": "Двигает тяжёлые предметы на расстоянии.",
-    "sneaking": "Помогает двигаться незаметно.",
-    "thievery": "Кражи из карманов и взлом замков.",
-}
-
 
 def pct(v: float) -> str:
     return f"{v * 100:+.0f}%"
@@ -322,6 +285,13 @@ class CharacterTab(QWidget):
         self.weapon_lbl.linkActivated.connect(lambda _l: self.go_equipment.emit())
         av.addWidget(self.weapon_lbl)
         right.addWidget(abox)
+        if advisor.available():
+            ask = QPushButton("Спросить советника")
+            ask.setToolTip("Советник объяснит цифры этого героя: почему мало урона, куда вложить очки, "
+                           "что не так в билде")
+            ask.setCursor(Qt.PointingHandCursor)
+            ask.clicked.connect(self._open_advisor)
+            right.addWidget(ask)
 
         hv = QVBoxLayout(self.hints_box)
         hv.setSpacing(0)
@@ -492,6 +462,12 @@ class CharacterTab(QWidget):
         hidden = sum(1 for r in self.attack_rows if not r.isVisibleTo(self))
         self.more_attacks.setVisible(len(self.attack_rows) > self.SHOWN)
         self.more_attacks.setText("Свернуть" if self._all_attacks else f"Показать все ({hidden} ещё)")
+
+    def _open_advisor(self):
+        from .advisor_dialog import AdvisorDialog
+        b = self._get()
+        if b:
+            AdvisorDialog(self.rules, b, self.window()).show()
 
     def _goal_changed(self, _i):
         if self._updating:
