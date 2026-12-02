@@ -169,10 +169,15 @@ async function streamWorkersAI(env, user, model, onText) {
   const stream = await env.AI.run(model, {
     messages: [{ role: "system", content: ADVISE_SYSTEM }, { role: "user", content: user }],
     max_tokens: 1500,
+    max_completion_tokens: 1500,
+    // reasoning models (gemma 4, glm 4.7) think first by default and can spend the whole budget on it;
+    // the app already did the math, so the model only has to explain: no thinking, a fast answer
+    chat_template_kwargs: { enable_thinking: false },
     stream: true,
   });
-  let full = "", shown = 0;
+  let full = "", shown = 0, events = 0;
   await readSSE(stream, ev => {
+    if (events++ < 2) console.log("workers-ai event", model, JSON.stringify(ev).slice(0, 300));
     let piece = typeof ev.response === "string" ? ev.response : "";
     if (!piece && ev.choices && ev.choices[0] && ev.choices[0].delta) piece = ev.choices[0].delta.content || "";
     if (ev.usage) console.log("advise workers-ai usage", model, JSON.stringify(ev.usage));
