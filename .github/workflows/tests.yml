@@ -1,10 +1,11 @@
-# Runs the test suite on every push and pull request.
+# Runs the test suite on every push and pull request, or by hand: Actions tab, "Run workflow".
 # tools/release.py checks this run before it publishes an update.
 name: tests
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   pytest:
