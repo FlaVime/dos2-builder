@@ -102,3 +102,7 @@ tests/            pytest suite for the rules
 
 - [Larian Studios](https://larian.com/) for Divinity: Original Sin 2. This is an unofficial fan tool.
 - [Norbyte](https://github.com/Norbyte) for LSLib and the Script Extender, which documented the file formats and damage formulas.
+
+## License
+
+The code is under the [MIT License](LICENSE). Game data, icons and art extracted from Divinity: Original Sin 2 belong to Larian Studios and are not covered by it.
