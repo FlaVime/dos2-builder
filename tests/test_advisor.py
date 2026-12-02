@@ -138,3 +138,15 @@ def test_easter_question_is_answered_without_the_server(server):
     assert all(not advisor.is_easter_question(q) for q in advisor.POOL)   # hidden: never offered
     assert "↑ ↑ ↓ ↓ ← → ← → B A" in advisor.EASTER_ANSWER
     assert "портрет" not in advisor.EASTER_ANSWER and "easter" not in advisor.EASTER_ANSWER
+
+
+def test_report_explains_talents():
+    b = hero()
+    b.talents = ["lone_wolf"]
+    r = advisor.hero_report(RULES, b)
+    mine = r[r.index("Таланты героя:"):]
+    assert "Одинокий Волк: Удваивает" in mine.splitlines()[1]          # the game's own description
+    free = r[r.index("Таланты, которые можно взять сейчас:"):]   # level 10 has more talent points than one
+    assert "Стеклянная пушка" not in free                          # incompatible with Lone Wolf
+    b.talents = ["lone_wolf", "executioner", "mnemonic"]
+    assert "Таланты, которые можно взять сейчас" not in advisor.hero_report(RULES, b)   # no free point

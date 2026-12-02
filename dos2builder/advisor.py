@@ -82,6 +82,15 @@ def _fmt(x: float) -> str:
     return f"{x:.0f}" if abs(x) >= 10 else f"{x:.1f}"
 
 
+def _short(text: str, limit: int = 240) -> str:
+    """A description cut at a sentence end near the limit, so the report stays small."""
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text or "нет описания"
+    cut = text.rfind(". ", 0, limit)
+    return text[:cut + 1] if cut > 40 else text[:limit].rstrip() + "…"
+
+
 def _sources(gd, d) -> str:
     """What an attack's damage grows from: bonuses that add up (attribute, weapon ability, items), then the school.
     Zeros too: "Интеллект +0%" still tells that the attack grows from Intelligence."""
@@ -105,8 +114,18 @@ def hero_report(rules: Rules, b: Build) -> str:
         f"{gd.name(a)} {rules.ability(b, a)}" for a in COMBAT_ABILITIES if rules.ability(b, a)) or "нет"))
     lines.append("Гражданские: " + (", ".join(
         f"{gd.name(a)} {rules.civil(b, a)}" for a in CIVIL if rules.civil(b, a)) or "нет"))
-    talents = [gd.talent_by_id[t]["ru"] for t in b.talents if t in gd.talent_by_id]
-    lines.append("Таланты: " + (", ".join(talents) or "нет"))
+    # what talents do, from the game's own descriptions: the model must not guess what «Одинокий Волк» gives
+    mine = [gd.talent_by_id[t] for t in b.talents if t in gd.talent_by_id]
+    if mine:
+        lines.append("Таланты героя:")
+        lines += [f"  {t['ru']}: {_short(t.get('desc_ru', ''))}" for t in mine]
+    else:
+        lines.append("Таланты героя: нет")
+    if rules.talent_points(b.level) > len(b.talents):   # a free talent point: what it can be spent on
+        free = [t for tid, t in gd.talent_by_id.items() if tid not in b.talents and rules.talent_status(b, tid)[0]]
+        if free:
+            lines.append("Таланты, которые можно взять сейчас:")
+            lines += [f"  {t['ru']}: {_short(t.get('desc_ru', ''))}" for t in free]
     skills = [gd.skill_by_id[s]["name_ru"] for s in b.skills if s in gd.skill_by_id]
     lines.append("Навыки: " + (", ".join(skills) or "нет"))
 
